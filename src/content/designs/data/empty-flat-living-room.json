@@ -1,0 +1,49 @@
+{
+  "slug": "empty-flat-living-room",
+  "title": "Empty flat living room",
+  "roomType": "Living room",
+  "style": "Warm mid-century",
+  "country": "GB",
+  "currency": "GBP",
+  "beforeImage": "/designs/empty-flat-living-room/before.jpg",
+  "afterImage": "/designs/empty-flat-living-room/after.jpg",
+  "isExample": true,
+  "items": [
+    {
+      "name": "Mustard velvet three-seater sofa with buttoned back and brass legs",
+      "category": "sofa",
+      "retailer": null,
+      "price": 1295,
+      "url": null,
+      "match": "exact",
+      "widthCm": 210
+    },
+    {
+      "name": "Walnut-frame armchair in forest-green boucle",
+      "category": "armchair",
+      "retailer": null,
+      "price": 545,
+      "url": null,
+      "match": "exact",
+      "widthCm": 72
+    },
+    {
+      "name": "Round travertine coffee table with fluted pedestal base",
+      "category": "table",
+      "retailer": null,
+      "price": 420,
+      "url": null,
+      "match": "exact",
+      "widthCm": 90
+    },
+    {
+      "name": "Arc floor lamp with white marble base and rattan shade",
+      "category": "lighting",
+      "retailer": null,
+      "price": 285,
+      "url": null,
+      "match": "exact",
+      "widthCm": 110
+    }
+  ]
+}

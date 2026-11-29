@@ -45,9 +45,27 @@ in `.env.local`). It defaults to `http://localhost:3000`.
 ```
 src/config/site.ts            brand, company, locales, markets
 src/i18n/                     locale helpers and UI copy (English only for now)
+src/content/designs/          example designs: schema, loader and JSON data
+src/lib/format.ts             price formatting
 src/app/                      routes
 public/designs/<slug>/        before.jpg and after.jpg for each example design
 ```
+
+## Example designs
+
+Each example design is one JSON file in `src/content/designs/data/`, named
+`<slug>.json`, with its images at `public/designs/<slug>/before.jpg` and
+`after.jpg`. The files are validated against the schema in
+`src/content/designs/schema.ts` when the module loads. A file that breaks the
+schema fails the tests and the build, and the error names the file and the
+field, for example `small-living-room.json: items.0.price: must be greater than 0`.
+
+To add a design, add the JSON file and its two images, then list the file in
+`src/content/designs/index.ts`. A test fails if a file in the data directory is
+not listed there or if an image is missing.
+
+Products in example designs are illustrative. Leave `retailer` and `url` as
+`null` unless the file states a real retailer and a real `https://` link.
 
 ## Fonts and third-party assets
 

@@ -1,0 +1,49 @@
+{
+  "slug": "dated-apartment-refresh",
+  "title": "Dated apartment refresh",
+  "roomType": "Living room",
+  "style": "Warm mid-century",
+  "country": "DE",
+  "currency": "EUR",
+  "beforeImage": "/designs/dated-apartment-refresh/before.jpg",
+  "afterImage": "/designs/dated-apartment-refresh/after.jpg",
+  "isExample": true,
+  "items": [
+    {
+      "name": "Mustard velvet three-seater sofa with buttoned back and brass legs",
+      "category": "sofa",
+      "retailer": null,
+      "price": 1490,
+      "url": null,
+      "match": "exact",
+      "widthCm": 210
+    },
+    {
+      "name": "Walnut-frame armchair in forest-green boucle",
+      "category": "armchair",
+      "retailer": null,
+      "price": 630,
+      "url": null,
+      "match": "exact",
+      "widthCm": 72
+    },
+    {
+      "name": "Round travertine coffee table with fluted pedestal base",
+      "category": "table",
+      "retailer": null,
+      "price": 480,
+      "url": null,
+      "match": "exact",
+      "widthCm": 90
+    },
+    {
+      "name": "Arc floor lamp with white marble base and rattan shade",
+      "category": "lighting",
+      "retailer": null,
+      "price": 330,
+      "url": null,
+      "match": "exact",
+      "widthCm": 110
+    }
+  ]
+}

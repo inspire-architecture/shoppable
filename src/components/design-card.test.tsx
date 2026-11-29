@@ -66,7 +66,8 @@ describe("DesignCard", () => {
       <DesignCard design={{ ...design, items: [design.items[0]] }} locale="en" />,
     );
 
-    expect(screen.getByRole("link")).toHaveTextContent(/ · 1 piece$/);
+    // The total follows the metadata in the card.
+    expect(screen.getByRole("link")).toHaveTextContent(/ · 1 piece(?!s)/);
   });
 
   it("shows seven pieces and the full total for the dining room example", () => {

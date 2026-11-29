@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/demo.css" layer(components);
+@import "../styles/landing.css" layer(components);
 
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use
@@ -125,7 +126,7 @@
 
   @media (min-width: 64rem) {
     .section {
-      padding-block: 9rem;
+      padding-block: 7.5rem;
     }
   }
 
@@ -199,8 +200,8 @@
     font-family: var(--font-serif);
     font-style: italic;
     font-weight: 400;
-    font-size: 1.06em;
-    letter-spacing: -0.015em;
+    font-size: 1.02em;
+    letter-spacing: -0.02em;
     /* The italic overhangs its box; keep the last letter from being clipped. */
     padding-inline-end: 0.04em;
   }

@@ -89,72 +89,106 @@ export const en = {
     GB: "United Kingdom",
     DE: "Germany",
   },
+  // In headings, the phrase between asterisks is set in the serif italic
+  // (see EmphasisText). At most one phrase per heading.
   landing: {
     hero: {
-      eyebrow: "In development · example designs only",
-      title: "Your own room, furnished with pieces you can buy.",
-      promise: `${brand} is a room design tool for homes in the UK and Germany, and it is still being built. You will upload a photo of your room and get back a photorealistic picture of it furnished, with a shopping list of the pieces in the picture: real products from retailers, with prices and links. Until it opens, the example designs show what a result looks like.`,
+      label: "In development · example designs only",
+      title: "Your own room, furnished with *pieces you can buy*.",
+      promise: `${brand} is in development: you will upload a photo of your room and get it back furnished, with a shopping list of the pieces in the picture.`,
       cta: "See example designs",
       secondary: "How it works",
-      captionPrefix: "Example design",
     },
     howItWorks: {
-      eyebrow: "The idea",
-      title: "How it works",
+      labelParts: ["Photo", "Brief", "Render", "Shopping list"],
+      title: "From a phone photo to a *shopping list*",
       intro:
-        "Three steps, from a phone photo to a shopping list. This is how the tool will work when it opens.",
+        "Four steps. This is how the tool will work when it opens; the pictures come from an example design.",
+      stepsLabel: "The four steps",
+      stepNumber: "Step {number}",
       steps: [
         {
           title: "Upload a photo of your room",
-          body: "Take a picture on your phone from a corner or the doorway, so most of the room is in the frame. It can be empty or furnished. The render keeps your walls, windows and floor as they are.",
+          body: "Take a picture on your phone from a corner or the doorway, so most of the room is in the frame. It can be empty or furnished.",
         },
         {
-          title: "See it furnished with real furniture",
-          body: "You choose a style and a budget. The render places furniture into your photo, and each large piece is a product that a UK or German retailer sells, not an invented one.",
+          title: "Say what you want",
+          body: "Pick a style, set a budget for the whole room and add what matters to you: what to keep, what you need, what you cannot stand. The budget will be a limit, not a suggestion.",
+        },
+        {
+          title: "See it furnished",
+          body: "The render will place furniture into your photo and keep your walls, windows and floor as they are. Each large piece will be a product that a UK or German retailer sells, not an invented one.",
         },
         {
           title: "Shop the list",
-          body: "Next to the picture is a list of every piece with its retailer, price and width. Each line links to the retailer's product page, and you buy from the retailer directly.",
+          body: "Next to the picture will be a list of every piece with its price and width. Each line will link to the retailer's product page, and you buy from the retailer directly.",
         },
       ],
+      before: "Before",
     },
-    different: {
-      eyebrow: "At launch",
-      title: "What the shopping list will tell you",
+    features: {
+      label: "At launch",
+      title: "A picture you can *act on*",
       intro:
-        "A picture of a furnished room is easy to come by. It is harder to find out what the things in it are, whether they fit, and what they cost together. At launch, every design will answer those three questions.",
-      points: [
-        {
-          title: "Exact or similar, on every line",
-          body: "Each piece will carry a label. Exact means the link goes to the same product you see in the picture. Similar means it is the closest match we could find, and the label says so.",
+        "A picture of a furnished room is easy to come by. It is harder to find out what the things in it are, whether they fit, and what they cost together. Every design will answer those three questions.",
+      tiles: {
+        match: {
+          label: "Exact or similar",
+          title: "Every piece says *what it is*",
+          body: "Exact will mean the link goes to the same product you see in the picture. Similar will mean it is the closest match we could find, and the label says so.",
         },
-        {
-          title: "A size check",
-          body: "Every large piece will be listed with its width. Give the length of one wall, and the list will tell you whether the piece fits along it before you order.",
+        fit: {
+          label: "Size check",
+          title: "Know it *fits* before you order",
+          body: "Every large piece will be listed with its width. Give the length of one wall, and the list will tell you whether the piece fits along it.",
         },
-        {
-          title: "One total for the room",
-          body: "Prices will be added up, so you can hold a design to a budget. If a price is missing, that line says so and the total is shown as a minimum, marked “from”.",
+        budget: {
+          label: "Budget",
+          title: "One total, *under your limit*",
+          body: "Prices will be added up as pieces are chosen, and the room is held to the budget you set. If a price is missing, the total is shown as a minimum, marked “from”.",
         },
-      ],
-      specimenLabel: "Part of a shopping list",
-      specimenCaption:
-        "From an example design. The products and prices are illustrative.",
+      },
+      exactCaption: "The piece in the picture",
+      similarCaption: "The closest match we found",
+      wall: "Wall",
+      cm: "{cm} cm",
+      fits: "Fits, with {cm} cm to spare",
+      budgetOf: "of {budget}",
+      note: "The illustrations are made from example designs. The products, prices and sizes in them are illustrative.",
+    },
+    tools: {
+      label: "Tools",
+      title: "A tool for *each job*",
+      intro:
+        "Beyond furnishing a whole room, smaller tools will each do one job on a photo: change the floor, swap one piece, plan a gallery wall. They are in development and cannot be used yet.",
+      listLabel: "Tools in development",
+      groups: {
+        rooms: "Rooms",
+        surfaces: "Surfaces",
+        furniture: "Furniture",
+        presentation: "Presentation",
+        "plans-3d": "Plans and 3D",
+        outdoor: "Outdoor",
+      },
+      pause: "Pause the row of tools",
+      previous: "Earlier tools",
+      next: "Later tools",
     },
     examples: {
-      eyebrow: "Gallery",
-      title: "Example designs",
+      label: "Gallery",
+      title: "Rooms, *before and after*",
       intro:
         "Each example shows a room before and after, with the list of pieces next to it. The rooms and products in the examples are illustrative.",
       all: "See all example designs",
     },
     faq: {
-      eyebrow: "Before you ask",
-      title: "Questions",
+      label: "Questions",
+      title: "Before you *ask*",
       items: questions,
     },
     closing: {
-      title: "See what a finished design looks like.",
+      label: "Example design",
+      title: "See what a *finished design* looks like.",
       body: "Each example has the room before, the render after and the full list of pieces with prices.",
       cta: "See example designs",
     },

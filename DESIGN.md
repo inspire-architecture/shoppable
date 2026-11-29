@@ -82,7 +82,7 @@ asterisks and rendered with `EmphasisText`.
 
 Headings use `text-wrap: balance`. Running text is capped at about 64
 characters (`max-w-prose-text`). The serif italic runs slightly large
-(`font-size: 1.06em`) so its x-height matches the sans.
+(`font-size: 1.02em`) and tight (`-0.02em`) so it sits with the sans.
 
 ## Shape
 
@@ -106,7 +106,7 @@ navigation, its menu, hotspots on a photograph).
 - 4px base scale (Tailwind's spacing).
 - `.container-page`: max width 1360px; gutters 16px, 32px from 640px, 40px
   from 1024px.
-- `.section`: 80px of vertical padding, 144px from 1024px. Sections follow
+- `.section`: 80px of vertical padding, 120px from 1024px. Sections follow
   each other on the same background; there are no alternating bands.
 - A section opens with a `SectionLabel`, then the heading, then an optional
   lead, left-aligned. Only the hero and the closing call to action are
@@ -170,8 +170,14 @@ Composite parts:
   like the workspace: a top bar, the photograph on the left and a side panel
   on the right, with a four-segment progress rail and a play/pause button
   underneath. It always carries a solid "Example" chip.
-- **Tool card** (marquee): 280px wide, 3:4, surface card with the tool's group
-  as an outline chip, its number, name and one-line summary.
+- **Tool card** (`.tool-card`, in the tool row): 280 by 256px surface card with
+  the tool's group as an outline chip, its number, name and one-line summary.
+  It becomes a link when the tool pages exist.
+- **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
+  left, a sticky 4:3 stage on the right whose picture is that of the step in
+  the middle of the screen. Stacked cards below 1024px.
+- **Feature tile** (`.tile`): a card with an inset `bg` stage for a looping
+  illustration (`PlayInView`) above a label, an `h3` and a paragraph.
 - **Footer**: hairline on top, the wordmark large, three columns of small
   links, the affiliate note and the operating company.
 
@@ -207,8 +213,12 @@ Vocabulary:
 | Hover     | Border, fill and colour changes; photo scale 1.04; tilt of ≤ 4°.    | 200ms (photo 700ms)                      |
 
 `--ease-out` is `cubic-bezier(0.22, 1, 0.36, 1)`; `--ease-in-out` is
-`cubic-bezier(0.65, 0, 0.35, 1)`. Helpers: `usePrefersReducedMotion` and
-`useInView` in `src/components/motion/`. Under reduced motion the global rule
+`cubic-bezier(0.65, 0, 0.35, 1)`. Helpers in `src/components/motion/`:
+`Reveal`, `CountUp`, `TiltCard`, `PlayInView` (sets `data-play` on a CSS loop
+only while it is on screen), `usePrefersReducedMotion` (true on the server,
+so server markup is the still), `useInView` and `usePageVisible`. Component
+styles live in `src/styles/*.css` and are imported into the `components`
+layer by `globals.css`. Under reduced motion the global rule
 in `globals.css` also collapses any remaining CSS transition or animation.
 
 ## Imagery
@@ -217,7 +227,9 @@ Only this repository's own pictures: the example rooms in
 `public/designs/<slug>/` (before and after, 4:3) and the illustrative product
 packshots in `public/catalog-demo/`. No stock photography, no illustrations,
 no third-party logos. Small pictograms (arrows, tick, play/pause, the
-wordmark) are inline SVG drawn for this site, 1.5px stroke.
+wordmark) are inline SVG drawn for this site, 1.5px stroke. Diagrams that
+explain something (a ruler against a wall, a budget meter) are built in HTML
+and CSS from the tokens, with real figures from an example design.
 
 Every picture of an example design carries the word "Example" where it
 appears, and demo products are called illustrative.

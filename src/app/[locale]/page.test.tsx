@@ -1,15 +1,22 @@
 import { render, screen, within } from "@testing-library/react";
 import { notFound } from "next/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAllDesigns, getDesign } from "@/content/designs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getAllDesigns } from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { hasToolPageRoute } from "@/lib/routes";
+import { getActiveTools } from "@/tools/registry";
 import LandingPage from "./page";
 
-// The real designs, with a getAllDesigns that a test can override once.
-vi.mock("@/content/designs", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/content/designs")>();
-  return { ...actual, getAllDesigns: vi.fn(actual.getAllDesigns) };
+// The real tools, with a getActiveTools that a test can override once.
+vi.mock("@/tools/registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/tools/registry")>();
+  return { ...actual, getActiveTools: vi.fn(actual.getActiveTools) };
 });
+
+vi.mock("@/lib/routes", () => ({
+  hasToolsRoute: vi.fn(() => false),
+  hasToolPageRoute: vi.fn(() => false),
+}));
 
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -18,14 +25,36 @@ vi.mock("next/navigation", () => ({
 }));
 
 const dictionary = getDictionary("en");
+const { landing } = dictionary;
+
+function plain(text: string): string {
+  return text.replaceAll("*", "");
+}
+
+function allowMotion() {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+}
 
 async function renderLanding() {
-  render(await LandingPage({ params: Promise.resolve({ locale: "en" }) }));
+  return render(await LandingPage({ params: Promise.resolve({ locale: "en" }) }));
 }
 
 describe("landing page", () => {
   beforeEach(() => {
     vi.mocked(notFound).mockClear();
+    vi.mocked(hasToolPageRoute).mockReturnValue(false);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("calls notFound() for an unknown locale", async () => {
@@ -41,60 +70,153 @@ describe("landing page", () => {
     expect(notFound).not.toHaveBeenCalled();
   });
 
-  it("renders exactly one h1", async () => {
+  it("renders exactly one h1, with one emphasised phrase", async () => {
     await renderLanding();
 
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent(plain(landing.hero.title));
+    expect(headings[0].querySelectorAll("em.t-em")).toHaveLength(1);
   });
 
-  it("links to the example designs", async () => {
+  it("has the call to action and the product demo in the hero", async () => {
     await renderLanding();
 
-    const exploreLinks = screen
-      .getAllByRole("link")
-      .filter((link) => link.getAttribute("href") === "/en/explore");
-    expect(exploreLinks.length).toBeGreaterThan(0);
-    expect(
-      screen.getAllByRole("link", { name: dictionary.landing.hero.cta }).length,
-    ).toBeGreaterThan(0);
+    const hero = screen.getByRole("heading", { level: 1 }).closest("section")!;
+    expect(within(hero).getByRole("link", { name: landing.hero.cta })).toHaveAttribute(
+      "href",
+      "/en/explore",
+    );
+    const demo = within(hero).getByRole("figure", { name: dictionary.demo.title });
+    expect(within(demo).getByText("Example")).toBeInTheDocument();
+    expect(within(demo).getByRole("list", { name: dictionary.demo.listTitle })).toBeInTheDocument();
   });
 
-  it("shows the three how-it-works steps from the dictionary", async () => {
+  it("says in the hero that the product is in development", async () => {
     await renderLanding();
 
-    const steps = dictionary.landing.howItWorks.steps;
-    expect(steps).toHaveLength(3);
-    for (const step of steps) {
+    const hero = screen.getByRole("heading", { level: 1 }).closest("section")!;
+    expect(within(hero).getByText(landing.hero.promise)).toBeInTheDocument();
+    expect(landing.hero.promise).toMatch(/in development/);
+    expect(landing.hero.promise).toMatch(/\bwill\b/);
+  });
+
+  it("renders the scroll story as an ordered list of four steps with headings", async () => {
+    await renderLanding();
+
+    const section = document.getElementById("how-it-works")!;
+    const list = within(section).getByRole("list", { name: landing.howItWorks.stepsLabel });
+    expect(list.tagName).toBe("OL");
+    const steps = within(list)
+      .getAllByRole("listitem")
+      .filter((item) => item.parentElement === list);
+    expect(landing.howItWorks.steps).toHaveLength(4);
+    expect(steps).toHaveLength(4);
+    landing.howItWorks.steps.forEach((step, index) => {
       expect(
-        screen.getByRole("heading", { level: 3, name: step.title }),
+        within(steps[index]).getByRole("heading", { level: 3, name: step.title }),
       ).toBeInTheDocument();
-      expect(screen.getByText(step.body)).toBeInTheDocument();
+      expect(within(steps[index]).getByText(step.body)).toBeInTheDocument();
+      // Every step brings its own picture, so it reads without JavaScript.
+      expect(within(steps[index]).getByRole("figure")).toBeInTheDocument();
+    });
+  });
+
+  it("explains the three things a shopping list will tell", async () => {
+    await renderLanding();
+
+    for (const tile of Object.values(landing.features.tiles)) {
+      expect(
+        screen.getByRole("heading", { level: 3, name: plain(tile.title) }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(tile.body)).toBeInTheDocument();
     }
+  });
+
+  it("lists every active tool in the tool row, none of them as a link", async () => {
+    await renderLanding();
+
+    const tools = getActiveTools();
+    expect(tools.length).toBeGreaterThan(0);
+    const list = screen.getByRole("list", { name: landing.tools.listLabel });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(tools.length);
+    tools.forEach((tool, index) => {
+      expect(within(items[index]).getByText(tool.name)).toBeInTheDocument();
+      expect(within(items[index]).getByText(tool.summary)).toBeInTheDocument();
+      expect(
+        within(items[index]).getByText(landing.tools.groups[tool.group]),
+      ).toBeInTheDocument();
+    });
+    expect(within(list).queryByRole("link")).toBeNull();
+    expect(landing.tools.intro).toMatch(/cannot be used yet/);
+  });
+
+  it("links each tool to its page once the tool pages exist", async () => {
+    vi.mocked(hasToolPageRoute).mockReturnValue(true);
+    await renderLanding();
+
+    const list = screen.getByRole("list", { name: landing.tools.listLabel });
+    const hrefs = within(list)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).toEqual(getActiveTools().map((tool) => `/en/tools/${tool.slug}`));
+  });
+
+  it("has a pause button for the moving tool row", async () => {
+    allowMotion();
+    await renderLanding();
+
+    const pause = screen.getByRole("button", { name: landing.tools.pause });
+    expect(pause).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: landing.tools.previous })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: landing.tools.next })).toBeInTheDocument();
+  });
+
+  it("leaves the tool row out when there are no active tools", async () => {
+    vi.mocked(getActiveTools).mockReturnValueOnce([]);
+    await renderLanding();
+
+    expect(screen.queryByRole("list", { name: landing.tools.listLabel })).toBeNull();
+    expect(
+      screen.queryByRole("heading", { level: 2, name: plain(landing.tools.title) }),
+    ).toBeNull();
+  });
+
+  it("links to every example design", async () => {
+    await renderLanding();
+
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    for (const design of getAllDesigns()) {
+      expect(hrefs).toContain(`/en/explore/${design.slug}`);
+    }
+    expect(hrefs.filter((href) => href === "/en/explore").length).toBeGreaterThan(1);
   });
 
   it("answers six questions, including how the site makes money", async () => {
     await renderLanding();
 
-    const questions = dictionary.landing.faq.items;
+    const questions = landing.faq.items;
     expect(questions).toHaveLength(6);
+    for (const item of questions) {
+      expect(
+        screen.getByRole("heading", { level: 3, name: item.question }),
+      ).toBeInTheDocument();
+    }
     expect(
       screen.getByRole("heading", { level: 3, name: "How do you make money?" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Affiliate disclosure" })).toHaveAttribute(
+      "href",
+      "/en/legal/affiliate-disclosure",
+    );
   });
 
-  it("shows quantities and line totals in the shopping list excerpt", async () => {
-    const dining = getDesign("dining-room-makeover")!;
-    vi.mocked(getAllDesigns).mockReturnValueOnce([dining]);
+  it("gives every section heading at most one emphasised phrase", async () => {
     await renderLanding();
 
-    const excerpt = screen
-      .getByText(dictionary.landing.different.specimenLabel)
-      .closest("figure")!;
-    const chairRow = within(excerpt)
-      .getByText("Rust velvet dining chair with walnut legs")
-      .closest("li")!;
-    expect(within(chairRow).getByText("× 4")).toBeInTheDocument();
-    expect(within(chairRow).getByText("€596")).toBeInTheDocument();
-    expect(within(excerpt).getByText("€2,063")).toBeInTheDocument();
+    for (const heading of screen.getAllByRole("heading")) {
+      expect(heading.querySelectorAll("em.t-em").length).toBeLessThanOrEqual(1);
+    }
   });
 });

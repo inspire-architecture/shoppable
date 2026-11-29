@@ -57,7 +57,7 @@ src/app/[locale]/page.tsx              landing
 src/app/[locale]/explore/page.tsx
 src/app/[locale]/explore/[slug]/page.tsx
 src/app/[locale]/legal/[doc]/page.tsx  privacy | terms | affiliate-disclosure | imprint
-src/app/[locale]/not-found.tsx
+src/app/not-found.tsx                 global 404 (root layout)
 src/app/sitemap.ts, src/app/robots.ts
 src/content/legal/en/*.ts              legal copy as typed sections
 scripts/check-launch.ts                fails when company fields are null
@@ -154,7 +154,7 @@ export function formatPrice(amount: number, currency: "GBP" | "EUR", locale: Loc
 
 - [ ] **Step 1:** Write `DESIGN.md` before any UI: a warm, editorial interiors look (not a generic SaaS gradient page). Decide and record colour tokens with roles for light and dark, a serif display face plus a sans body face from `@fontsource-variable/*` (verify the packages exist with `npm view` before choosing), type scale, spacing, radius, and component rules. Body background set explicitly; layout works at 360px width with 16px gutters.
 - [ ] **Step 2:** Failing tests: footer renders links to all four legal docs and the text of `dictionary.footer.affiliateNote`; footer shows `siteConfig.company.legalName`; landing page renders exactly one `h1`, a link to `/en/explore`, and the "how it works" three steps from the dictionary. Run → FAIL.
-- [ ] **Step 3:** Implement. Landing sections in order: hero (headline, one-paragraph promise, primary CTA "See example designs" → `/en/explore`, hero before/after from the first design), how it works (upload → real furniture → shop the list), what makes it different (exact-product labels, size check, budget total; copy must describe these as what the product does at launch, not as available today), example designs strip (cards from `getAllDesigns()`), FAQ (6 questions incl. "How do you make money?" answered with the affiliate model), closing CTA. `src/app/page.tsx` redirects to `/${siteConfig.defaultLocale}`. Locale layout calls `notFound()` when `!isLocale(params.locale)` (Review Focus 2) and sets `<html lang>`.
+- [ ] **Step 3:** Implement. Landing sections in order: hero (headline, one-paragraph promise, primary CTA "See example designs" → `/en/explore`, hero before/after from the first design), how it works (upload → real furniture → shop the list), what makes it different (exact-product labels, size check, budget total; copy must describe these as what the product does at launch, not as available today), example designs strip (cards from `getAllDesigns()`), FAQ (6 questions incl. "How do you make money?" answered with the affiliate model), closing CTA. `src/app/page.tsx` redirects to `/${siteConfig.defaultLocale}`. The root layout `src/app/layout.tsx` (from Task 1) keeps owning `<html lang>` and `<body>`; stage 1 has one locale, so `lang` is `siteConfig.defaultLocale` (when German is added this moves to per-locale root layouts). The locale layout renders header and footer and calls `notFound()` when `!isLocale(params.locale)` (Review Focus 2), which renders the global `src/app/not-found.tsx`.
 - [ ] **Step 4:** `npm test && npm run build` → PASS. Commit `feat: add layout shell and landing page`.
 
 ### Task 4: Explore gallery, design page and shopping list
@@ -179,7 +179,7 @@ export function formatPrice(amount: number, currency: "GBP" | "EUR", locale: Loc
 
 ### Task 6: 404, metadata, sitemap and robots
 
-**Files:** Create `src/app/[locale]/not-found.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`; modify `src/app/[locale]/layout.tsx` (metadata). Test: `src/app/sitemap.test.ts`.
+**Files:** Create `src/app/not-found.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`; modify `src/app/[locale]/layout.tsx` (metadata). Test: `src/app/sitemap.test.ts`.
 
 - [ ] **Step 1:** Failing test: `sitemap()` contains the landing page, `/en/explore`, one URL per design and the four legal pages, all absolute and starting with `siteConfig.url`. Run → FAIL.
 - [ ] **Step 2:** Implement; `robots` allows all and points to the sitemap; layout metadata sets `metadataBase`, a title template `%s · ${siteConfig.name}` and a description from the dictionary; the 404 page links back to the landing page and to Explore.

@@ -1,0 +1,49 @@
+{
+  "slug": "compact-living-room",
+  "title": "A compact living room, sharpened in navy and chrome",
+  "roomType": "Living room",
+  "style": "Modern",
+  "country": "DE",
+  "currency": "EUR",
+  "beforeImage": "/designs/compact-living-room/before.jpg",
+  "afterImage": "/designs/compact-living-room/after.jpg",
+  "isExample": true,
+  "items": [
+    {
+      "name": "Navy velvet three-seater sofa with chrome sled legs",
+      "category": "sofa",
+      "retailer": null,
+      "price": 799,
+      "url": null,
+      "match": "exact",
+      "widthCm": 195
+    },
+    {
+      "name": "Grey bouclé armchair with chrome tubular frame",
+      "category": "armchair",
+      "retailer": null,
+      "price": 349,
+      "url": null,
+      "match": "exact",
+      "widthCm": 68
+    },
+    {
+      "name": "Round white marble coffee table with chrome frame",
+      "category": "table",
+      "retailer": null,
+      "price": 249,
+      "url": null,
+      "match": "exact",
+      "widthCm": 80
+    },
+    {
+      "name": "Chrome arc floor lamp with navy dome shade and marble base",
+      "category": "lighting",
+      "retailer": null,
+      "price": 199,
+      "url": null,
+      "match": "exact",
+      "widthCm": 110
+    }
+  ]
+}

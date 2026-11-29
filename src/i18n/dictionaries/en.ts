@@ -176,6 +176,8 @@ export const en = {
     categories: {
       sofa: "Sofa",
       armchair: "Armchair",
+      chair: "Chair",
+      bed: "Bed",
       table: "Table",
       lighting: "Lighting",
       rug: "Rug",

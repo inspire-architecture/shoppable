@@ -1,0 +1,49 @@
+{
+  "slug": "small-bedroom-refresh",
+  "title": "A calmer small bedroom in oak and sage",
+  "roomType": "Bedroom",
+  "style": "Soft Scandinavian",
+  "country": "GB",
+  "currency": "GBP",
+  "beforeImage": "/designs/small-bedroom-refresh/before.jpg",
+  "afterImage": "/designs/small-bedroom-refresh/after.jpg",
+  "isExample": true,
+  "items": [
+    {
+      "name": "Double bed with sage green channel-stitched headboard and oak frame",
+      "category": "bed",
+      "retailer": null,
+      "price": 449,
+      "url": null,
+      "match": "similar",
+      "widthCm": 145
+    },
+    {
+      "name": "Oak bedside table with drawer and open shelf",
+      "category": "storage",
+      "retailer": null,
+      "price": 89,
+      "url": null,
+      "match": "exact",
+      "widthCm": 45
+    },
+    {
+      "name": "Sage green ceramic table lamp with linen shade",
+      "category": "lighting",
+      "retailer": null,
+      "price": 45,
+      "url": null,
+      "match": "exact",
+      "widthCm": 30
+    },
+    {
+      "name": "Flat-woven wool rug in cream with sage green border",
+      "category": "rug",
+      "retailer": null,
+      "price": 129,
+      "url": null,
+      "match": "exact",
+      "widthCm": 120
+    }
+  ]
+}

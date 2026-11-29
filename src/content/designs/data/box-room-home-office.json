@@ -1,0 +1,49 @@
+{
+  "slug": "box-room-home-office",
+  "title": "A box room turned calm home office",
+  "roomType": "Home office",
+  "style": "Light Japandi",
+  "country": "GB",
+  "currency": "GBP",
+  "beforeImage": "/designs/box-room-home-office/before.jpg",
+  "afterImage": "/designs/box-room-home-office/after.jpg",
+  "isExample": true,
+  "items": [
+    {
+      "name": "Ash writing desk with two drawers and black A-frame legs",
+      "category": "table",
+      "retailer": null,
+      "price": 229,
+      "url": null,
+      "match": "exact",
+      "widthCm": 110
+    },
+    {
+      "name": "Ash plywood swivel desk chair with black seat pad",
+      "category": "chair",
+      "retailer": null,
+      "price": 139,
+      "url": null,
+      "match": "exact",
+      "widthCm": 55
+    },
+    {
+      "name": "Tall black steel shelving unit with ash shelves and slatted cabinet",
+      "category": "storage",
+      "retailer": null,
+      "price": 189,
+      "url": null,
+      "match": "exact",
+      "widthCm": 60
+    },
+    {
+      "name": "Black desk lamp with round ash base",
+      "category": "lighting",
+      "retailer": null,
+      "price": 39,
+      "url": null,
+      "match": "exact",
+      "widthCm": 18
+    }
+  ]
+}

@@ -16,6 +16,8 @@ const itemSchema = z.strictObject({
   category: z.enum([
     "sofa",
     "armchair",
+    "chair",
+    "bed",
     "table",
     "lighting",
     "rug",

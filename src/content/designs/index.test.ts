@@ -50,10 +50,14 @@ function withItem(patch: Record<string, unknown>) {
 }
 
 describe("getAllDesigns", () => {
-  it("returns the two seed designs sorted by slug", () => {
+  it("returns the six seed designs sorted by slug", () => {
     expect(getAllDesigns().map((d) => d.slug)).toEqual([
+      "box-room-home-office",
+      "compact-living-room",
       "dated-apartment-refresh",
+      "dining-room-makeover",
       "empty-flat-living-room",
+      "small-bedroom-refresh",
     ]);
   });
 
@@ -69,8 +73,12 @@ describe("getAllDesigns", () => {
   it("does not let a caller reorder or empty the shared list", () => {
     getAllDesigns().reverse().pop();
     expect(getAllDesigns().map((d) => d.slug)).toEqual([
+      "box-room-home-office",
+      "compact-living-room",
       "dated-apartment-refresh",
+      "dining-room-makeover",
       "empty-flat-living-room",
+      "small-bedroom-refresh",
     ]);
   });
 });
@@ -78,16 +86,10 @@ describe("getAllDesigns", () => {
 describe("seed designs", () => {
   it.each(getAllDesigns())("$slug is a labelled example with four unlinked items", (design) => {
     expect(design.isExample).toBe(true);
-    expect(design.items.map((i) => i.category)).toEqual([
-      "sofa",
-      "armchair",
-      "table",
-      "lighting",
-    ]);
+    expect(design.items).toHaveLength(4);
     for (const item of design.items) {
       expect(item.retailer).toBeNull();
       expect(item.url).toBeNull();
-      expect(item.match).toBe("exact");
       expect(Number.isInteger(item.price)).toBe(true);
     }
   });
@@ -230,7 +232,7 @@ describe("parseDesign", () => {
 
   it("rejects an unknown category and an unknown match label", () => {
     expect(() =>
-      parseDesign(withItem({ category: "bed" }), "broken.json"),
+      parseDesign(withItem({ category: "curtains" }), "broken.json"),
     ).toThrow("items.0.category");
     expect(() =>
       parseDesign(withItem({ match: "close" }), "broken.json"),

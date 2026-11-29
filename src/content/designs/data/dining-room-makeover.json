@@ -1,0 +1,49 @@
+{
+  "slug": "dining-room-makeover",
+  "title": "Mid-century warmth for an Altbau dining room",
+  "roomType": "Dining room",
+  "style": "Warm mid-century",
+  "country": "DE",
+  "currency": "EUR",
+  "beforeImage": "/designs/dining-room-makeover/before.jpg",
+  "afterImage": "/designs/dining-room-makeover/after.jpg",
+  "isExample": true,
+  "items": [
+    {
+      "name": "Oval walnut dining table with brass-tipped legs",
+      "category": "table",
+      "retailer": null,
+      "price": 599,
+      "url": null,
+      "match": "exact",
+      "widthCm": 200
+    },
+    {
+      "name": "Rust velvet dining chair with walnut legs",
+      "category": "chair",
+      "retailer": null,
+      "price": 149,
+      "url": null,
+      "match": "exact",
+      "widthCm": 50
+    },
+    {
+      "name": "Terracotta dome pendant light with brass interior",
+      "category": "lighting",
+      "retailer": null,
+      "price": 119,
+      "url": null,
+      "match": "exact",
+      "widthCm": 45
+    },
+    {
+      "name": "Walnut sideboard with fluted sliding doors and three drawers",
+      "category": "storage",
+      "retailer": null,
+      "price": 749,
+      "url": null,
+      "match": "exact",
+      "widthCm": 180
+    }
+  ]
+}

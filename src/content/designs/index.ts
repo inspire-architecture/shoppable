@@ -1,5 +1,9 @@
+import boxRoomHomeOffice from "./data/box-room-home-office.json";
+import compactLivingRoom from "./data/compact-living-room.json";
 import datedApartmentRefresh from "./data/dated-apartment-refresh.json";
+import diningRoomMakeover from "./data/dining-room-makeover.json";
 import emptyFlatLivingRoom from "./data/empty-flat-living-room.json";
+import smallBedroomRefresh from "./data/small-bedroom-refresh.json";
 import { type Design, parseDesign } from "./schema";
 
 export { parseDesign };
@@ -9,8 +13,12 @@ export type { Design, DesignItem } from "./schema";
 // validated once when this module loads, so an invalid file fails the tests
 // and `next build` instead of rendering a broken page.
 const files: Record<string, unknown> = {
+  "box-room-home-office.json": boxRoomHomeOffice,
+  "compact-living-room.json": compactLivingRoom,
   "dated-apartment-refresh.json": datedApartmentRefresh,
+  "dining-room-makeover.json": diningRoomMakeover,
   "empty-flat-living-room.json": emptyFlatLivingRoom,
+  "small-bedroom-refresh.json": smallBedroomRefresh,
 };
 
 function loadDesigns(): Design[] {

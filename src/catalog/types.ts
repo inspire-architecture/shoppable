@@ -1,0 +1,42 @@
+import type { DesignItem } from "@/content/designs";
+
+export type Product = {
+  id: string;
+  name: string;
+  category: DesignItem["category"];
+  market: "GB" | "DE";
+  currency: "GBP" | "EUR";
+  price: number;
+  widthCm: number | null;
+  /** Style slugs from `styles` in src/tools/styles.ts. */
+  styles: string[];
+  /** A path under public/, for example "/catalog-demo/navy-velvet-sofa.jpg". */
+  image: string;
+  retailer: string | null;
+  url: string | null;
+  /** True for example products that no retailer sells. Shown as a label. */
+  illustrative: boolean;
+};
+
+export type CatalogQuery = {
+  market: "GB" | "DE";
+  category?: Product["category"];
+  /** The highest price to return, in the market's currency. */
+  maxPrice?: number;
+  /** A style slug. */
+  style?: string;
+  /** Words that must all appear in the product's name. */
+  text?: string;
+  /** How many products to return at most. 8 when left out. */
+  limit?: number;
+};
+
+/**
+ * Where the agents get products from. The demo catalogue implements it now;
+ * a retailer feed replaces it later without changes to the agents.
+ */
+export interface Catalog {
+  /** Matching products of one market, cheapest first. */
+  search(q: CatalogQuery): Product[];
+  get(id: string): Product | undefined;
+}

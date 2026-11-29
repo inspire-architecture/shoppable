@@ -1,0 +1,258 @@
+[
+  {
+    "slug": "sage-channel-double-bed",
+    "name": "Double bed with sage green channel-stitched headboard and oak frame",
+    "category": "bed",
+    "widthCm": 145,
+    "styles": [
+      "scandinavian"
+    ],
+    "price": {
+      "GB": 449
+    }
+  },
+  {
+    "slug": "oak-bedside-table",
+    "name": "Oak bedside table with drawer and open shelf",
+    "category": "storage",
+    "widthCm": 45,
+    "styles": [
+      "scandinavian",
+      "japandi"
+    ],
+    "price": {
+      "GB": 89
+    }
+  },
+  {
+    "slug": "sage-ceramic-table-lamp",
+    "name": "Sage green ceramic table lamp with linen shade",
+    "category": "lighting",
+    "widthCm": 30,
+    "styles": [
+      "scandinavian",
+      "country"
+    ],
+    "price": {
+      "GB": 45
+    }
+  },
+  {
+    "slug": "cream-sage-wool-rug",
+    "name": "Flat-woven wool rug in cream with sage green border",
+    "category": "rug",
+    "widthCm": 120,
+    "styles": [
+      "scandinavian",
+      "country"
+    ],
+    "price": {
+      "GB": 129
+    }
+  },
+  {
+    "slug": "oval-walnut-dining-table",
+    "name": "Oval walnut dining table with brass-tipped legs",
+    "category": "table",
+    "widthCm": 200,
+    "styles": [
+      "mid-century"
+    ],
+    "price": {
+      "DE": 599
+    }
+  },
+  {
+    "slug": "rust-velvet-dining-chair",
+    "name": "Rust velvet dining chair with walnut legs",
+    "category": "chair",
+    "widthCm": 50,
+    "styles": [
+      "mid-century"
+    ],
+    "price": {
+      "DE": 149
+    }
+  },
+  {
+    "slug": "terracotta-dome-pendant",
+    "name": "Terracotta dome pendant light with brass interior",
+    "category": "lighting",
+    "widthCm": 45,
+    "styles": [
+      "mid-century",
+      "bohemian"
+    ],
+    "price": {
+      "DE": 119
+    }
+  },
+  {
+    "slug": "walnut-fluted-sideboard",
+    "name": "Walnut sideboard with fluted sliding doors and three drawers",
+    "category": "storage",
+    "widthCm": 180,
+    "styles": [
+      "mid-century"
+    ],
+    "price": {
+      "DE": 749
+    }
+  },
+  {
+    "slug": "ash-writing-desk",
+    "name": "Ash writing desk with two drawers and black A-frame legs",
+    "category": "table",
+    "widthCm": 110,
+    "styles": [
+      "japandi",
+      "scandinavian"
+    ],
+    "price": {
+      "GB": 229
+    }
+  },
+  {
+    "slug": "ash-swivel-desk-chair",
+    "name": "Ash plywood swivel desk chair with black seat pad",
+    "category": "chair",
+    "widthCm": 55,
+    "styles": [
+      "japandi",
+      "scandinavian"
+    ],
+    "price": {
+      "GB": 139
+    }
+  },
+  {
+    "slug": "black-steel-ash-shelving",
+    "name": "Tall black steel shelving unit with ash shelves and slatted cabinet",
+    "category": "storage",
+    "widthCm": 60,
+    "styles": [
+      "japandi",
+      "industrial"
+    ],
+    "price": {
+      "GB": 189
+    }
+  },
+  {
+    "slug": "black-desk-lamp",
+    "name": "Black desk lamp with round ash base",
+    "category": "lighting",
+    "widthCm": 18,
+    "styles": [
+      "japandi",
+      "minimalist"
+    ],
+    "price": {
+      "GB": 39
+    }
+  },
+  {
+    "slug": "navy-velvet-sofa",
+    "name": "Navy velvet three-seater sofa with chrome sled legs",
+    "category": "sofa",
+    "widthCm": 195,
+    "styles": [
+      "modern"
+    ],
+    "price": {
+      "DE": 799
+    }
+  },
+  {
+    "slug": "grey-boucle-chrome-armchair",
+    "name": "Grey bouclé armchair with chrome tubular frame",
+    "category": "armchair",
+    "widthCm": 68,
+    "styles": [
+      "modern"
+    ],
+    "price": {
+      "DE": 349
+    }
+  },
+  {
+    "slug": "white-marble-coffee-table",
+    "name": "Round white marble coffee table with chrome frame",
+    "category": "table",
+    "widthCm": 80,
+    "styles": [
+      "modern",
+      "minimalist"
+    ],
+    "price": {
+      "DE": 249
+    }
+  },
+  {
+    "slug": "chrome-arc-floor-lamp",
+    "name": "Chrome arc floor lamp with navy dome shade and marble base",
+    "category": "lighting",
+    "widthCm": 110,
+    "styles": [
+      "modern"
+    ],
+    "price": {
+      "DE": 199
+    }
+  },
+  {
+    "slug": "mustard-velvet-sofa",
+    "name": "Mustard velvet three-seater sofa with buttoned back and brass legs",
+    "category": "sofa",
+    "widthCm": 210,
+    "styles": [
+      "mid-century",
+      "traditional"
+    ],
+    "price": {
+      "GB": 1295,
+      "DE": 1490
+    }
+  },
+  {
+    "slug": "forest-boucle-armchair",
+    "name": "Walnut-frame armchair in forest-green boucle",
+    "category": "armchair",
+    "widthCm": 72,
+    "styles": [
+      "mid-century"
+    ],
+    "price": {
+      "GB": 545,
+      "DE": 630
+    }
+  },
+  {
+    "slug": "travertine-coffee-table",
+    "name": "Round travertine coffee table with fluted pedestal base",
+    "category": "table",
+    "widthCm": 90,
+    "styles": [
+      "mid-century",
+      "mediterranean"
+    ],
+    "price": {
+      "GB": 420,
+      "DE": 480
+    }
+  },
+  {
+    "slug": "rattan-arc-floor-lamp",
+    "name": "Arc floor lamp with white marble base and rattan shade",
+    "category": "lighting",
+    "widthCm": 110,
+    "styles": [
+      "mid-century",
+      "bohemian"
+    ],
+    "price": {
+      "GB": 285,
+      "DE": 330
+    }
+  }
+]

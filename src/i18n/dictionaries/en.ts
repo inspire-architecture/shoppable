@@ -53,8 +53,7 @@ const questions: Question[] = [
 export const en = {
   meta: {
     title: `${brand}: room designs with furniture you can buy`,
-    description:
-      "Upload a photo of your room, see it furnished with real furniture from UK and German retailers, and buy the pieces from the shopping list. In development; example designs are online now.",
+    description: `${brand} is a room design tool that is still in development. This site shows example designs, each with a shopping list of the furniture in the picture.`,
   },
   nav: {
     label: "Main",

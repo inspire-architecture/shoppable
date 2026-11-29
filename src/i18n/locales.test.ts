@@ -24,4 +24,13 @@ describe("getDictionary", () => {
     expect(typeof label).toBe("string");
     expect(label.length).toBeGreaterThan(0);
   });
+
+  it("has a site description that leads with the tool being in development", () => {
+    const { description } = getDictionary("en").meta;
+
+    expect(description).toMatch(/^[^.]*\bin development\./);
+    expect(description).toMatch(/shows example designs/);
+    expect(description).not.toMatch(/\bupload\b/i);
+    expect(description.length).toBeLessThan(160);
+  });
 });

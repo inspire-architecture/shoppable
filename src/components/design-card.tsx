@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { type Design, designTotal } from "@/content/designs";
+import { type Design, designPieceCount, designTotal } from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
@@ -48,7 +48,7 @@ export function DesignCard({
         </span>
       </span>
       <span className="t-small mt-1 block text-muted">
-        {design.roomType} · {design.style} · {t.pieces(design.items.length)}
+        {design.roomType} · {design.style} · {t.pieces(designPieceCount(design))}
       </span>
     </Link>
   );

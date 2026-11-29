@@ -4,7 +4,7 @@ import datedApartmentRefresh from "./data/dated-apartment-refresh.json";
 import diningRoomMakeover from "./data/dining-room-makeover.json";
 import emptyFlatLivingRoom from "./data/empty-flat-living-room.json";
 import smallBedroomRefresh from "./data/small-bedroom-refresh.json";
-import { type Design, parseDesign } from "./schema";
+import { type Design, type DesignItem, parseDesign } from "./schema";
 
 export { parseDesign };
 export type { Design, DesignItem } from "./schema";
@@ -55,19 +55,39 @@ export function getDesign(slug: string): Design | undefined {
   return designBySlug.get(slug);
 }
 
+function lineCents(item: DesignItem): number | null {
+  return item.price === null ? null : Math.round(item.price * 100) * item.quantity;
+}
+
 /**
- * Sum of the known item prices in the design's currency. `complete` is false
- * when at least one item has no price, so the amount is a lower bound.
+ * Price of one line of the list: the item's price times its quantity, or null
+ * when the item has no price.
+ */
+export function lineTotal(item: DesignItem): number | null {
+  const cents = lineCents(item);
+  return cents === null ? null : cents / 100;
+}
+
+/**
+ * Sum of the known line totals (price times quantity) in the design's
+ * currency. `complete` is false when at least one item has no price, so the
+ * amount is a lower bound.
  */
 export function designTotal(d: Design): { amount: number; complete: boolean } {
   let cents = 0;
   let complete = true;
   for (const item of d.items) {
-    if (item.price === null) {
+    const line = lineCents(item);
+    if (line === null) {
       complete = false;
     } else {
-      cents += Math.round(item.price * 100);
+      cents += line;
     }
   }
   return { amount: cents / 100, complete };
+}
+
+/** Number of pieces in the design: each item counted as often as its quantity. */
+export function designPieceCount(d: Design): number {
+  return d.items.reduce((count, item) => count + item.quantity, 0);
 }

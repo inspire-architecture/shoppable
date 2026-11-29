@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BeforeAfter } from "@/components/before-after";
 import { DesignCard } from "@/components/design-card";
-import { type Design, designTotal, getAllDesigns } from "@/content/designs";
+import {
+  type Design,
+  designTotal,
+  getAllDesigns,
+  lineTotal,
+} from "@/content/designs";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { isLocale, type Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
@@ -273,52 +278,66 @@ function ListSpecimen({
           {landing.different.specimenLabel}
         </p>
         <ul>
-          {shown.items.map((item, index) => (
-            <li
-              key={item.name}
-              className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6"
-            >
-              <div className="min-w-0">
-                <p className="flex items-center gap-2">
-                  <span
-                    className={
-                      item.match === "exact" ? "badge badge-exact" : "badge"
-                    }
-                  >
-                    {shoppingList.match[item.match]}
-                  </span>
-                  {index === 0 ? (
-                    <span aria-hidden="true" className="callout">
-                      {CALLOUTS[0]}
+          {shown.items.map((item, index) => {
+            const linePrice = lineTotal(item);
+
+            return (
+              <li
+                key={item.name}
+                className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6"
+              >
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2">
+                    <span
+                      className={
+                        item.match === "exact" ? "badge badge-exact" : "badge"
+                      }
+                    >
+                      {shoppingList.match[item.match]}
                     </span>
-                  ) : null}
-                </p>
-                <p className="mt-2 leading-snug font-medium">{item.name}</p>
-                <p className="t-small mt-1 flex flex-wrap items-center gap-x-2 text-muted">
-                  <span>
-                    {shoppingList.categories[item.category]}
-                    {item.widthCm !== null
-                      ? ` · ${shoppingList.width(item.widthCm)}`
-                      : ""}
-                  </span>
-                  {index === firstWithWidth ? (
-                    <span aria-hidden="true" className="callout">
-                      {CALLOUTS[1]}
+                    {index === 0 ? (
+                      <span aria-hidden="true" className="callout">
+                        {CALLOUTS[0]}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="mt-2 leading-snug font-medium">
+                    {item.name}
+                    {item.quantity > 1 ? (
+                      <>
+                        {" "}
+                        <span className="font-normal whitespace-nowrap text-muted">
+                          {shoppingList.quantity(item.quantity)}
+                        </span>
+                      </>
+                    ) : null}
+                  </p>
+                  <p className="t-small mt-1 flex flex-wrap items-center gap-x-2 text-muted">
+                    <span>
+                      {shoppingList.categories[item.category]}
+                      {item.widthCm !== null
+                        ? ` · ${shoppingList.width(item.widthCm)}`
+                        : ""}
                     </span>
-                  ) : null}
+                    {index === firstWithWidth ? (
+                      <span aria-hidden="true" className="callout">
+                        {CALLOUTS[1]}
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
+                <p className="shrink-0 text-right font-medium tabular-nums">
+                  {linePrice !== null ? (
+                    formatPrice(linePrice, design.currency, locale)
+                  ) : (
+                    <span className="t-small font-normal text-muted">
+                      {shoppingList.priceMissing}
+                    </span>
+                  )}
                 </p>
-              </div>
-              <p className="shrink-0 text-right font-medium tabular-nums">
-                {item.price !== null ? (
-                  formatPrice(item.price, design.currency, locale)
-                ) : (
-                  <span className="t-small font-normal text-muted">
-                    {shoppingList.priceMissing}
-                  </span>
-                )}
-              </p>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
         <p className="flex items-baseline justify-between gap-4 px-5 py-4 sm:px-6">
           <span className="flex items-center gap-2 font-medium">

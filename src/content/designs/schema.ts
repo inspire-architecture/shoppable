@@ -29,6 +29,12 @@ const itemSchema = z.strictObject({
   url: z.string().refine(isHttpsUrl, "must be an https:// URL").nullable(),
   match: z.enum(["exact", "similar"]),
   widthCm: z.number().positive("must be greater than 0").nullable(),
+  // How many of this piece the design uses. A file may leave it out for one.
+  quantity: z
+    .number()
+    .int("must be a whole number")
+    .positive("must be greater than 0")
+    .default(1),
 });
 
 const designSchema = z

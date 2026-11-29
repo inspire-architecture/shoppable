@@ -1,4 +1,9 @@
-import { type Design, designTotal } from "@/content/designs";
+import {
+  type Design,
+  designPieceCount,
+  designTotal,
+  lineTotal,
+} from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
@@ -24,15 +29,20 @@ export function ShoppingList({
           {t.title}
         </h2>
         <p className="t-small text-muted">
-          {designText.pieces(design.items.length)}
+          {designText.pieces(designPieceCount(design))}
         </p>
       </div>
 
       <ul>
         {design.items.map((item, index) => {
+          const several = item.quantity > 1;
+          const linePrice = lineTotal(item);
           const details = [
             item.retailer ?? (design.isExample ? t.illustrative : null),
             item.widthCm !== null ? t.width(item.widthCm) : null,
+            several && item.price !== null
+              ? t.each(formatPrice(item.price, design.currency, locale))
+              : null,
           ].filter((detail) => detail !== null);
 
           return (
@@ -54,16 +64,26 @@ export function ShoppingList({
                   </span>
                 </p>
                 <p className="shrink-0 text-right">
-                  {item.price !== null ? (
+                  {linePrice !== null ? (
                     <span className="font-medium tabular-nums">
-                      {formatPrice(item.price, design.currency, locale)}
+                      {formatPrice(linePrice, design.currency, locale)}
                     </span>
                   ) : (
                     <span className="t-small text-muted">{t.priceMissing}</span>
                   )}
                 </p>
               </div>
-              <p className="mt-2.5 leading-snug font-medium">{item.name}</p>
+              <p className="mt-2.5 leading-snug font-medium">
+                {item.name}
+                {several ? (
+                  <>
+                    {" "}
+                    <span className="font-normal whitespace-nowrap text-muted">
+                      {t.quantity(item.quantity)}
+                    </span>
+                  </>
+                ) : null}
+              </p>
               {details.length > 0 ? (
                 <p className="t-small mt-1 text-muted">{details.join(" · ")}</p>
               ) : null}

@@ -25,7 +25,8 @@
       "price": 149,
       "url": null,
       "match": "exact",
-      "widthCm": 50
+      "widthCm": 50,
+      "quantity": 4
     },
     {
       "name": "Terracotta dome pendant light with brass interior",

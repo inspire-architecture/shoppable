@@ -185,6 +185,8 @@ export const en = {
       decor: "Decor",
     },
     width: (cm: number) => `${cm} cm wide`,
+    quantity: (count: number) => `× ${count}`,
+    each: (price: string) => `${price} each`,
     illustrative: "Illustrative product",
     priceMissing: "See price at retailer",
     total: "Total",

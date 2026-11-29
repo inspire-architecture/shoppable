@@ -1,7 +1,14 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { getAllDesigns, getDesign } from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
 import LandingPage from "./page";
+
+// The real designs, with a getAllDesigns that a test can override once.
+vi.mock("@/content/designs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/content/designs")>();
+  return { ...actual, getAllDesigns: vi.fn(actual.getAllDesigns) };
+});
 
 const dictionary = getDictionary("en");
 
@@ -49,5 +56,21 @@ describe("landing page", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "How do you make money?" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows quantities and line totals in the shopping list excerpt", async () => {
+    const dining = getDesign("dining-room-makeover")!;
+    vi.mocked(getAllDesigns).mockReturnValueOnce([dining]);
+    await renderLanding();
+
+    const excerpt = screen
+      .getByText(dictionary.landing.different.specimenLabel)
+      .closest("figure")!;
+    const chairRow = within(excerpt)
+      .getByText("Rust velvet dining chair with walnut legs")
+      .closest("li")!;
+    expect(within(chairRow).getByText("× 4")).toBeInTheDocument();
+    expect(within(chairRow).getByText("€596")).toBeInTheDocument();
+    expect(within(excerpt).getByText("€2,063")).toBeInTheDocument();
   });
 });

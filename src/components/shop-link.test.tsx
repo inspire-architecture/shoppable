@@ -11,6 +11,7 @@ const item: DesignItem = {
   url: "https://retailer.example/floor-lamp",
   match: "exact",
   widthCm: null,
+  quantity: 1,
 };
 
 describe("ShopLink", () => {

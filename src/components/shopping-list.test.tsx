@@ -22,6 +22,7 @@ const design: Design = {
       url: "https://retailer.example/sofa",
       match: "exact",
       widthCm: 210,
+      quantity: 1,
     },
     {
       name: "Floor lamp",
@@ -31,6 +32,7 @@ const design: Design = {
       url: null,
       match: "similar",
       widthCm: null,
+      quantity: 1,
     },
     {
       name: "Wool rug",
@@ -40,6 +42,7 @@ const design: Design = {
       url: "https://retailer.example/rug",
       match: "similar",
       widthCm: 160,
+      quantity: 1,
     },
   ],
 };
@@ -47,6 +50,25 @@ const design: Design = {
 const complete: Design = {
   ...design,
   items: design.items.filter((item) => item.price !== null),
+};
+
+// Four chairs at £149 and two lamps at £150.50, next to a single sofa.
+const withQuantities: Design = {
+  ...design,
+  items: [
+    design.items[0],
+    {
+      name: "Dining chair",
+      category: "chair",
+      retailer: null,
+      price: 149,
+      url: null,
+      match: "exact",
+      widthCm: 50,
+      quantity: 4,
+    },
+    { ...design.items[1], quantity: 2 },
+  ],
 };
 
 describe("ShoppingList", () => {
@@ -104,5 +126,69 @@ describe("ShoppingList", () => {
     );
     expect(within(rows[1]).queryByRole("link")).toBeNull();
     expect(within(rows[1]).getByText("Link coming soon")).toBeInTheDocument();
+  });
+
+  it("shows the quantity next to the name when there is more than one", () => {
+    render(<ShoppingList design={withQuantities} locale="en" />);
+
+    const rows = screen.getAllByRole("listitem");
+    expect(within(rows[1]).getByText("Dining chair")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("× 4")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("× 2")).toBeInTheDocument();
+    expect(rows[0]).not.toHaveTextContent("×");
+  });
+
+  it("shows the line total as the price and the unit price beside the details", () => {
+    render(<ShoppingList design={withQuantities} locale="en" />);
+
+    const rows = screen.getAllByRole("listitem");
+    expect(within(rows[1]).getByText("£596")).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent("50 cm wide · £149 each");
+    expect(within(rows[2]).getByText("£301")).toBeInTheDocument();
+    expect(rows[2]).toHaveTextContent("£150.50 each");
+  });
+
+  it("shows only the price for a single piece", () => {
+    render(<ShoppingList design={withQuantities} locale="en" />);
+
+    const rows = screen.getAllByRole("listitem");
+    expect(within(rows[0]).getByText("£1,200")).toBeInTheDocument();
+    expect(rows[0]).not.toHaveTextContent("each");
+  });
+
+  it("does not show a unit price when the price is missing", () => {
+    const unpriced: Design = {
+      ...design,
+      items: [{ ...design.items[2], quantity: 2 }],
+    };
+    render(<ShoppingList design={unpriced} locale="en" />);
+
+    const row = screen.getByRole("listitem");
+    expect(within(row).getByText("× 2")).toBeInTheDocument();
+    expect(within(row).getByText("See price at retailer")).toBeInTheDocument();
+    expect(row).not.toHaveTextContent("each");
+  });
+
+  it("multiplies by the quantity in the total", () => {
+    render(<ShoppingList design={withQuantities} locale="en" />);
+
+    expect(screen.getByTestId("shopping-list-total")).toHaveTextContent(
+      /^£2,097$/,
+    );
+  });
+
+  it("counts pieces, not lines, in the header", () => {
+    render(<ShoppingList design={withQuantities} locale="en" />);
+
+    const header = screen.getByRole("heading", { name: "Shopping list" })
+      .parentElement!;
+    expect(within(header).getByText("7 pieces")).toBeInTheDocument();
+  });
+
+  it("uses the singular for a single piece", () => {
+    const single: Design = { ...design, items: [design.items[0]] };
+    render(<ShoppingList design={single} locale="en" />);
+
+    expect(screen.getByText("1 piece")).toBeInTheDocument();
   });
 });

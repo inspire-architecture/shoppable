@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { siteConfig } from "@/config/site";
 import {
   type Design,
+  designPieceCount,
   designTotal,
   getAllDesigns,
   getDesign,
@@ -107,6 +108,15 @@ describe("seed designs", () => {
     });
   });
 
+  it("lists four dining chairs in the dining room, so it has seven pieces", () => {
+    const design = getDesign("dining-room-makeover")!;
+    const chair = design.items.find((item) => item.category === "chair");
+
+    expect(chair).toMatchObject({ price: 149, quantity: 4 });
+    expect(designPieceCount(design)).toBe(7);
+    expect(designTotal(design)).toEqual({ amount: 2063, complete: true });
+  });
+
   it("covers the UK in pounds and Germany in euros", () => {
     expect(getDesign("empty-flat-living-room")).toMatchObject({
       country: "GB",
@@ -147,6 +157,27 @@ describe("designTotal", () => {
     expect(designTotal(design)).toEqual({ amount: 150.5, complete: false });
   });
 
+  it("multiplies each price by the quantity", () => {
+    const design = parseDesign(withItem({ quantity: 3 }), "test-room.json");
+    expect(designTotal(design)).toEqual({ amount: 3750.5, complete: true });
+  });
+
+  it("ignores the quantity of an item without a price", () => {
+    const design = parseDesign(
+      withItem({ price: null, quantity: 3 }),
+      "test-room.json",
+    );
+    expect(designTotal(design)).toEqual({ amount: 150.5, complete: false });
+  });
+
+  it("does not accumulate floating-point error across a quantity", () => {
+    const design = parseDesign(
+      withItem({ price: 0.1, quantity: 3 }),
+      "test-room.json",
+    );
+    expect(designTotal({ ...design, items: [design.items[0]] }).amount).toBe(0.3);
+  });
+
   it("does not accumulate floating-point error", () => {
     const base = parseDesign(validRaw(), "test-room.json");
     const design: Design = {
@@ -157,9 +188,36 @@ describe("designTotal", () => {
   });
 });
 
+describe("designPieceCount", () => {
+  it("counts one piece per item when no quantity is given", () => {
+    expect(designPieceCount(parseDesign(validRaw(), "test-room.json"))).toBe(2);
+  });
+
+  it("counts every piece of an item with a quantity", () => {
+    const design = parseDesign(withItem({ quantity: 4 }), "test-room.json");
+    expect(designPieceCount(design)).toBe(5);
+  });
+});
+
 describe("parseDesign", () => {
   it("accepts a valid design", () => {
     expect(parseDesign(validRaw(), "test-room.json").slug).toBe("test-room");
+  });
+
+  it("defaults the quantity to 1 when the file does not give one", () => {
+    const design = parseDesign(validRaw(), "test-room.json");
+    expect(design.items.map((item) => item.quantity)).toEqual([1, 1]);
+  });
+
+  it("keeps a quantity given in the file", () => {
+    const design = parseDesign(withItem({ quantity: 4 }), "test-room.json");
+    expect(design.items.map((item) => item.quantity)).toEqual([4, 1]);
+  });
+
+  it.each([0, 1.5, -2, "2", null])("rejects a quantity of %j", (quantity) => {
+    expect(() => parseDesign(withItem({ quantity }), "broken.json")).toThrow(
+      /^broken\.json: items\.0\.quantity: /,
+    );
   });
 
   it("names the file and the field for a negative price", () => {

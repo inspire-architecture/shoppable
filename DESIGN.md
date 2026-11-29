@@ -109,9 +109,11 @@ Prices use tabular lining numerals.
   pictures are stacked.
 - **Design card:** picture, then title in `.t-h3`, one line of metadata and
   the total. No box around it.
-- **Shopping list:** surface panel with a hairline border; one row per piece
+- **Shopping list:** surface panel with a hairline border; one row per item
   separated by hairlines: badge, name, metadata line, price right-aligned,
-  shop link. Total at the bottom in the display face.
+  shop link. When a design uses several of an item, "× N" follows the name in
+  muted text, the price is the line total and the unit price joins the
+  metadata line. Total at the bottom in the display face.
 - **Badge:** `.t-eyebrow` scale, 2px radius. "Exact" is primary text on a
   primary tint with a primary border; "Similar" is muted text with a line
   border.

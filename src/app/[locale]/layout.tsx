@@ -11,6 +11,10 @@ export function generateStaticParams() {
   return siteConfig.locales.map((locale) => ({ locale }));
 }
 
+// Only the generated locales exist. Any other value gets the prerendered 404
+// page, which is complete HTML, instead of a 404 that renders in the browser.
+export const dynamicParams = false;
+
 export async function generateMetadata({
   params,
 }: {

@@ -11,7 +11,9 @@ const locale = siteConfig.defaultLocale;
 const dictionary = getDictionary(locale);
 
 export const metadata: Metadata = {
-  title: `${dictionary.notFound.title} · ${siteConfig.name}`,
+  // Absolute, so the title template of a parent layout cannot add the brand
+  // name a second time.
+  title: { absolute: `${dictionary.notFound.title} · ${siteConfig.name}` },
   robots: { index: false },
 };
 

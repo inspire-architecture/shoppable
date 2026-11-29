@@ -2,102 +2,97 @@
 
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use
- * the role names (bg-paper, text-muted, border-line, …), never raw colours.
+ * the role names (bg-surface, text-muted, border-line, …), never raw colours.
+ * The site is dark only.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  --paper: #f5f0e6;
-  --surface: #fbf8f1;
-  --sunken: #ebe3d4;
-  --ink: #231e18;
-  --muted: #5f574c;
-  --line: #d8cebc;
-  --primary: #2d4a3a;
-  --primary-hover: #223a2d;
-  --on-primary: #f5f0e6;
-  --accent: #b57a1e;
-  --accent-ink: #85560f;
-  --band: #24392e;
-  --on-band: #f5f0e6;
-  --on-band-muted: #c9d3c6;
+  --bg: #0f0f10;
+  --surface: #17171a;
+  --raised: #202024;
+  --line: rgb(255 255 255 / 0.1);
+  --line-strong: rgb(255 255 255 / 0.22);
+  --ink: #f5f4f0;
+  --muted: #a6a5a0;
+  --faint: #8b8a85;
+  --accent: #e9b872;
+  --on-ink: #0f0f10;
+  --scrim: rgb(15 15 16 / 0.72);
+
+  --r-card: 1.25rem;
+  --shadow-float: 0 12px 40px rgb(0 0 0 / 0.45);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-@media (prefers-color-scheme: dark) {
+@media (min-width: 40rem) {
   :root {
-    --paper: #181510;
-    --surface: #221e17;
-    --sunken: #110f0b;
-    --ink: #eee7d9;
-    --muted: #b4aa97;
-    --line: #3b342a;
-    --primary: #a9c5af;
-    --primary-hover: #bdd4c2;
-    --on-primary: #15120e;
-    --accent: #d7a340;
-    --accent-ink: #dfb25e;
-    --band: #223329;
-    --on-band: #eee7d9;
-    --on-band-muted: #b9c4b6;
+    --r-card: 1.5rem;
   }
 }
 
 @theme inline {
-  --color-paper: var(--paper);
+  --color-bg: var(--bg);
   --color-surface: var(--surface);
-  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
-  --color-on-primary: var(--on-primary);
+  --color-faint: var(--faint);
   --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-band: var(--band);
-  --color-on-band: var(--on-band);
-  --color-on-band-muted: var(--on-band-muted);
+  --color-on-ink: var(--on-ink);
+  --color-scrim: var(--scrim);
 
-  --font-display:
-    "Newsreader Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-sans:
-    "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --font-serif:
+    "Playfair Display Variable", "Iowan Old Style", "Palatino Linotype",
+    Georgia, serif;
 
-  --radius-xs: 2px;
-  --container-prose-text: 41rem;
+  --radius-card: var(--r-card);
+  --radius-panel: 1rem;
+  --radius-control: 0.75rem;
+
+  --container-prose-text: 38rem;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 2rem;
+    scroll-padding-top: 6rem;
+    background-color: var(--bg);
   }
 
   body {
-    background-color: var(--paper);
+    background-color: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 1rem;
-    line-height: 1.65;
+    font-weight: 450;
+    line-height: 1.6;
     overflow-wrap: break-word;
   }
 
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 700;
   }
 
   :focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
 
   ::selection {
-    background-color: var(--primary);
-    color: var(--on-primary);
+    background-color: var(--ink);
+    color: var(--on-ink);
   }
 }
 
@@ -105,7 +100,7 @@
   /* Page container: 16px gutters on phones, wider from 640px and 1024px. */
   .container-page {
     width: 100%;
-    max-width: 82.5rem;
+    max-width: 85rem;
     margin-inline: auto;
     padding-inline: 1rem;
   }
@@ -118,60 +113,58 @@
 
   @media (min-width: 64rem) {
     .container-page {
-      padding-inline: 3rem;
+      padding-inline: 2.5rem;
     }
   }
 
   /* Vertical rhythm between sections. */
   .section {
-    padding-block: 4.5rem;
+    padding-block: 5rem;
   }
 
   @media (min-width: 64rem) {
     .section {
-      padding-block: 8rem;
+      padding-block: 9rem;
     }
   }
 
   /* Type scale. */
   .t-display {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2.5rem, 1.55rem + 4.2vw, 4.5rem);
-    line-height: 1.04;
-    letter-spacing: -0.022em;
+    font-weight: 700;
+    font-size: clamp(2.5rem, 1.1rem + 5.6vw, 5.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
     text-wrap: balance;
   }
 
   .t-title {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2.25rem, 1.6rem + 2.9vw, 3.5rem);
-    line-height: 1.06;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    font-size: clamp(2.25rem, 1.45rem + 3.4vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
     text-wrap: balance;
   }
 
   .t-h2 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(1.875rem, 1.45rem + 1.9vw, 2.875rem);
-    line-height: 1.1;
-    letter-spacing: -0.015em;
+    font-weight: 700;
+    font-size: clamp(2rem, 1.35rem + 2.8vw, 3.5rem);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
     text-wrap: balance;
   }
 
   .t-h3 {
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: 1.375rem;
-    line-height: 1.25;
-    letter-spacing: -0.005em;
+    font-weight: 650;
+    font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
   }
 
   .t-lead {
-    font-size: 1.125rem;
-    line-height: 1.6;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    letter-spacing: -0.005em;
+    color: var(--muted);
   }
 
   @media (min-width: 64rem) {
@@ -185,126 +178,291 @@
     line-height: 1.5;
   }
 
-  .t-eyebrow {
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
+  .t-label {
+    font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.3;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--faint);
   }
 
-  .t-numeral {
-    font-family: var(--font-display);
+  .t-figure {
+    font-weight: 650;
     font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.02em;
   }
 
-  /* Buttons and links. */
-  .btn {
+  /* The serif-italic phrase inside a heading. At most one per heading. */
+  .t-em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.06em;
+    letter-spacing: -0.015em;
+    /* The italic overhangs its box; keep the last letter from being clipped. */
+    padding-inline-end: 0.04em;
+  }
+
+  /* Pill buttons. */
+  .pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
     min-height: 3rem;
     padding: 0.625rem 1.5rem;
-    border-radius: var(--radius-xs);
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.2;
+    letter-spacing: -0.005em;
     text-align: center;
     transition:
-      background-color 150ms,
-      color 150ms;
+      background-color 200ms,
+      border-color 200ms,
+      color 200ms;
   }
 
-  .btn-primary {
-    background-color: var(--primary);
-    color: var(--on-primary);
+  .pill-sm {
+    min-height: 2.5rem;
+    padding: 0.5rem 1.125rem;
+    font-size: 0.875rem;
   }
 
-  .btn-primary:hover {
-    background-color: var(--primary-hover);
+  .pill-primary {
+    background-color: var(--ink);
+    color: var(--on-ink);
   }
 
-  .btn-on-band {
-    background-color: var(--on-band);
-    color: var(--band);
+  .pill-primary:hover {
+    background-color: #fff;
   }
 
-  .btn-on-band:hover {
-    background-color: var(--on-band-muted);
+  .pill-ghost {
+    border-color: var(--line-strong);
+    color: var(--ink);
   }
 
-  .btn-on-band:focus-visible {
-    outline-color: var(--on-band);
+  .pill-ghost:hover {
+    background-color: var(--raised);
   }
 
-  .link {
-    color: var(--primary);
-    text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-    transition: color 150ms;
+  .pill-arrow {
+    transition: transform 200ms var(--ease-out);
   }
 
-  .link:hover {
-    color: var(--primary-hover);
-    text-decoration-thickness: 2px;
+  .pill:hover .pill-arrow,
+  .link:hover .pill-arrow {
+    transform: translateX(2px);
   }
 
-  /* Small circled letter tying a paragraph to a part of a figure. */
-  .callout {
+  /* Round ghost button for arrows and play/pause. */
+  .icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 1.375rem;
-    height: 1.375rem;
-    border: 1px solid var(--accent-ink);
-    border-radius: 999px;
-    color: var(--accent-ink);
-    font-family: var(--font-sans);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 9999px;
+    color: var(--ink);
+    transition:
+      background-color 200ms,
+      border-color 200ms;
   }
 
-  /* Badges on shopping list rows and example labels. */
-  .badge {
+  .icon-btn:hover {
+    background-color: var(--raised);
+  }
+
+  /* Chips: small pill labels. */
+  .chip {
     display: inline-flex;
     align-items: center;
-    padding: 0.1875rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-xs);
-    color: var(--muted);
-    font-size: 0.6875rem;
+    gap: 0.375rem;
+    min-height: 1.625rem;
+    padding: 0.1875rem 0.6875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 9999px;
+    background-color: var(--scrim);
+    color: var(--ink);
+    font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.3;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    letter-spacing: 0;
     white-space: nowrap;
   }
 
-  .badge-exact {
-    border-color: var(--primary);
-    background-color: color-mix(in srgb, var(--primary) 10%, transparent);
-    color: var(--primary);
+  .chip-solid {
+    border-color: transparent;
+    background-color: var(--ink);
+    color: var(--on-ink);
   }
 
-  .badge-on-photo {
+  .chip-accent {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 12%, var(--bg));
+    color: var(--accent);
+  }
+
+  .chip-quiet {
     border-color: transparent;
-    background-color: var(--paper);
+    background-color: transparent;
+    padding-inline: 0;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Text links. */
+  .link {
     color: var(--ink);
+    text-decoration-line: underline;
+    text-decoration-color: var(--line-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    transition: text-decoration-color 200ms;
+  }
+
+  .link:hover {
+    text-decoration-color: var(--ink);
+  }
+
+  /* Cards. */
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background-color: var(--surface);
+  }
+
+  /* Dark gradient at the bottom of a photograph, for text set over it. */
+  .photo-shade {
+    background-image: linear-gradient(
+      to bottom,
+      rgb(15 15 16 / 0) 0%,
+      rgb(15 15 16 / 0.55) 45%,
+      rgb(15 15 16 / 0.9) 100%
+    );
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/*
+ * Pill navigation (src/components/site-header.tsx, site-nav.tsx).
+ */
+@layer components {
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding: 0.75rem 1rem 0;
+    pointer-events: none;
+  }
+
+  .nav-pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 47.5rem;
+    min-height: 3.5rem;
+    margin-inline: auto;
+    padding: 0.375rem 0.5rem 0.375rem 1.125rem;
+    border: 1px solid var(--line);
+    border-radius: 9999px;
+    background-color: var(--surface);
+    box-shadow: var(--shadow-float);
+    pointer-events: auto;
+  }
+
+  .nav-panel {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    left: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background-color: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* Translucent where the browser can blur what is behind; solid otherwise.
+     The menu panel stays solid: it lies over text. */
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .nav-pill {
+      background-color: var(--scrim);
+      -webkit-backdrop-filter: blur(18px) saturate(1.3);
+      backdrop-filter: blur(18px) saturate(1.3);
+    }
+  }
+
+  .nav-panel[data-open="false"] {
+    display: none;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+
+  .nav-link:hover {
+    background-color: var(--raised);
+    color: var(--ink);
+  }
+
+  .nav-status {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    .site-header {
+      padding-top: 1rem;
+    }
+
+    .nav-toggle {
+      display: none;
+    }
+
+    .nav-panel,
+    .nav-panel[data-open="false"] {
+      position: static;
+      display: block;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .nav-list {
+      display: flex;
+      align-items: center;
+      gap: 0.125rem;
+    }
+
+    .nav-link {
+      min-height: 2.5rem;
+      font-size: 0.875rem;
+    }
+
+    .nav-status {
+      display: inline-flex;
+    }
   }
 }
 
@@ -318,8 +476,8 @@
     position: relative;
     aspect-ratio: 4 / 3;
     overflow: hidden;
-    border-radius: var(--radius-xs);
-    background-color: var(--sunken);
+    border-radius: var(--radius-panel);
+    background-color: var(--raised);
   }
 
   .ba-pane {
@@ -383,7 +541,7 @@
     left: var(--ba-pos);
     width: 2px;
     margin-left: -1px;
-    background-color: var(--accent);
+    background-color: var(--ink);
     pointer-events: none;
   }
 
@@ -394,18 +552,118 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 2px solid var(--accent);
-    border-radius: 999px;
-    background-color: var(--paper);
-    color: var(--ink);
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    background-color: var(--ink);
+    box-shadow: var(--shadow-float);
+    color: var(--on-ink);
     transform: translate(-50%, -50%);
   }
 
   .ba-range:focus-visible ~ .ba-handle .ba-knob {
-    box-shadow: 0 0 0 3px var(--paper);
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
+  }
+}
+
+/*
+ * Legacy names of the first design, still used by pages that have not been
+ * restyled yet. Removed once every page uses the tokens above.
+ */
+@theme inline {
+  --color-paper: var(--bg);
+  --color-sunken: var(--surface);
+  --color-primary: var(--ink);
+  --color-accent-ink: var(--accent);
+  --color-band: var(--surface);
+  --color-on-band: var(--ink);
+  --color-on-band-muted: var(--muted);
+  --font-display: var(--font-sans);
+  --radius-xs: 0.75rem;
+}
+
+@layer components {
+  .t-eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .t-numeral {
+    font-weight: 650;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.625rem 1.5rem;
+    border-radius: 9999px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .btn-primary,
+  .btn-on-band {
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .callout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 1px solid var(--accent);
+    border-radius: 9999px;
+    color: var(--accent);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.6875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 9999px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .badge-exact {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    color: var(--accent);
+  }
+
+  .badge-on-photo {
+    border-color: transparent;
+    background-color: var(--ink);
+    color: var(--on-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

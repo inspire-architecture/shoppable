@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "@fontsource-variable/newsreader/opsz.css";
-import "@fontsource-variable/instrument-sans/wght.css";
+import "@fontsource-variable/manrope/wght.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 

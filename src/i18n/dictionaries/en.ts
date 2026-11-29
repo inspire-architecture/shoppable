@@ -59,8 +59,12 @@ export const en = {
     label: "Main",
     home: `${brand} home page`,
     explore: "Explore",
+    tools: "Tools",
     howItWorks: "How it works",
     faq: "Questions",
+    status: "In development",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
     skipToContent: "Skip to content",
   },
   countries: {

@@ -1,135 +1,229 @@
 # Roomlinq design direction
 
-The site should read like a page from an interiors magazine, not like a
-software landing page. Photographs of rooms carry it; type and colour stay out
-of their way. Everything is left-aligned on a wide grid with a narrow "margin
-column" for headings, the way a printed feature sets a headline beside its
-text.
+Dark, quiet and cinematic. The page is a near-black room; the photographs of
+real rooms and the animated product demo are the only bright things in it.
+Type is large and confident, panels are rounded and outlined with a hairline,
+and nothing is coloured except the photographs and one warm accent.
 
-This direction was chosen from the brief and from the example photographs
-(white walls, oak floors, a mustard sofa, a bottle-green armchair). It was not
-derived from a survey of other websites.
+The direction follows the owner's reference (a dark product site with heavy
+sans headlines, italic-serif emphasis, a floating pill navigation and 24px
+cards). Only the direction is taken. No logo, copy, image, video or font of
+the reference is used.
 
-What it is not: no gradients, no glass or blur effects, no drop shadows, no
-emoji or decorative icons, no row of three identical icon cards, no layout
-where every block is centred.
+What it is not: no light theme, no coloured gradients or glows, no drop
+shadows on text, no emoji, no stock icons or illustrations, no second accent
+colour, no claims that the product can be used today.
+
+This file is the contract for every page, including the tools directory and
+the chat workspace. Use the tokens, type classes and `src/components/ui`
+primitives below; do not introduce new colours, radii or fonts.
 
 ## Colour
 
-Colours are CSS custom properties on `:root` in `src/app/globals.css`, with a
-second set under `prefers-color-scheme: dark`. Components use the role names
-(`bg-paper`, `text-muted`, `border-line`, …), never raw values.
+Tokens are CSS custom properties on `:root` in `src/app/globals.css`. There is
+one theme. Components use the role utilities (`bg-surface`, `text-muted`,
+`border-line`, …), never raw values.
 
-| Token            | Light     | Dark      | Role                                                         |
-| ---------------- | --------- | --------- | ------------------------------------------------------------ |
-| `--paper`        | `#F5F0E6` | `#181510` | Page background. Set explicitly on `body`.                   |
-| `--surface`      | `#FBF8F1` | `#221E17` | Raised panels: shopping list, legal banner.                  |
-| `--sunken`       | `#EBE3D4` | `#110F0B` | Alternate section band; image placeholder.                   |
-| `--ink`          | `#231E18` | `#EEE7D9` | Headings and body text.                                      |
-| `--muted`        | `#5F574C` | `#B4AA97` | Secondary text, captions, labels.                            |
-| `--line`         | `#D8CEBC` | `#3B342A` | Hairline rules and borders (decorative, 1px).                |
-| `--primary`      | `#2D4A3A` | `#A9C5AF` | Buttons, links, "exact" badge. Bottle green.                 |
-| `--primary-hover`| `#223A2D` | `#BDD4C2` | Hover and active state of primary.                           |
-| `--on-primary`   | `#F5F0E6` | `#15120E` | Text on primary.                                             |
-| `--accent`       | `#B57A1E` | `#D7A340` | Ochre. Thin rules, the slider handle, small marks only.      |
-| `--accent-ink`   | `#85560F` | `#DFB25E` | Ochre dark enough for text: step numerals, figure callouts.  |
-| `--band`         | `#24392E` | `#223329` | The one dark band (closing call to action).                  |
-| `--on-band`      | `#F5F0E6` | `#EEE7D9` | Text on the band.                                            |
-| `--on-band-muted`| `#C9D3C6` | `#B9C4B6` | Secondary text on the band.                                  |
+| Token           | Value                       | Utility               | Role                                                            |
+| --------------- | --------------------------- | --------------------- | --------------------------------------------------------------- |
+| `--bg`          | `#0F0F10`                   | `bg-bg`               | Page background. Set on `body`.                                 |
+| `--surface`     | `#17171A`                   | `bg-surface`          | Raised surface: cards, panels, the demo frame.                  |
+| `--raised`      | `#202024`                   | `bg-raised`           | A surface on a surface: rows, inputs, selected chips.           |
+| `--line`        | `rgb(255 255 255 / 0.10)`   | `border-line`         | Hairline: every card and panel border, dividers.                |
+| `--line-strong` | `rgb(255 255 255 / 0.22)`   | `border-line-strong`  | Hairline of interactive things: ghost buttons, chips, hover.    |
+| `--ink`         | `#F5F4F0`                   | `text-ink`            | Headings and body text. Also the fill of the primary button.    |
+| `--muted`       | `#A6A5A0`                   | `text-muted`          | Secondary text: leads, descriptions, metadata.                  |
+| `--faint`       | `#8B8A85`                   | `text-faint`          | Labels and captions, 12px and up.                               |
+| `--accent`      | `#E9B872`                   | `text-accent`         | The one accent, a warm brass. See the rule below.               |
+| `--on-ink`      | `#0F0F10`                   | `text-on-ink`         | Text on an ink or accent fill.                                  |
+| `--scrim`       | `rgb(15 15 16 / 0.72)`      | `bg-scrim`            | Translucent fill over photographs and behind the pill nav.      |
 
-Measured contrast: ink on paper 14.6:1, muted on paper 6.3:1 (5.6:1 on
-sunken), primary on paper 8.6:1, accent-ink on paper 5.5:1; dark mode values
-are all above 7:1. `--accent` is 3.2:1 on paper, so it is never used for text.
+Measured contrast on `--bg`: ink 17.4:1, muted 7.8:1, faint 5.5:1, accent
+10.5:1. On `--surface`: muted 7.3:1, faint 5.2:1, accent 9.9:1. On
+`--raised`: muted 6.6:1, faint 4.7:1. `on-ink` on ink is 17.4:1. All text
+meets WCAG AA; `--faint` is not used on a photograph.
 
-There is one action colour (green) and one accent (ochre). No status colours
-are needed in this stage; the legal draft banner uses the accent rule on a
-surface panel.
+**The accent is used for three things only:** the "Exact" badge, prices that
+are totals (and the budget figure), and the focus ring. It is never a
+background for a section, never a button fill and never a text link colour.
+The primary button is ink on dark, not accent.
+
+Text over a photograph sits on a bottom gradient from transparent to
+`rgb(15 15 16 / 0.88)` (`.photo-shade`), or on a `--scrim` chip.
 
 ## Typography
 
-Two families, both self-hosted from npm, no network requests:
+Two families, self-hosted from npm; nothing is fetched from another host.
 
-- **Display:** Newsreader Variable (`@fontsource-variable/newsreader`, optical
-  size axis). Headings, the wordmark, step numerals, prices in totals.
-  Weight 400; 500 for small headings.
-- **Body:** Instrument Sans Variable (`@fontsource-variable/instrument-sans`).
-  Everything else. Weight 400; 500–600 for labels and buttons.
+- **Sans: Manrope Variable** (`@fontsource-variable/manrope`, weights 200–800,
+  Latin and Cyrillic). Everything: headlines, UI, body, prices.
+- **Serif italic: Playfair Display Variable**
+  (`@fontsource-variable/playfair-display`, italic only). Emphasis inside
+  headings, nothing else.
 
-| Class        | Size                                       | Line height | Use                               |
-| ------------ | ------------------------------------------ | ----------- | --------------------------------- |
-| `.t-display` | `clamp(2.5rem, 1.55rem + 4.2vw, 4.5rem)`   | 1.04        | The `h1` of the landing page.     |
-| `.t-title`   | `clamp(2.25rem, 1.6rem + 2.9vw, 3.5rem)`   | 1.06        | The `h1` of every other page.     |
-| `.t-h2`      | `clamp(1.875rem, 1.45rem + 1.9vw, 2.875rem)` | 1.1       | Section headings.                 |
-| `.t-h3`      | `1.375rem`                                 | 1.25        | Step titles, questions, card titles. |
-| `.t-lead`    | `1.125rem` (1.1875rem from 1024px)         | 1.6         | Opening paragraph of a section.   |
-| body         | `1rem`                                     | 1.65        | Running text.                     |
-| `.t-small`   | `0.875rem`                                 | 1.5         | Captions, list metadata, footer.  |
-| `.t-eyebrow` | `0.75rem`, 600, uppercase, 0.14em tracking | 1.3         | Section labels above headings.    |
+**Pairing rule.** A heading is set in the sans at weight 700. At most one
+phrase per heading is set in the serif italic at weight 400, with the
+`Emphasis` component (`.t-em`). The phrase is the idea of the heading
+("*furnished* with pieces you can buy"), never a whole heading, never body
+text, labels, buttons or prices. In the dictionary the phrase is marked with
+asterisks and rendered with `EmphasisText`.
 
-Display sizes use negative tracking (−0.02em) and `text-wrap: balance`.
-Running text is capped at about 66 characters per line (`max-w-prose-text`).
-Prices use tabular lining numerals.
+| Class        | Size                                         | Weight | Line height | Tracking | Use                                   |
+| ------------ | -------------------------------------------- | ------ | ----------- | -------- | ------------------------------------- |
+| `.t-display` | `clamp(2.5rem, 1.1rem + 5.6vw, 5.25rem)`     | 700    | 1.02        | −0.04em  | The `h1` of the landing page.         |
+| `.t-title`   | `clamp(2.25rem, 1.45rem + 3.4vw, 4rem)`      | 700    | 1.05        | −0.035em | The `h1` of every other page.         |
+| `.t-h2`      | `clamp(2rem, 1.35rem + 2.8vw, 3.5rem)`       | 700    | 1.06        | −0.035em | Section headings.                     |
+| `.t-h3`      | `clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem)`    | 650    | 1.2         | −0.02em  | Card titles, step titles, questions.  |
+| `.t-lead`    | `1.0625rem` (1.1875rem from 1024px)          | 450    | 1.55        | −0.005em | Opening paragraph, in `text-muted`.   |
+| body         | `1rem`                                       | 450    | 1.6         | 0        | Running text.                         |
+| `.t-small`   | `0.875rem`                                   | 450    | 1.5         | 0        | Metadata, footer, captions.           |
+| `.t-label`   | `0.6875rem`, uppercase                       | 600    | 1.3         | 0.2em    | Section labels, tile labels, chips.   |
+| `.t-figure`  | inherits size, tabular lining numerals       | 650    | 1           | −0.02em  | Prices, totals, counters.             |
+
+Headings use `text-wrap: balance`. Running text is capped at about 64
+characters (`max-w-prose-text`). The serif italic runs slightly large
+(`font-size: 1.06em`) so its x-height matches the sans.
+
+## Shape
+
+Four radii and nothing else:
+
+| Token              | Value  | Utility           | Use                                                      |
+| ------------------ | ------ | ----------------- | -------------------------------------------------------- |
+| `--radius-card`    | 24px   | `rounded-card`    | Cards, tiles, the demo frame, the shopping list, panels. |
+| `--radius-panel`   | 16px   | `rounded-panel`   | Things inside a card: photographs, inner panels, menus.  |
+| `--radius-control` | 12px   | `rounded-control` | Small controls: thumbnails, list rows, inputs.           |
+| pill               | 9999px | `rounded-full`    | Buttons, chips, the navigation, the progress rail.       |
+
+Below 640px the card radius becomes 20px (the token changes; use the token).
+
+Depth comes from the step bg → surface → raised and from hairlines. The only
+shadow is `--shadow-float` under things that float over the page (the pill
+navigation, its menu, hotspots on a photograph).
 
 ## Spacing and layout
 
-- 4px base scale (Tailwind's default spacing).
-- Page container: max width 1320px; gutters 16px below 640px, 32px from 640px,
-  48px from 1024px. The layout is designed from 360px wide upwards and never
-  scrolls horizontally.
-- Vertical rhythm between sections: 72px on narrow screens, 128px from 1024px.
-- From 1024px sections sit on a 12-column grid with 32px gaps. The recurring
-  pattern is a heading in columns 1–4 and content in columns 6–12, leaving
-  column 5 empty. Below 1024px everything stacks in one column.
-
-## Shape and depth
-
-- Radius: 2px on images, buttons, badges and panels. Nothing is pill-shaped
-  or heavily rounded.
-- No shadows. Separation comes from hairline rules (`--line`) and the tone
-  step between paper, surface and sunken.
+- 4px base scale (Tailwind's spacing).
+- `.container-page`: max width 1360px; gutters 16px, 32px from 640px, 40px
+  from 1024px.
+- `.section`: 80px of vertical padding, 144px from 1024px. Sections follow
+  each other on the same background; there are no alternating bands.
+- A section opens with a `SectionLabel`, then the heading, then an optional
+  lead, left-aligned. Only the hero and the closing call to action are
+  centred.
+- Card grids use a 16px gap (24px from 1024px).
+- Designed from 360px to 1920px wide; nothing scrolls horizontally.
 
 ## Components
 
-- **Primary button:** primary fill, on-primary text, 48px tall, 24px
-  horizontal padding, 2px radius, weight 600. Hover: primary-hover. Focus: 2px
-  outline in primary, offset 3px (all interactive elements share this focus
-  style). On the dark band the button inverts (on-band fill, band text).
-- **Text link:** primary colour, underlined, 1px underline offset 4px; hover
-  thickens the underline. Links that lead onward end in an arrow (→).
-- **Header:** wordmark in the display face on the left, three plain text links
-  on the right; only "Explore" is kept below 640px. A hairline underneath.
-- **Footer:** hairline on top; wordmark and affiliate note, legal links,
-  operating company. Small type.
-- **Photograph:** 4:3, `object-fit: cover`, 2px radius, sunken placeholder
-  behind it. Captions sit underneath, left-aligned, in `.t-small` muted.
-- **Before/after slider:** the furnished picture is revealed from the left; a
-  1px ochre line with a round handle marks the split. "After" and "Before"
-  tags sit in the top corners. A native range input covers the picture, so it
-  works with pointer, touch and arrow keys. Without JavaScript the two
-  pictures are stacked.
-- **Design card:** picture, then title in `.t-h3`, one line of metadata and
-  the total. No box around it.
-- **Shopping list:** surface panel with a hairline border; one row per item
-  separated by hairlines: badge, name, metadata line, price right-aligned,
-  shop link. When a design uses several of an item, "× N" follows the name in
-  muted text, the price is the line total and the unit price joins the
-  metadata line. Total at the bottom in the display face.
-- **Badge:** `.t-eyebrow` scale, 2px radius. "Exact" is primary text on a
-  primary tint with a primary border; "Similar" is muted text with a line
-  border.
-- **Numbered steps and questions:** rows separated by hairlines, not cards.
-  Step numerals are set large in the display face in accent-ink.
-- **Figure callouts:** small circled letters (A, B, C) in accent-ink tie a
-  paragraph to the part of the shopping list it describes.
-- **Legal draft banner:** surface panel with a 3px accent rule on the left.
+Primitives live in `src/components/ui/` and are plain server components.
 
-## Imagery
+- **`PillButton`** (`.pill`): full radius, 48px tall (`size="sm"`: 40px),
+  weight 600. `variant="primary"`: ink fill, `on-ink` text; hover lightens to
+  white. `variant="ghost"`: transparent, `line-strong` border, ink text; hover
+  fills with `raised`. `arrow` appends an arrow that moves 2px on hover.
+  Renders a link when given `href`, otherwise a button. One primary button per
+  view.
+- **`IconButton`** (`.icon-btn`): a 44px round ghost button for arrows and
+  play/pause. Always has an accessible name.
+- **`Chip`** (`.chip`): a small pill label, 26px tall, 12px text. `tone`
+  `"outline"` (default: scrim fill, `line-strong` border; used for categories
+  and tool groups), `"solid"` (ink fill, `on-ink` text; used for "Example"),
+  `"accent"` (accent text and border on an accent tint; only for "Exact"),
+  `"quiet"` (no border, muted text; "Similar" uses outline). Chips are labels,
+  not buttons. A chip that can be selected is a `button` with
+  `aria-pressed` and the `.chip-select` class.
+- **`SectionLabel`** (`.t-label`): the uppercase label above a heading. Given
+  several `parts` it joins them with arrows ("PHOTO → RENDER → LIST").
+- **`Emphasis` / `EmphasisText`**: the serif-italic phrase; see the pairing
+  rule.
+- **Text link** (`.link`): ink, underlined with a `line-strong` hairline that
+  turns ink on hover. Onward links end with an arrow.
 
-Only the example room photographs in `public/designs/<slug>/` (before and
-after, 4:3). No stock photos, illustrations, icons or third-party images.
-Every picture of an example design is labelled as an example where it appears.
+Composite parts:
+
+- **Pill navigation** (`site-header.tsx`, `site-nav.tsx`): one floating pill,
+  sticky at the top, 12px from the edge, centred, never wider than 760px. It
+  holds the wordmark, the links and the "In development" status. Fill is
+  `--scrim` with `backdrop-filter: blur(18px)`; where backdrop filters are
+  not supported the fill is solid `--surface`. Below 768px the pill holds the
+  wordmark and a menu button; the links open in a panel underneath (16px
+  radius, solid `--surface`, because it lies over text). Without JavaScript the
+  links are shown inside the bar. Links are
+  14px, muted, ink on hover, with a `raised` pill behind the hovered link.
+  The "Tools" link is rendered only when the route `/[locale]/tools` exists
+  (`src/lib/routes.ts`).
+- **Card** (`.card`): `surface` fill, `line` border, card radius, 24px padding
+  (32px from 1024px). Interactive cards lighten their border to `line-strong`
+  on hover; nothing moves except a photograph inside, which scales to 1.04.
+- **Photo tile**: a photograph that fills a card-radius tile, with
+  `.photo-shade` at the bottom and, over it, a label, a title with one
+  emphasised phrase and an arrow link.
+- **Design card**: photo tile, 4:3; "Example" chip top left; title, metadata
+  and total over the shade.
+- **Shopping list**: a card; rows separated by hairlines; each row has the
+  Exact/Similar chip, category, name, details and the line price; the total
+  is set in `.t-figure` in accent.
+- **Before/after slider**: panel radius inside a card frame; the split line
+  and knob are ink; "Before"/"After" are outline chips.
+- **Product demo** (`src/components/demo/`): a card-radius frame that looks
+  like the workspace: a top bar, the photograph on the left and a side panel
+  on the right, with a four-segment progress rail and a play/pause button
+  underneath. It always carries a solid "Example" chip.
+- **Tool card** (marquee): 280px wide, 3:4, surface card with the tool's group
+  as an outline chip, its number, name and one-line summary.
+- **Footer**: hairline on top, the wordmark large, three columns of small
+  links, the affiliate note and the operating company.
 
 ## Motion
 
-Almost none: colour transitions of 150ms on links and buttons, and a slight
-image scale on card hover, both disabled under `prefers-reduced-motion`.
+Motion explains; it does not decorate. Rules (they are also the Global
+Constraints of the redesign plan):
+
+1. **Motion never hides content.** Every animated section is complete and
+   readable with JavaScript off and with `prefers-reduced-motion: reduce`. In
+   both cases it shows its final state: no autoplay, no loops, no parallax.
+   Server-rendered markup is always the final state; animation starts from
+   the client after hydration.
+2. **Transform and opacity only.** No animated width, height, top, left,
+   margin or filter. Wipes are done with a pair of counter-translating
+   elements, bars with `scaleX`.
+3. **Nothing shifts layout.** Animated parts have reserved space.
+4. **Loops pause off-screen** (IntersectionObserver) and when the tab is
+   hidden, and every loop has a visible pause control that is reachable by
+   keyboard. A carousel also pauses on hover and focus.
+5. **The page does not wait for motion.** Text and calls to action are in the
+   HTML and paint first; animated demos start only once they are in view.
+
+Vocabulary:
+
+| Name      | What                                                                 | Timing                                   |
+| --------- | -------------------------------------------------------------------- | ---------------------------------------- |
+| Reveal    | Section entrance: fade and 12px rise, once (`motion/reveal.tsx`).    | 600ms, `--ease-out`                      |
+| Step      | A change inside the demo or the scroll story.                        | 500–900ms, `--ease-out`                  |
+| Wipe      | The render replacing the photo, left to right, behind a light sweep. | 1400ms, `--ease-in-out`                  |
+| Count     | A figure counting up (`motion/count-up.tsx`).                        | 900–1400ms, ease-out                     |
+| Marquee   | The tool row drifting left.                                          | about 28px per second, linear            |
+| Hover     | Border, fill and colour changes; photo scale 1.04; tilt of ≤ 4°.    | 200ms (photo 700ms)                      |
+
+`--ease-out` is `cubic-bezier(0.22, 1, 0.36, 1)`; `--ease-in-out` is
+`cubic-bezier(0.65, 0, 0.35, 1)`. Helpers: `usePrefersReducedMotion` and
+`useInView` in `src/components/motion/`. Under reduced motion the global rule
+in `globals.css` also collapses any remaining CSS transition or animation.
+
+## Imagery
+
+Only this repository's own pictures: the example rooms in
+`public/designs/<slug>/` (before and after, 4:3) and the illustrative product
+packshots in `public/catalog-demo/`. No stock photography, no illustrations,
+no third-party logos. Small pictograms (arrows, tick, play/pause, the
+wordmark) are inline SVG drawn for this site, 1.5px stroke.
+
+Every picture of an example design carries the word "Example" where it
+appears, and demo products are called illustrative.
+
+## Copy
+
+British English, plain and specific. The product is in development: copy says
+"will", never "can" or "now", for anything the tool does. No retailer names,
+partnerships, user numbers, ratings or testimonials. No exclamation marks.

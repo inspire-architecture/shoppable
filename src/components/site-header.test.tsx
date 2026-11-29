@@ -1,0 +1,105 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { siteConfig } from "@/config/site";
+import { hasToolsRoute } from "@/lib/routes";
+import { SiteHeader } from "./site-header";
+
+vi.mock("@/lib/routes", () => ({
+  hasToolsRoute: vi.fn(() => false),
+  hasToolPageRoute: vi.fn(() => false),
+}));
+
+function navLinks() {
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  return within(nav)
+    .getAllByRole("link")
+    .map((link) => [link.textContent, link.getAttribute("href")]);
+}
+
+describe("SiteHeader", () => {
+  beforeEach(() => {
+    vi.mocked(hasToolsRoute).mockReturnValue(false);
+  });
+
+  it("is the banner and links the wordmark to the home page", () => {
+    render(<SiteHeader locale="en" />);
+
+    const banner = screen.getByRole("banner");
+    const home = within(banner).getByRole("link", {
+      name: `${siteConfig.name} home page`,
+    });
+    expect(home).toHaveAttribute("href", "/en");
+    expect(home).toHaveTextContent(siteConfig.name);
+  });
+
+  it("renders a navigation landmark with links to Explore, How it works and Questions", () => {
+    render(<SiteHeader locale="en" />);
+
+    expect(navLinks()).toEqual([
+      ["Explore", "/en/explore"],
+      ["How it works", "/en#how-it-works"],
+      ["Questions", "/en#questions"],
+    ]);
+  });
+
+  it("leaves out the Tools link while the tools route does not exist", () => {
+    render(<SiteHeader locale="en" />);
+
+    expect(screen.queryByRole("link", { name: "Tools" })).toBeNull();
+  });
+
+  it("links to Tools, after Explore, once the tools route exists", () => {
+    vi.mocked(hasToolsRoute).mockReturnValue(true);
+    render(<SiteHeader locale="en" />);
+
+    expect(navLinks()).toEqual([
+      ["Explore", "/en/explore"],
+      ["Tools", "/en/tools"],
+      ["How it works", "/en#how-it-works"],
+      ["Questions", "/en#questions"],
+    ]);
+  });
+
+  it("says that the product is in development", () => {
+    render(<SiteHeader locale="en" />);
+
+    expect(within(screen.getByRole("banner")).getByText("In development")).toBeInTheDocument();
+  });
+
+  it("opens and closes the menu of the compact bar with its button", () => {
+    render(<SiteHeader locale="en" />);
+
+    const button = screen.getByRole("button", { name: "Open menu" });
+    const panel = document.getElementById(button.getAttribute("aria-controls")!)!;
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveAttribute("data-open", "false");
+
+    fireEvent.click(button);
+
+    expect(screen.getByRole("button", { name: "Close menu" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(panel).toHaveAttribute("data-open", "true");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(panel).toHaveAttribute("data-open", "false");
+  });
+
+  it("closes the menu when a link in it is followed", () => {
+    render(<SiteHeader locale="en" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(screen.getByRole("link", { name: "Questions" }));
+
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+});

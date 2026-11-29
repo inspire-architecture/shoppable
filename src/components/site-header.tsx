@@ -2,43 +2,45 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
+import { hasToolsRoute } from "@/lib/routes";
+import { type NavItem, SiteNav } from "./site-nav";
+import { BrandMark } from "./ui/icons";
 
+/**
+ * The floating pill navigation: wordmark, links and the product's status in
+ * one bar that stays at the top of the page.
+ */
 export function SiteHeader({ locale }: { locale: Locale }) {
   const { nav } = getDictionary(locale);
   const home = `/${locale}`;
+  const items: NavItem[] = [
+    { href: `${home}/explore`, label: nav.explore },
+    // The tools directory is linked as soon as its route exists.
+    ...(hasToolsRoute() ? [{ href: `${home}/tools`, label: nav.tools }] : []),
+    { href: `${home}#how-it-works`, label: nav.howItWorks },
+    { href: `${home}#questions`, label: nav.faq },
+  ];
 
   return (
-    <header className="border-b border-line">
-      <div className="container-page flex items-baseline justify-between gap-6 py-5">
+    <header className="site-header">
+      <div className="nav-pill">
         <Link
           href={home}
           aria-label={nav.home}
-          className="font-display text-[1.625rem] leading-none font-medium tracking-[-0.02em]"
+          className="flex min-h-11 items-center gap-2.5 rounded-full pr-2 text-[1.0625rem] leading-none font-bold tracking-[-0.03em]"
         >
+          <BrandMark />
           {siteConfig.name}
         </Link>
-        <nav aria-label={nav.label}>
-          <ul className="flex items-baseline gap-6 text-[0.9375rem] font-medium sm:gap-8">
-            <li className="hidden sm:block">
-              <Link href={`${home}#how-it-works`} className="hover:text-primary">
-                {nav.howItWorks}
-              </Link>
-            </li>
-            <li className="hidden sm:block">
-              <Link href={`${home}#questions`} className="hover:text-primary">
-                {nav.faq}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={`${home}/explore`}
-                className="underline decoration-accent decoration-2 underline-offset-[6px] hover:text-primary"
-              >
-                {nav.explore}
-              </Link>
-            </li>
-          </ul>
-        </nav>
+        <SiteNav
+          label={nav.label}
+          items={items}
+          labels={{ openMenu: nav.openMenu, closeMenu: nav.closeMenu }}
+        />
+        <p className="nav-status mr-3 items-center gap-2 text-[0.8125rem] font-medium whitespace-nowrap text-muted">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+          {nav.status}
+        </p>
       </div>
     </header>
   );

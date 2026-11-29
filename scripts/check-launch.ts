@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { type SiteConfig, siteConfig } from "../src/config/site";
+import { type SiteConfig, resolveSiteUrl, siteConfig } from "../src/config/site";
 
 // Company details that must be filled in before the site goes live.
 const requiredCompanyFields = [
@@ -9,6 +9,17 @@ const requiredCompanyFields = [
   "vatNumber",
   "contactEmail",
 ] as const;
+
+/**
+ * The configuration a production build gets. The check runs outside a build,
+ * so the site URL is resolved here the way `next build` resolves it: from
+ * NEXT_PUBLIC_SITE_URL, or else the production default.
+ */
+export function launchConfig(
+  rawSiteUrl: string | undefined = process.env.NEXT_PUBLIC_SITE_URL,
+): SiteConfig {
+  return { ...siteConfig, url: resolveSiteUrl(rawSiteUrl, "production") };
+}
 
 /**
  * Names of the config fields that still block a launch: `siteUrl` while the
@@ -34,7 +45,7 @@ export function missingLaunchFields(config: SiteConfig): string[] {
 
 function hint(field: string): string {
   if (field === "siteUrl") {
-    return "set NEXT_PUBLIC_SITE_URL to the public address of the site";
+    return "NEXT_PUBLIC_SITE_URL points at localhost; unset it or set the public address of the site";
   }
   if (field === "legalReviewed") {
     return "set to true once a lawyer has reviewed the legal pages";
@@ -43,7 +54,7 @@ function hint(field: string): string {
 }
 
 function main(): void {
-  const missing = missingLaunchFields(siteConfig);
+  const missing = missingLaunchFields(launchConfig());
   if (missing.length === 0) {
     console.log(
       "Launch check passed: the site URL and company details are set and legal copy is reviewed.",

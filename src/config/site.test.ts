@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveSiteUrl, siteConfig } from "./site";
 
 describe("siteConfig", () => {
-  it("carries the working brand name", () => {
-    expect(siteConfig.name).toBe("Shoppable");
+  it("carries the brand name", () => {
+    expect(siteConfig.name).toBe("Roomlinq");
   });
 
   it("names the operating company", () => {
@@ -34,12 +34,37 @@ describe("siteConfig", () => {
 });
 
 describe("resolveSiteUrl", () => {
-  it("falls back to the local address when the variable is not set", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("falls back to the local address outside production when the variable is not set", () => {
+    expect(process.env.NODE_ENV).not.toBe("production");
     expect(resolveSiteUrl(undefined)).toBe("http://localhost:3000");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(resolveSiteUrl(undefined)).toBe("http://localhost:3000");
+  });
+
+  it("falls back to the production address in production when the variable is not set", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(resolveSiteUrl(undefined)).toBe("https://roomlinq.com");
+  });
+
+  it("takes the environment as an argument, for the launch check", () => {
+    expect(resolveSiteUrl(undefined, "production")).toBe("https://roomlinq.com");
+    expect(resolveSiteUrl("  ", "production")).toBe("https://roomlinq.com");
+    expect(resolveSiteUrl(undefined, "test")).toBe("http://localhost:3000");
   });
 
   it.each(["", "   ", "\n"])("falls back to the local address for %j", (raw) => {
     expect(resolveSiteUrl(raw)).toBe("http://localhost:3000");
+  });
+
+  it("lets a set variable win over the production default", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(resolveSiteUrl("https://preview.example.com/")).toBe(
+      "https://preview.example.com",
+    );
   });
 
   it("keeps a valid URL as it is", () => {

@@ -1,7 +1,7 @@
-# Public site
+# Roomlinq public site
 
-The public marketing site for an AI room-staging product with furniture
-shopping lists: landing page, example gallery with shopping lists, and legal
+The public site of Roomlinq (roomlinq.com), an AI room-staging product with
+furniture shopping lists that is still in development: landing page, example gallery with shopping lists, and legal
 pages. It is a statically rendered Next.js App Router site with no database,
 accounts, payments or tracking.
 
@@ -22,7 +22,7 @@ Design and planning documents live in `docs/superpowers/`.
 | `npm run lint`         | ESLint                                                    |
 | `npm run typecheck`    | `tsc --noEmit`                                            |
 | `npm test`             | Unit tests (Vitest, jsdom)                                |
-| `npm run check:launch` | Launch readiness check; exits 1 while the site URL is on localhost, company details are missing or legal pages are unreviewed |
+| `npm run check:launch` | Launch readiness check; exits 1 while company details are missing, legal pages are unreviewed or `NEXT_PUBLIC_SITE_URL` points at localhost |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the build on
 every push and pull request.
@@ -37,9 +37,11 @@ anywhere else in the source.
 Company details that are not known yet are `null` in that file. Leave them
 `null` until the real values are available; do not fill them with placeholders.
 
-Set `NEXT_PUBLIC_SITE_URL` to the public origin of the deployment (for example
-in `.env.local`). It defaults to `http://localhost:3000`. Trailing slashes are
-removed, and a value that is not an `http://` or `https://` URL fails the build.
+The site URL defaults to `https://roomlinq.com` in a production build and to
+`http://localhost:3000` otherwise. Set `NEXT_PUBLIC_SITE_URL` (for example in
+`.env.local`) to use another origin, such as a preview deployment. Trailing
+slashes are removed, and a value that is not an `http://` or `https://` URL
+fails the build.
 
 ## Layout
 

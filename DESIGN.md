@@ -1,4 +1,4 @@
-# Design direction
+# Roomlinq design direction
 
 The site should read like a page from an interiors magazine, not like a
 software landing page. Photographs of rooms carry it; type and colour stay out

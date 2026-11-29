@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type SiteConfig, siteConfig } from "../src/config/site";
-import { missingLaunchFields } from "./check-launch";
+import { launchConfig, missingLaunchFields } from "./check-launch";
 
 const complete: SiteConfig = {
   ...siteConfig,
@@ -17,9 +17,16 @@ const complete: SiteConfig = {
 };
 
 describe("missingLaunchFields", () => {
-  it("lists every field that is still unknown in the current config", () => {
-    expect(missingLaunchFields(siteConfig)).toEqual([
-      "siteUrl",
+  it("checks the configuration of a production build", () => {
+    expect(launchConfig(undefined).url).toBe("https://roomlinq.com");
+    expect(launchConfig("https://www.example.com/").url).toBe(
+      "https://www.example.com",
+    );
+    expect(launchConfig(undefined).company).toEqual(siteConfig.company);
+  });
+
+  it("lists every field that is still unknown, without the site URL, for the production default", () => {
+    expect(missingLaunchFields(launchConfig(undefined))).toEqual([
       "legalNameLatin",
       "address",
       "registrationNumber",

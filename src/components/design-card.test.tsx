@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { type Design, getDesign } from "@/content/designs";
 import { DesignCard } from "./design-card";
@@ -37,6 +37,12 @@ const design: Design = {
   ],
 };
 
+// The same design with the price of the chairs unknown.
+const incomplete: Design = {
+  ...design,
+  items: [design.items[0], { ...design.items[1], price: null }],
+};
+
 describe("DesignCard", () => {
   it("links to the design page", () => {
     render(<DesignCard design={design} locale="en" />);
@@ -69,5 +75,22 @@ describe("DesignCard", () => {
     const card = screen.getByRole("link");
     expect(card).toHaveTextContent("7 pieces");
     expect(card).toHaveTextContent("€2,063");
+  });
+
+  it("prefixes the total with 'from' when a price is missing", () => {
+    render(<DesignCard design={incomplete} locale="en" />);
+
+    const card = screen.getByRole("link");
+    expect(card).toHaveTextContent("from €599");
+    expect(within(card).getByText("from")).toBeInTheDocument();
+  });
+
+  it("shows the total without 'from' when every price is known", () => {
+    render(<DesignCard design={design} locale="en" />);
+
+    const card = screen.getByRole("link");
+    expect(card).toHaveTextContent("€1,195");
+    expect(card).not.toHaveTextContent("from");
+    expect(within(card).queryByText("from")).toBeNull();
   });
 });

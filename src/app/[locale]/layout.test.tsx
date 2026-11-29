@@ -1,8 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { notFound } from "next/navigation";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "@/config/site";
-import { dynamicParams, generateStaticParams } from "./layout";
+import LocaleLayout, { dynamicParams, generateStaticParams } from "./layout";
+
+vi.mock("next/navigation", () => ({
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+}));
+
+function props(locale: string) {
+  return {
+    children: <p>Page content</p>,
+    params: Promise.resolve({ locale }),
+  };
+}
 
 describe("locale layout", () => {
+  beforeEach(() => {
+    vi.mocked(notFound).mockClear();
+  });
+
   it("generates one static entry per configured locale", () => {
     expect(generateStaticParams()).toEqual(
       siteConfig.locales.map((locale) => ({ locale })),
@@ -11,5 +30,19 @@ describe("locale layout", () => {
 
   it("serves the static 404 page for any locale that was not generated", () => {
     expect(dynamicParams).toBe(false);
+  });
+
+  it("calls notFound() for an unknown locale", async () => {
+    await expect(LocaleLayout(props("fr"))).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(notFound).toHaveBeenCalledTimes(1);
+  });
+
+  it("wraps the page in the header, main and footer for a known locale", async () => {
+    render(await LocaleLayout(props("en")));
+
+    expect(notFound).not.toHaveBeenCalled();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveTextContent("Page content");
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
   });
 });

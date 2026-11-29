@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { notFound } from "next/navigation";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getAllDesigns, getDesign } from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
 import LandingPage from "./page";
@@ -10,6 +11,12 @@ vi.mock("@/content/designs", async (importOriginal) => {
   return { ...actual, getAllDesigns: vi.fn(actual.getAllDesigns) };
 });
 
+vi.mock("next/navigation", () => ({
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+}));
+
 const dictionary = getDictionary("en");
 
 async function renderLanding() {
@@ -17,6 +24,23 @@ async function renderLanding() {
 }
 
 describe("landing page", () => {
+  beforeEach(() => {
+    vi.mocked(notFound).mockClear();
+  });
+
+  it("calls notFound() for an unknown locale", async () => {
+    await expect(
+      LandingPage({ params: Promise.resolve({ locale: "fr" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(notFound).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call notFound() for a known locale", async () => {
+    await renderLanding();
+
+    expect(notFound).not.toHaveBeenCalled();
+  });
+
   it("renders exactly one h1", async () => {
     await renderLanding();
 

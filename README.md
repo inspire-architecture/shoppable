@@ -22,7 +22,7 @@ Design and planning documents live in `docs/superpowers/`.
 | `npm run lint`         | ESLint                                                    |
 | `npm run typecheck`    | `tsc --noEmit`                                            |
 | `npm test`             | Unit tests (Vitest, jsdom)                                |
-| `npm run check:launch` | Launch readiness check; exits 1 while company details are missing or legal pages are unreviewed |
+| `npm run check:launch` | Launch readiness check; exits 1 while the site URL is on localhost, company details are missing or legal pages are unreviewed |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the build on
 every push and pull request.
@@ -38,7 +38,8 @@ Company details that are not known yet are `null` in that file. Leave them
 `null` until the real values are available; do not fill them with placeholders.
 
 Set `NEXT_PUBLIC_SITE_URL` to the public origin of the deployment (for example
-in `.env.local`). It defaults to `http://localhost:3000`.
+in `.env.local`). It defaults to `http://localhost:3000`. Trailing slashes are
+removed, and a value that is not an `http://` or `https://` URL fails the build.
 
 ## Layout
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { siteConfig } from "./site";
+import { resolveSiteUrl, siteConfig } from "./site";
 
 describe("siteConfig", () => {
   it("carries the working brand name", () => {
@@ -30,5 +30,60 @@ describe("siteConfig", () => {
 
   it("marks legal copy as not yet reviewed", () => {
     expect(siteConfig.legalReviewed).toBe(false);
+  });
+});
+
+describe("resolveSiteUrl", () => {
+  it("falls back to the local address when the variable is not set", () => {
+    expect(resolveSiteUrl(undefined)).toBe("http://localhost:3000");
+  });
+
+  it.each(["", "   ", "\n"])("falls back to the local address for %j", (raw) => {
+    expect(resolveSiteUrl(raw)).toBe("http://localhost:3000");
+  });
+
+  it("keeps a valid URL as it is", () => {
+    expect(resolveSiteUrl("https://www.example.com")).toBe(
+      "https://www.example.com",
+    );
+    expect(resolveSiteUrl("http://preview.example.com:8080")).toBe(
+      "http://preview.example.com:8080",
+    );
+  });
+
+  it("strips trailing slashes", () => {
+    expect(resolveSiteUrl("https://www.example.com/")).toBe(
+      "https://www.example.com",
+    );
+    expect(resolveSiteUrl("https://www.example.com///")).toBe(
+      "https://www.example.com",
+    );
+    expect(resolveSiteUrl("https://www.example.com/shop/")).toBe(
+      "https://www.example.com/shop",
+    );
+  });
+
+  it("ignores whitespace around the value", () => {
+    expect(resolveSiteUrl("  https://www.example.com/ ")).toBe(
+      "https://www.example.com",
+    );
+  });
+
+  it.each([
+    "www.example.com",
+    "ftp://www.example.com",
+    "https://",
+    "https:www.example.com",
+    "not a url",
+  ])("throws for %j, which is not an http(s) URL", (raw) => {
+    expect(() => resolveSiteUrl(raw)).toThrow(
+      new Error(`NEXT_PUBLIC_SITE_URL: must be an http(s) URL, got "${raw}"`),
+    );
+  });
+
+  it("is what siteConfig.url is built from", () => {
+    expect(siteConfig.url).toBe(
+      resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
+    );
   });
 });

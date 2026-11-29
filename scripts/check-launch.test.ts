@@ -4,6 +4,7 @@ import { missingLaunchFields } from "./check-launch";
 
 const complete: SiteConfig = {
   ...siteConfig,
+  url: "https://www.example.com",
   legalReviewed: true,
   company: {
     ...siteConfig.company,
@@ -18,6 +19,7 @@ const complete: SiteConfig = {
 describe("missingLaunchFields", () => {
   it("lists every field that is still unknown in the current config", () => {
     expect(missingLaunchFields(siteConfig)).toEqual([
+      "siteUrl",
       "legalNameLatin",
       "address",
       "registrationNumber",
@@ -27,7 +29,7 @@ describe("missingLaunchFields", () => {
     ]);
   });
 
-  it("returns nothing when all company fields are set and legal copy is reviewed", () => {
+  it("returns nothing when the site URL and all company fields are set and legal copy is reviewed", () => {
     expect(missingLaunchFields(complete)).toEqual([]);
   });
 
@@ -54,4 +56,11 @@ describe("missingLaunchFields", () => {
       "legalReviewed",
     ]);
   });
+
+  it.each(["http://localhost:3000", "https://localhost"])(
+    "reports the site URL %s, which is on localhost, on its own",
+    (url) => {
+      expect(missingLaunchFields({ ...complete, url })).toEqual(["siteUrl"]);
+    },
+  );
 });

@@ -11,35 +11,50 @@ const requiredCompanyFields = [
 ] as const;
 
 /**
- * Names of the config fields that still block a launch: company details that
- * are unknown, and `legalReviewed` while the legal pages are unreviewed.
+ * Names of the config fields that still block a launch: `siteUrl` while the
+ * site URL points at localhost, company details that are unknown, and
+ * `legalReviewed` while the legal pages are unreviewed.
  */
 export function missingLaunchFields(config: SiteConfig): string[] {
-  const missing: string[] = requiredCompanyFields.filter((field) => {
+  const missing: string[] = [];
+  if (new URL(config.url).hostname === "localhost") {
+    missing.push("siteUrl");
+  }
+  for (const field of requiredCompanyFields) {
     const value = config.company[field];
-    return value === null || value.trim() === "";
-  });
+    if (value === null || value.trim() === "") {
+      missing.push(field);
+    }
+  }
   if (!config.legalReviewed) {
     missing.push("legalReviewed");
   }
   return missing;
 }
 
+function hint(field: string): string {
+  if (field === "siteUrl") {
+    return "set NEXT_PUBLIC_SITE_URL to the public address of the site";
+  }
+  if (field === "legalReviewed") {
+    return "set to true once a lawyer has reviewed the legal pages";
+  }
+  return `company.${field} is not set`;
+}
+
 function main(): void {
   const missing = missingLaunchFields(siteConfig);
   if (missing.length === 0) {
-    console.log("Launch check passed: company details are set and legal copy is reviewed.");
+    console.log(
+      "Launch check passed: the site URL and company details are set and legal copy is reviewed.",
+    );
     return;
   }
   console.error(
     `Launch check failed: ${missing.length} field(s) in src/config/site.ts are not ready.`,
   );
   for (const field of missing) {
-    console.error(
-      field === "legalReviewed"
-        ? `  - ${field} (set to true once a lawyer has reviewed the legal pages)`
-        : `  - ${field} (company.${field} is not set)`,
-    );
+    console.error(`  - ${field} (${hint(field)})`);
   }
   process.exitCode = 1;
 }

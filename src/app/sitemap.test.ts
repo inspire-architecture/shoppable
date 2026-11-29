@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
 import robots from "./robots";
@@ -42,5 +42,27 @@ describe("robots", () => {
 
     expect(result.rules).toEqual({ userAgent: "*", allow: "/" });
     expect(result.sitemap).toBe(`${siteConfig.url}/sitemap.xml`);
+  });
+});
+
+describe("with a trailing slash in NEXT_PUBLIC_SITE_URL", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("builds sitemap and robots URLs without a double slash", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.example.com/");
+    vi.resetModules();
+    const { default: freshSitemap } = await import("./sitemap");
+    const { default: freshRobots } = await import("./robots");
+
+    const fresh = freshSitemap().map((entry) => entry.url);
+    expect(fresh).toContain("https://www.example.com/en");
+    expect(fresh).toContain("https://www.example.com/en/explore");
+    for (const url of fresh) {
+      expect(new URL(url).pathname).not.toContain("//");
+    }
+    expect(freshRobots().sitemap).toBe("https://www.example.com/sitemap.xml");
   });
 });

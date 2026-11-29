@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DesignCard } from "@/components/design-card";
+import { Reveal } from "@/components/motion/reveal";
+import { EmphasisText } from "@/components/ui/emphasis";
+import { SectionLabel } from "@/components/ui/section-label";
 import { getAllDesigns } from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
@@ -25,21 +28,23 @@ export default async function ExplorePage({ params }: Props) {
   const designs = getAllDesigns();
 
   return (
-    <div className="container-page pt-10 pb-20 lg:pt-16 lg:pb-32">
-      <div className="grid gap-x-8 gap-y-5 lg:grid-cols-12 lg:items-end">
-        <div className="lg:col-span-6">
-          <p className="t-eyebrow">{explore.eyebrow}</p>
-          <h1 className="t-title mt-4">{explore.title}</h1>
-        </div>
-        <p className="max-w-prose-text text-muted lg:col-span-5 lg:col-start-8">
-          {explore.intro}
-        </p>
+    <div className="container-page pt-12 pb-20 lg:pt-20 lg:pb-32">
+      <div className="max-w-[50rem]">
+        <SectionLabel>{explore.label}</SectionLabel>
+        <h1 className="t-title mt-5">
+          <EmphasisText text={explore.heading} />
+        </h1>
+        <p className="t-lead mt-6 max-w-prose-text">{explore.intro}</p>
       </div>
-      <ul className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-x-8 gap-y-12 border-t border-line pt-10 lg:mt-14 lg:gap-y-16 lg:pt-14">
-        {designs.map((design) => (
-          <li key={design.slug}>
-            <DesignCard design={design} locale={locale} />
-          </li>
+      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:gap-6">
+        {designs.map((design, index) => (
+          <Reveal as="li" key={design.slug} delay={(index % 2) * 0.08}>
+            <DesignCard
+              design={design}
+              locale={locale}
+              sizes="(min-width: 640px) 50vw, 100vw"
+            />
+          </Reveal>
         ))}
       </ul>
     </div>

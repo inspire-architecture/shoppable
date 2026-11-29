@@ -51,12 +51,31 @@ src/i18n/                     locale helpers and UI copy (English only for now)
 src/content/designs/          example designs: schema, loader and JSON data
 src/content/legal/            legal pages as typed sections
 src/components/               header, footer, before/after slider, shopping list
+src/components/ui/            primitives: pill button, chip, section label, emphasis, icons
+src/components/motion/        Reveal, CountUp, TiltCard, PlayInView and their hooks
+src/components/demo/          the animated product demo of the hero and its timeline
+src/components/landing/       sections of the landing page
+src/styles/                   component stylesheets, imported by src/app/globals.css
 src/lib/format.ts             price and date formatting
+src/lib/routes.ts             whether the tools routes exist (header link, tool cards)
 src/app/                      routes
 scripts/check-launch.ts       launch readiness check
 public/designs/<slug>/        before.jpg and after.jpg for each example design
-DESIGN.md                     design direction: colour tokens, type, components
+public/catalog-demo/          packshots of the illustrative products
+DESIGN.md                     design direction: tokens, type, components, motion rules
 ```
+
+## Design and motion
+
+`DESIGN.md` is the contract for every page: dark only, tokens by role, two
+typefaces, four radii, and the motion rules. The rule that matters most is
+that motion never hides content: server-rendered markup is the finished
+state, and animation only starts in the browser, when motion is allowed and
+the element is on screen. The site must read completely with JavaScript off
+and with `prefers-reduced-motion: reduce`.
+
+The header links to `/[locale]/tools`, and the tool cards on the landing page
+link to `/[locale]/tools/[slug]`, as soon as those routes exist in `src/app`.
 
 ## Example designs
 
@@ -77,4 +96,6 @@ Products in example designs are illustrative. Leave `retailer` and `url` as
 ## Fonts and third-party assets
 
 No fonts, scripts or images are loaded from third-party hosts, at build time or
-at runtime. Do not use `next/font/google`.
+at runtime. Do not use `next/font/google`. The fonts (Manrope and Playfair
+Display italic) come from `@fontsource-variable/*` packages and the animation
+library is the `motion` package; both are bundled from npm.

@@ -56,7 +56,7 @@ export function BeforeAfter({
           sizes={sizes}
           priority={priority}
         />
-        <span className="badge badge-on-photo ba-tag ba-tag-before">
+        <span className="chip ba-tag ba-tag-before">
           {labels.before}
         </span>
       </div>
@@ -69,7 +69,7 @@ export function BeforeAfter({
           sizes={sizes}
           priority={priority}
         />
-        <span className="badge badge-on-photo ba-tag ba-tag-after">
+        <span className="chip ba-tag ba-tag-after">
           {labels.after}
         </span>
       </div>

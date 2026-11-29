@@ -16,10 +16,7 @@ export function LegalDraftBanner({
   const { legal } = getDictionary(locale);
 
   return (
-    <div
-      role="note"
-      className="rounded-xs border border-line border-l-[3px] border-l-accent bg-surface px-5 py-4"
-    >
+    <div role="note" className="rounded-panel border border-line-strong bg-surface px-5 py-4">
       <p className="font-semibold">{legal.draftTitle}</p>
       <p className="t-small mt-1 text-muted">{legal.draftBody}</p>
     </div>

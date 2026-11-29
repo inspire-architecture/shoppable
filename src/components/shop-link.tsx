@@ -1,6 +1,7 @@
 import { siteConfig } from "@/config/site";
 import type { DesignItem } from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { ArrowUpRightIcon } from "./ui/icons";
 
 /**
  * The outbound link to a retailer's product page. Retailer links are affiliate
@@ -22,7 +23,7 @@ export function ShopLink({
     return (
       <span
         aria-disabled="true"
-        className="t-small inline-block border-b border-dashed border-line text-muted"
+        className="t-small inline-block border-b border-dashed border-line-strong text-faint"
       >
         {unavailableLabel}
       </span>
@@ -38,7 +39,7 @@ export function ShopLink({
     >
       {label}
       <span className="sr-only">: {item.name}</span>{" "}
-      <span aria-hidden="true">↗</span>
+      <ArrowUpRightIcon className="inline-block align-[-0.2em]" width={16} height={16} />
     </a>
   );
 }

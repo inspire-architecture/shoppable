@@ -234,8 +234,9 @@ export const en = {
     buy: "Shop the list",
   },
   explore: {
-    eyebrow: "Gallery",
+    label: "Gallery",
     title: "Example designs",
+    heading: "Example *designs*",
     intro:
       "These rooms show what a finished design looks like: the room before, the render after and the shopping list beside it. They are examples. The rooms, products and prices are illustrative.",
     description:
@@ -260,6 +261,7 @@ export const en = {
     description: (title: string, roomType: string, style: string) =>
       `Example design: ${title}. ${roomType}, ${style}, with a before and after picture and a shopping list.`,
     more: "More example designs",
+    moreHeading: "More *example designs*",
     all: "All example designs",
   },
   shoppingList: {
@@ -281,14 +283,14 @@ export const en = {
       "This is an example. The products and prices are illustrative and are not offers from a retailer.",
   },
   notFound: {
-    eyebrow: "Error 404",
+    label: "Error 404",
     title: "This page does not exist.",
     body: "The address may be mistyped, or the page may have moved.",
     home: "Back to the home page",
     explore: "See example designs",
   },
   legal: {
-    eyebrow: "Legal",
+    label: "Legal",
     updated: "Last updated",
     draftTitle: "Draft, pending legal review",
     draftBody:

@@ -47,7 +47,7 @@ export function DesignCard({
       ) : null}
       <span className="photo-shade absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-5 pt-20 pb-5">
         <span className="min-w-0">
-          <span className="t-h3 block text-balance">{design.title}</span>
+          <span className="t-h3 line-clamp-3 text-balance">{design.title}</span>
           <span className="t-small mt-1.5 block text-ink/80">
             {design.roomType} · {design.style} · {t.pieces(designPieceCount(design))}
           </span>

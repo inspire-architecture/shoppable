@@ -276,8 +276,13 @@
       border-color 200ms;
   }
 
-  .icon-btn:hover {
+  .icon-btn:enabled:hover {
     background-color: var(--raised);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   /* Chips: small pill labels. */
@@ -566,94 +571,6 @@
   .ba-range:focus-visible ~ .ba-handle .ba-knob {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
-  }
-}
-
-/*
- * Legacy names of the first design, still used by pages that have not been
- * restyled yet. Removed once every page uses the tokens above.
- */
-@theme inline {
-  --color-paper: var(--bg);
-  --color-sunken: var(--surface);
-  --color-primary: var(--ink);
-  --color-accent-ink: var(--accent);
-  --color-band: var(--surface);
-  --color-on-band: var(--ink);
-  --color-on-band-muted: var(--muted);
-  --font-display: var(--font-sans);
-  --radius-xs: 0.75rem;
-}
-
-@layer components {
-  .t-eyebrow {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--faint);
-  }
-
-  .t-numeral {
-    font-weight: 650;
-    font-variant-numeric: lining-nums tabular-nums;
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 3rem;
-    padding: 0.625rem 1.5rem;
-    border-radius: 9999px;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-
-  .btn-primary,
-  .btn-on-band {
-    background-color: var(--ink);
-    color: var(--on-ink);
-  }
-
-  .callout {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 1.375rem;
-    height: 1.375rem;
-    border: 1px solid var(--accent);
-    border-radius: 9999px;
-    color: var(--accent);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    line-height: 1;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.1875rem 0.6875rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 9999px;
-    color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.3;
-    white-space: nowrap;
-  }
-
-  .badge-exact {
-    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-    color: var(--accent);
-  }
-
-  .badge-on-photo {
-    border-color: transparent;
-    background-color: var(--ink);
-    color: var(--on-ink);
   }
 }
 

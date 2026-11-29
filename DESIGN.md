@@ -124,8 +124,9 @@ Primitives live in `src/components/ui/` and are plain server components.
   fills with `raised`. `arrow` appends an arrow that moves 2px on hover.
   Renders a link when given `href`, otherwise a button. One primary button per
   view.
-- **`IconButton`** (`.icon-btn`): a 44px round ghost button for arrows and
-  play/pause. Always has an accessible name.
+- **Icon button** (the `.icon-btn` class on a `button`): a 44px round ghost
+  button for arrows, the menu and play/pause. Always has an `aria-label`; a
+  toggle keeps its label and reports its state with `aria-pressed`.
 - **`Chip`** (`.chip`): a small pill label, 26px tall, 12px text. `tone`
   `"outline"` (default: scrim fill, `line-strong` border; used for categories
   and tool groups), `"solid"` (ink fill, `on-ink` text; used for "Example"),
@@ -170,7 +171,7 @@ Composite parts:
   like the workspace: a top bar, the photograph on the left and a side panel
   on the right, with a four-segment progress rail and a play/pause button
   underneath. It always carries a solid "Example" chip.
-- **Tool card** (`.tool-card`, in the tool row): 280 by 256px surface card with
+- **Tool card** (`.tool-card`, in the tool row): 280 by 232px surface card with
   the tool's group as an outline chip, its number, name and one-line summary.
   It becomes a link when the tool pages exist.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the

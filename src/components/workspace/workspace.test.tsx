@@ -1,53 +1,797 @@
-import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentEvent } from "@/agent/events";
+import { agentRequestSchema } from "@/agent/request";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getTool } from "@/tools/registry";
+import { ACCESS_STORAGE_KEY } from "./access-code";
+import {
+  controlledStream,
+  FakeXhr,
+  imageFile,
+  jsonResponse,
+  streamResponse,
+} from "./test-helpers";
 import { Workspace } from "./workspace";
 
 const labels = getDictionary("en").tools.workspace;
-const tool = getTool("wall-texture")!;
+const CODE = "let-me-in-please";
+const PHOTO_URL = "https://v3.fal.media/files/b/room.jpg";
+const RENDER_URL = "https://v3.fal.media/files/b/render.jpg";
 
-function stubStatus(body: unknown, ok = true) {
-  const fetchMock = vi.fn(
-    async (input: RequestInfo | URL) => ({ ok, url: String(input), json: async () => body }) as Response,
-  );
+type AgentCall = { url: string; headers: Headers; body: unknown };
+type AgentHandler = (call: AgentCall) => Response | Promise<Response>;
+
+/**
+ * A fetch that answers the status endpoint and the access-code check, and
+ * hands every real agent request to `agent`.
+ */
+function stubFetch(options: { connected?: boolean | "fail"; agent?: AgentHandler } = {}) {
+  const calls: AgentCall[] = [];
+  const state = { agent: options.agent ?? (() => streamResponse([{ type: "done" }])) };
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === "/api/agent/status") {
+      if (options.connected === "fail") {
+        throw new TypeError("Failed to fetch");
+      }
+      return jsonResponse(200, { connected: options.connected ?? true });
+    }
+    if (url.startsWith("/api/agent/")) {
+      const headers = new Headers(init?.headers);
+      if (headers.get("x-access-code") !== CODE) {
+        return jsonResponse(401, { error: "A valid access code is required." });
+      }
+      const body: unknown = JSON.parse(String(init?.body));
+      // The access-code check posts an empty body on purpose.
+      if (typeof body === "object" && body !== null && Object.keys(body).length === 0) {
+        return jsonResponse(400, { error: "The request is not valid." });
+      }
+      const call = { url, headers, body };
+      calls.push(call);
+      return state.agent(call);
+    }
+    throw new Error(`unexpected request to ${url}`);
+  });
   vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+  return { calls, fetchMock, setAgent: (agent: AgentHandler) => (state.agent = agent) };
 }
 
-describe("Workspace", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+function open(slug = "interior-design") {
+  return render(<Workspace tool={getTool(slug)!} locale="en" labels={labels} />);
+}
+
+/** Opens a workspace that is connected and already has the access code. */
+async function openReady(slug = "interior-design") {
+  sessionStorage.setItem(ACCESS_STORAGE_KEY, CODE);
+  const view = open(slug);
+  await screen.findByRole("textbox", { name: "Message" });
+  return view;
+}
+
+const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+const log = () => screen.getByRole("list", { name: "Conversation" });
+
+function say(text: string) {
+  fireEvent.change(box(), { target: { value: text } });
+  fireEvent.keyDown(box(), { key: "Enter" });
+}
+
+function lastReply(): HTMLElement {
+  const replies = document.querySelectorAll<HTMLElement>('[data-role="assistant"]');
+  return replies[replies.length - 1];
+}
+
+function partsOf(reply: HTMLElement): (string | null)[] {
+  return [...reply.querySelectorAll("[data-part]")].map((part) => part.getAttribute("data-part"));
+}
+
+const renderEvent: AgentEvent = {
+  type: "render",
+  imageUrl: RENDER_URL,
+  items: [
+    { productId: "navy-velvet-sofa-gb", name: "Navy velvet three-seater sofa", price: 899, quantity: 1, illustrative: true },
+    { productId: "oak-bedside-table-gb", name: "Oak bedside table with drawer and open shelf", price: 89, quantity: 2, illustrative: true },
+  ],
+  total: 1077,
+  currency: "GBP",
+};
+
+beforeEach(() => {
+  FakeXhr.reset();
+  vi.stubGlobal("XMLHttpRequest", FakeXhr);
+  sessionStorage.clear();
+  // A browser that cannot preview a file: the stored picture is shown instead.
+  vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+    throw new Error("no previews in this browser");
+  });
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  sessionStorage.clear();
+});
+
+describe("Workspace: opening", () => {
+  it("is a region named after the tool and opens with the tool's first message from the agent", async () => {
+    stubFetch({ connected: false });
+    open("wall-texture");
+
+    const region = screen.getByRole("region", { name: "Wall Texture workspace" });
+    const first = within(region).getByText(getTool("wall-texture")!.brief.firstMessage);
+    expect(first.closest("[data-role]")).toHaveAttribute("data-role", "assistant");
+    await screen.findByText(labels.connection.notConnectedTitle);
   });
 
-  it("is a region named after the tool and opens with the tool's first message", async () => {
-    stubStatus({ connected: false });
-    render(<Workspace tool={tool} locale="en" labels={labels} />);
+  it("shows the not-connected notice instead of the composer when the agent is not connected", async () => {
+    const { fetchMock } = stubFetch({ connected: false });
+    open();
 
-    expect(screen.getByRole("region", { name: "Wall Texture workspace" })).toBeInTheDocument();
-    expect(screen.getByText(tool.brief.firstMessage)).toBeInTheDocument();
-    await screen.findByText(labels.notConnectedTitle);
-  });
-
-  it("asks the status endpoint and shows the not-connected notice when it says so", async () => {
-    const fetchMock = stubStatus({ connected: false });
-    render(<Workspace tool={tool} locale="en" labels={labels} />);
-
-    expect(await screen.findByText(labels.notConnectedTitle)).toBeInTheDocument();
-    expect(screen.getByText(labels.notConnectedBody)).toBeInTheDocument();
+    expect(await screen.findByText(labels.connection.notConnectedTitle)).toBeInTheDocument();
+    expect(screen.getByText(labels.connection.notConnectedBody)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    expect(screen.queryByLabelText("Access code")).toBeNull();
+    expect(screen.queryByLabelText("Add a room photo")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/agent/status");
   });
 
-  it("shows the not-connected notice when the status cannot be read", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new Error("offline");
+  it("still shows the controls of the brief when the agent is not connected", async () => {
+    stubFetch({ connected: false });
+    open();
+    await screen.findByText(labels.connection.notConnectedTitle);
+
+    expect(screen.getByRole("radiogroup", { name: "Style" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "No limit" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Requirements" })).toBeInTheDocument();
+  });
+
+  it("says so, and offers to check again, when the status cannot be read", async () => {
+    stubFetch({ connected: "fail" });
+    open();
+
+    expect(await screen.findByText(labels.connection.unreachableTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+
+    stubFetch({ connected: false });
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByText(labels.connection.notConnectedTitle)).toBeInTheDocument();
+  });
+
+  it("asks for the access code when it is connected and has no stored code", async () => {
+    stubFetch();
+    open();
+
+    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
+    expect(screen.getByText(labels.access.body)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    expect(screen.queryByText(labels.connection.notConnectedTitle)).toBeNull();
+  });
+
+  it("turns a wrong access code away and keeps asking", async () => {
+    stubFetch();
+    open();
+
+    fireEvent.change(await screen.findByLabelText("Access code"), { target: { value: "wrong" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText(labels.access.rejected)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("shows the composer once the right access code is given, and keeps the code for the session", async () => {
+    stubFetch();
+    open();
+
+    fireEvent.change(await screen.findByLabelText("Access code"), { target: { value: ` ${CODE} ` } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByRole("textbox", { name: "Message" })).toBeInTheDocument();
+    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBe(CODE);
+    expect(screen.queryByLabelText("Access code")).toBeNull();
+  });
+
+  it("goes straight to the composer when a code is stored", async () => {
+    stubFetch();
+    await openReady();
+
+    expect(screen.queryByLabelText("Access code")).toBeNull();
+    expect(screen.getByLabelText("Add a room photo")).toBeInTheDocument();
+  });
+
+  it("forgets the access code on request", async () => {
+    stubFetch();
+    await openReady();
+
+    fireEvent.click(screen.getByRole("button", { name: labels.access.forget }));
+
+    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
+    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("offers a reference picture only for a tool that accepts one", async () => {
+    stubFetch();
+    const view = await openReady("style-transfer");
+    expect(screen.getByLabelText("Add a reference picture")).toBeInTheDocument();
+    view.unmount();
+
+    await openReady("wall-texture");
+    expect(screen.queryByLabelText("Add a reference picture")).toBeNull();
+  });
+});
+
+describe("Workspace: sending", () => {
+  it("posts the turns, the settings and the attachments to the tool's endpoint with the access code", async () => {
+    const { calls } = stubFetch();
+    await openReady();
+
+    say("Make it calmer.");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].url).toBe("/api/agent/interior-design");
+    expect(calls[0].headers.get("x-access-code")).toBe(CODE);
+    expect(calls[0].headers.get("content-type")).toBe("application/json");
+    expect(calls[0].body).toEqual({
+      settings: {
+        market: "GB",
+        roomType: null,
+        style: null,
+        budget: { max: null },
+        requirements: "",
+      },
+      turns: [
+        { role: "assistant", text: getTool("interior-design")!.brief.firstMessage },
+        { role: "user", text: "Make it calmer." },
+      ],
+      attachments: { photoUrl: null, photoSize: null, referenceUrl: null },
+    });
+    expect(agentRequestSchema.safeParse(calls[0].body).success).toBe(true);
+  });
+
+  it("does not block sending when no photo has been uploaded", async () => {
+    const { calls } = stubFetch();
+    await openReady();
+
+    expect(screen.getByText(labels.attachments.noPhoto)).toBeInTheDocument();
+    fireEvent.change(box(), { target: { value: "Hello" } });
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+  });
+
+  it("sends the current values of the controls with the message", async () => {
+    const { calls } = stubFetch();
+    await openReady();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Germany" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Room type" }), { target: { value: "Bedroom" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Japandi" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Budget in €" }), { target: { value: "1500" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Requirements" }), { target: { value: "Two cats." } });
+    say("Go.");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({
+      settings: {
+        market: "DE",
+        roomType: "Bedroom",
+        style: "japandi",
+        budget: { max: 1500 },
+        requirements: "Two cats.",
+      },
+    });
+    expect(agentRequestSchema.safeParse(calls[0].body).success).toBe(true);
+  });
+
+  it("sends the uploaded photo and its size, and the reference picture, as attachments", async () => {
+    const { calls } = stubFetch();
+    await openReady("style-transfer");
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    expect(FakeXhr.last.url).toBe("/api/upload");
+    expect(FakeXhr.last.headers["x-access-code"]).toBe(CODE);
+    await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
+    fireEvent.change(screen.getByLabelText("Add a reference picture"), {
+      target: { files: [imageFile("look.png", "image/png")] },
+    });
+    await act(async () =>
+      FakeXhr.last.respond(200, { url: "https://v3.fal.media/files/b/look.png", width: 800, height: 600 }),
+    );
+    say("Like the reference.");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({
+      attachments: {
+        photoUrl: PHOTO_URL,
+        photoSize: { width: 4032, height: 3024 },
+        referenceUrl: "https://v3.fal.media/files/b/look.png",
+      },
+    });
+    expect(agentRequestSchema.safeParse(calls[0].body).success).toBe(true);
+  });
+
+  it("shows the user's message at once and the reply as it streams, piece by piece", async () => {
+    const stream = controlledStream();
+    stubFetch({ agent: () => stream.response });
+    await openReady();
+
+    say("Make it calmer.");
+    expect(screen.getByText("Make it calmer.").closest("[data-role]")).toHaveAttribute("data-role", "user");
+
+    act(() => stream.send({ type: "text", text: "Here " }));
+    expect(await screen.findByText("Here")).toBeInTheDocument();
+    act(() => stream.send({ type: "text", text: "you go." }));
+    expect(await screen.findByText("Here you go.")).toBeInTheDocument();
+    expect(lastReply()).toHaveAttribute("data-streaming", "true");
+
+    act(() => {
+      stream.send({ type: "done" });
+      stream.close();
+    });
+    await waitFor(() => expect(lastReply()).toHaveAttribute("data-streaming", "false"));
+  });
+
+  it("renders text, status, render and error events in the order they arrive", async () => {
+    const stream = controlledStream();
+    stubFetch({ agent: () => stream.response });
+    await openReady();
+    say("Furnish it.");
+
+    act(() => stream.send({ type: "text", text: "I will look for pieces." }));
+    await screen.findByText("I will look for pieces.");
+    expect(partsOf(lastReply())).toEqual(["text"]);
+
+    act(() => stream.send({ type: "status", message: "Rendering the room" }));
+    const status = (await within(lastReply()).findByText("Rendering the room")).closest("[data-part]")!;
+    expect(status).toHaveAttribute("data-active", "true");
+    expect(partsOf(lastReply())).toEqual(["text", "status"]);
+
+    act(() => stream.send(renderEvent));
+    await screen.findByRole("img", { name: "The room after AI Interior Design" });
+    expect(partsOf(lastReply())).toEqual(["text", "status", "render"]);
+    expect(status).toHaveAttribute("data-active", "false");
+
+    act(() => stream.send({ type: "text", text: "Done: a navy sofa and two tables." }));
+    await screen.findByText("Done: a navy sofa and two tables.");
+    act(() => stream.send({ type: "error", message: "The agent's reply was cut off before it finished. Please try again." }));
+    await screen.findByText("The agent's reply was cut off before it finished. Please try again.");
+    expect(partsOf(lastReply())).toEqual(["text", "status", "render", "text", "error"]);
+
+    act(() => {
+      stream.send({ type: "done" });
+      stream.close();
+    });
+    await waitFor(() => expect(box()).toBeEnabled());
+    expect(partsOf(lastReply())).toEqual(["text", "status", "render", "text", "error"]);
+  });
+
+  it("shows a render as a picture from this site with an illustrative shopping list and its total", async () => {
+    stubFetch({ agent: () => streamResponse([renderEvent, { type: "done" }]) });
+    await openReady();
+    say("Furnish it.");
+
+    const picture = await screen.findByRole("img", { name: "The room after AI Interior Design" });
+    expect(picture).toHaveAttribute("src", `/api/media?url=${encodeURIComponent(RENDER_URL)}`);
+    const list = screen.getByRole("list", { name: "Shopping list" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(within(row).getByText("Illustrative")).toBeInTheDocument();
+    }
+    expect(within(rows[1]).getByText("× 2")).toBeInTheDocument();
+    expect(screen.getByTestId("render-total")).toHaveTextContent("£1,077");
+    expect(screen.getByText(labels.result.note)).toBeInTheDocument();
+    for (const img of screen.getAllByRole("img")) {
+      expect(img.getAttribute("src")).not.toMatch(/^https?:/);
+    }
+  });
+
+  it("offers before and after for a render when a photo was uploaded", async () => {
+    stubFetch({ agent: () => streamResponse([renderEvent, { type: "done" }]) });
+    await openReady();
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
+    say("Furnish it.");
+
+    await screen.findByRole("img", { name: "The room after AI Interior Design" });
+    fireEvent.click(screen.getByRole("button", { name: "Before" }));
+
+    expect(screen.getByRole("img", { name: "Your photo of the room" })).toHaveAttribute(
+      "src",
+      `/api/media?url=${encodeURIComponent(PHOTO_URL)}`,
+    );
+  });
+
+  it("disables the composer while a reply is streaming and enables it afterwards", async () => {
+    const stream = controlledStream();
+    const { calls } = stubFetch({ agent: () => stream.response });
+    await openReady();
+
+    say("Make it calmer.");
+
+    await waitFor(() => expect(box()).toBeDisabled());
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Stop the reply" })).toBeInTheDocument();
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(calls).toHaveLength(1);
+
+    act(() => {
+      stream.send({ type: "text", text: "Done." }, { type: "done" });
+      stream.close();
+    });
+
+    await waitFor(() => expect(box()).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop the reply" })).toBeNull();
+  });
+
+  it("stops a reply on request and says that it was stopped", async () => {
+    const stream = controlledStream();
+    const { fetchMock } = stubFetch({ agent: () => stream.response });
+    await openReady();
+    say("Make it calmer.");
+    act(() => stream.send({ type: "text", text: "Let me" }));
+    await screen.findByText("Let me");
+    const signal = fetchMock.mock.calls.at(-1)?.[1]?.signal;
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop the reply" }));
+
+    expect(signal?.aborted).toBe(true);
+    await waitFor(() => expect(box()).toBeEnabled());
+    expect(screen.getByText("Let me")).toBeInTheDocument();
+    expect(screen.getByText(labels.errors.stopped)).toBeInTheDocument();
+  });
+
+  it("sends the earlier turns, with the agent's replies, along with the next message", async () => {
+    const { calls } = stubFetch({
+      agent: () => streamResponse([{ type: "text", text: "Which room is it?" }, { type: "done" }]),
+    });
+    await openReady();
+
+    say("Make it calmer.");
+    await screen.findByText("Which room is it?");
+    await waitFor(() => expect(box()).toBeEnabled());
+    say("The living room.");
+
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1].body).toMatchObject({
+      turns: [
+        { role: "assistant", text: getTool("interior-design")!.brief.firstMessage },
+        { role: "user", text: "Make it calmer." },
+        { role: "assistant", text: "Which room is it?" },
+        { role: "user", text: "The living room." },
+      ],
+    });
+  });
+
+  it("tells the agent, with the next message, which products the last picture placed", async () => {
+    const { calls } = stubFetch({
+      agent: () => streamResponse([renderEvent, { type: "text", text: "A navy sofa and two tables." }, { type: "done" }]),
+    });
+    await openReady();
+
+    say("Furnish it.");
+    await screen.findByText("A navy sofa and two tables.");
+    await waitFor(() => expect(box()).toBeEnabled());
+    say("Swap the sofa.");
+
+    await waitFor(() => expect(calls).toHaveLength(2));
+    const turns = (calls[1].body as { turns: { role: string; text: string }[] }).turns;
+    expect(turns[2]).toEqual({ role: "assistant", text: "A navy sofa and two tables." });
+    expect(turns[3].role).toBe("user");
+    expect(turns[3].text.startsWith("Swap the sofa.")).toBe(true);
+    expect(turns[3].text).toContain("navy-velvet-sofa-gb × 1");
+    expect(turns[3].text).toContain("oak-bedside-table-gb × 2");
+    // What the user sees is what they typed.
+    expect(screen.getByText("Swap the sofa.")).toBeInTheDocument();
+    expect(agentRequestSchema.safeParse(calls[1].body).success).toBe(true);
+  });
+
+  it("never sends more turns or longer turns than the server accepts", async () => {
+    const { calls } = stubFetch({
+      agent: () => streamResponse([{ type: "text", text: "y".repeat(5000) }, { type: "done" }]),
+    });
+    await openReady();
+
+    for (let round = 0; round < 22; round += 1) {
+      say(`Message ${round}`);
+      await waitFor(() => expect(calls).toHaveLength(round + 1));
+      await waitFor(() => expect(box()).toBeEnabled());
+    }
+
+    const last = calls.at(-1)!.body as { turns: { role: string; text: string }[] };
+    expect(last.turns.length).toBeLessThanOrEqual(40);
+    expect(last.turns.at(-1)).toEqual({ role: "user", text: "Message 21" });
+    expect(agentRequestSchema.safeParse(calls.at(-1)!.body).success).toBe(true);
+  });
+
+  it("announces the finished reply through a live region", async () => {
+    stubFetch({
+      agent: () => streamResponse([{ type: "text", text: "Which room " }, { type: "text", text: "is it?" }, { type: "done" }]),
+    });
+    await openReady();
+    const live = document.querySelector('[aria-live="polite"][data-announcer]')!;
+    expect(live).not.toBeNull();
+
+    say("Make it calmer.");
+
+    await waitFor(() => expect(live).toHaveTextContent("Agent: Which room is it?"));
+  });
+});
+
+describe("Workspace: when a request fails", () => {
+  it("asks for the access code again when the server no longer accepts it, and keeps the conversation", async () => {
+    stubFetch({ agent: () => jsonResponse(401, { error: "A valid access code is required." }) });
+    await openReady();
+
+    say("Make it calmer.");
+
+    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
+    expect(screen.getByText(labels.access.rejected)).toBeInTheDocument();
+    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
+    expect(screen.getByText("Make it calmer.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+  });
+
+  it("shows the not-connected notice when the server says the agent is not connected", async () => {
+    stubFetch({ agent: () => jsonResponse(503, { error: "The agent is not connected." }) });
+    await openReady();
+
+    say("Make it calmer.");
+
+    expect(await screen.findByText(labels.connection.notConnectedTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+  });
+
+  it("shows a refusal as a notice from the agent's side, with the server's message and a retry", async () => {
+    const { calls, setAgent } = stubFetch({
+      agent: () => jsonResponse(400, { error: "The request is not valid. turns: must end with a message from the user" }),
+    });
+    await openReady();
+
+    say("Make it calmer.");
+
+    const notice = (await within(log()).findByText(/The request is not valid\./)).closest("[data-part]")!;
+    expect(notice).toHaveAttribute("data-part", "error");
+    expect(notice.closest("[data-role]")).toHaveAttribute("data-role", "assistant");
+    await waitFor(() => expect(box()).toBeEnabled());
+
+    setAgent(() => streamResponse([{ type: "text", text: "Now it works." }, { type: "done" }]));
+    fireEvent.click(within(notice as HTMLElement).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Now it works.")).toBeInTheDocument();
+    expect(within(log()).queryByText(/The request is not valid\./)).toBeNull();
+    expect(calls).toHaveLength(2);
+    expect(calls[1].body).toEqual(calls[0].body);
+    expect(screen.getAllByText("Make it calmer.")).toHaveLength(1);
+  });
+
+  it("shows an error event from the stream with a retry that asks again", async () => {
+    const { calls, setAgent } = stubFetch({
+      agent: () =>
+        streamResponse([
+          { type: "error", message: "The agent could not reply. Please try again in a moment." },
+          { type: "done" },
+        ]),
+    });
+    await openReady();
+    say("Make it calmer.");
+    await screen.findByText("The agent could not reply. Please try again in a moment.");
+    await waitFor(() => expect(box()).toBeEnabled());
+
+    setAgent(() => streamResponse([{ type: "text", text: "Here you go." }, { type: "done" }]));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Here you go.")).toBeInTheDocument();
+    expect(calls).toHaveLength(2);
+    expect(calls[1].body).toEqual(calls[0].body);
+  });
+
+  it("says that the server could not be reached when the request fails, with a retry", async () => {
+    stubFetch({
+      agent: () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    await openReady();
+
+    say("Make it calmer.");
+
+    expect(await screen.findByText(labels.errors.network)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await waitFor(() => expect(box()).toBeEnabled());
+  });
+
+  it("says that the connection was lost when the stream ends without finishing", async () => {
+    const stream = controlledStream();
+    stubFetch({ agent: () => stream.response });
+    await openReady();
+    say("Make it calmer.");
+
+    act(() => {
+      stream.send({ type: "text", text: "Half a rep" });
+      stream.close();
+    });
+
+    expect(await screen.findByText(labels.errors.interrupted)).toBeInTheDocument();
+    expect(screen.getByText("Half a rep")).toBeInTheDocument();
+    await waitFor(() => expect(box()).toBeEnabled());
+  });
+
+  it("does not show a stack trace or a raw error for a refusal that is not JSON", async () => {
+    stubFetch({ agent: () => new Response("<html>502 Bad Gateway</html>", { status: 502 }) });
+    await openReady();
+
+    say("Make it calmer.");
+
+    expect(await screen.findByText(labels.errors.refused)).toBeInTheDocument();
+    expect(screen.queryByText(/Bad Gateway/)).toBeNull();
+  });
+});
+
+describe("Workspace: uploads", () => {
+  it("shows progress, then a thumbnail with a remove button", async () => {
+    stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await act(async () => FakeXhr.last.progress(1024, 2048));
+    expect(screen.getByText("Uploading, 50%")).toBeInTheDocument();
+
+    await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
+
+    expect(screen.getByRole("img", { name: "Room photo" })).toHaveAttribute(
+      "src",
+      `/api/media?url=${encodeURIComponent(PHOTO_URL)}`,
+    );
+    expect(screen.queryByText(labels.attachments.noPhoto)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove the room photo" }));
+    expect(screen.queryByRole("img", { name: "Room photo" })).toBeNull();
+    expect(screen.getByLabelText("Add a room photo")).toBeInTheDocument();
+  });
+
+  it("uses the browser's own preview of the file where it can, and frees it on leaving", async () => {
+    vi.mocked(URL.createObjectURL).mockReturnValue("blob:local-preview");
+    stubFetch();
+    const view = await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+
+    expect(screen.getByRole("img", { name: "Room photo" })).toHaveAttribute("src", "blob:local-preview");
+    await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
+    expect(screen.getByRole("img", { name: "Room photo" })).toHaveAttribute("src", "blob:local-preview");
+
+    view.unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:local-preview");
+  });
+
+  it("holds messages back while a picture is uploading", async () => {
+    const { calls } = stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    say("Furnish it.");
+
+    expect(calls).toHaveLength(0);
+    expect(screen.getByText(labels.attachments.waiting)).toBeInTheDocument();
+
+    await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
+    expect(screen.queryByText(labels.attachments.waiting)).toBeNull();
+    fireEvent.keyDown(box(), { key: "Enter" });
+    await waitFor(() => expect(calls).toHaveLength(1));
+  });
+
+  it("shows the server's message when a file is refused", async () => {
+    stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile("scan.jpg")] } });
+    await act(async () =>
+      FakeXhr.last.respond(400, {
+        error: "The file is not an image we can use. Upload a JPEG, PNG or WebP image.",
       }),
     );
-    render(<Workspace tool={tool} locale="en" labels={labels} />);
 
-    expect(await screen.findByText(labels.notConnectedTitle)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The file is not an image we can use. Upload a JPEG, PNG or WebP image.",
+    );
+  });
+
+  it("turns away a file over 12 MB without uploading it", async () => {
+    stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), {
+      target: { files: [imageFile("huge.jpg", "image/jpeg", 12 * 1024 * 1024 + 1)] },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.attachments.tooLarge);
+    expect(FakeXhr.instances).toHaveLength(0);
+  });
+
+  it("turns away a file that is plainly not an image without uploading it", async () => {
+    stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), {
+      target: { files: [imageFile("notes.pdf", "application/pdf")] },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.attachments.notImage);
+    expect(FakeXhr.instances).toHaveLength(0);
+  });
+
+  it("uploads again on Try again", async () => {
+    stubFetch();
+    await openReady();
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await act(async () => FakeXhr.last.fail());
+    expect(screen.getByRole("alert")).toHaveTextContent(labels.attachments.failed);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(FakeXhr.instances).toHaveLength(2);
+    await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
+    expect(screen.getByText("Uploaded")).toBeInTheDocument();
+  });
+
+  it("asks for the access code again when an upload is refused for the code", async () => {
+    stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await act(async () => FakeXhr.last.respond(401, { error: "A valid access code is required." }));
+
+    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
+    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("Workspace: the brief at a glance", () => {
+  it("summarises the current settings above the composer", async () => {
+    stubFetch();
+    await openReady();
+    const summary = screen.getByTestId("brief-summary");
+    expect(summary).toHaveTextContent("UK · Any room · No style preference · no budget limit");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Room type" }), { target: { value: "Living room" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Japandi" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Budget in £" }), { target: { value: "2000" } });
+
+    expect(summary).toHaveTextContent("UK · Living room · Japandi · up to £2,000");
+
+    fireEvent.click(screen.getByRole("radio", { name: "Germany" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Requirements" }), { target: { value: "Two cats." } });
+
+    expect(summary).toHaveTextContent("Germany · Living room · Japandi · up to €2,000 · requirements added");
+  });
+
+  it("summarises only the controls the tool has", async () => {
+    stubFetch();
+    await openReady("wall-texture");
+
+    expect(screen.getByTestId("brief-summary")).toHaveTextContent("No requirements yet");
+    fireEvent.change(screen.getByRole("textbox", { name: "Requirements" }), { target: { value: "Matt paint." } });
+    expect(screen.getByTestId("brief-summary")).toHaveTextContent("Requirements added");
+  });
+
+  it("opens and closes the brief with a button, for narrow screens", async () => {
+    stubFetch();
+    await openReady();
+    const region = screen.getByRole("region", { name: "AI Interior Design workspace" });
+    const toggle = screen.getByRole("button", { name: labels.brief.show });
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(panel).toContainElement(screen.getByRole("radiogroup", { name: "Style" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(region).toHaveAttribute("data-brief-open", "false");
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByRole("button", { name: labels.brief.hide })).toHaveAttribute("aria-expanded", "true");
+    expect(region).toHaveAttribute("data-brief-open", "true");
   });
 });

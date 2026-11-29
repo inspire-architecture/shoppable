@@ -2,6 +2,7 @@
 @import "../styles/demo.css" layer(components);
 @import "../styles/landing.css" layer(components);
 @import "../styles/tools.css" layer(components);
+@import "../styles/workspace.css" layer(components);
 
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use
@@ -322,6 +323,25 @@
     padding-inline: 0;
     color: var(--muted);
     font-weight: 500;
+  }
+
+  /* A chip that can be chosen: a button with aria-pressed. */
+  .chip-select {
+    cursor: pointer;
+    transition:
+      background-color 200ms,
+      border-color 200ms,
+      color 200ms;
+  }
+
+  .chip-select:hover {
+    border-color: var(--ink);
+  }
+
+  .chip-select[aria-pressed="true"] {
+    border-color: transparent;
+    background-color: var(--ink);
+    color: var(--on-ink);
   }
 
   /* Text links. */

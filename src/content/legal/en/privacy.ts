@@ -15,8 +15,17 @@ export const privacy: LegalDoc = {
     {
       heading: "What this site collects today",
       body: [
-        "This site is a set of static pages. It has no accounts, no forms and no upload feature, and it does not ask you for any personal data.",
+        "The public pages of this site are static. They have no accounts and do not ask you for any personal data. The tool pages have a chat and a photo upload that work only with an access code; they are described in the next section.",
         "The site sets no cookies and uses no analytics, advertising or tracking scripts. Fonts and images are served from this site, not from third parties.",
+      ],
+    },
+    {
+      heading: "Testing the tools with an access code",
+      body: [
+        "The tools are in development. Their chat and their photo upload work only with an access code, which is given to people who test them. Without the code nothing can be sent.",
+        "If you test a tool, the photos you upload are sent to an external image service, which stores them for one day and produces the edited picture. Your messages, the settings beside the chat and the photos are sent to an external AI service, which writes the replies. The pictures are shown to you through this site.",
+        "The conversation is kept in your browser only and is gone when you reload or close the page. The access code is kept in your browser's session storage until you close the tab or choose to forget it. No account is created and no cookie is set.",
+        "The services are not named here yet. This section will be completed, with the names of the services and how long each keeps data, before anyone outside the team is given a code.",
       ],
     },
     {

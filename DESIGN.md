@@ -133,7 +133,7 @@ Primitives live in `src/components/ui/` and are plain server components.
   `"accent"` (accent text and border on an accent tint; only for "Exact"),
   `"quiet"` (no border, muted text; "Similar" uses outline). Chips are labels,
   not buttons. A chip that can be selected is a `button` with
-  `aria-pressed` and the `.chip-select` class.
+  `aria-pressed` and the `.chip-select` class; the chosen one is ink.
 - **`SectionLabel`** (`.t-label`): the uppercase label above a heading. Given
   several `parts` it joins them with arrows ("PHOTO → RENDER → LIST").
 - **`Emphasis` / `EmphasisText`**: the serif-italic phrase; see the pairing
@@ -180,6 +180,39 @@ Composite parts:
   offers. A tool with an agent is a surface card and a link, with an arrow
   that turns ink on hover. A planned tool has no fill, a dashed
   `line-strong` outline, muted text and a "Planned" chip, and is not a link.
+- **Workspace** (`src/components/workspace/`, `.ws`): the real thing the
+  product demo is a picture of. A card-radius surface frame with a bar (the
+  mark, the tool's name, whether the agent is connected) and three
+  panel-radius boxes on the page colour: the conversation, the message area
+  and the brief. From 1024px the brief is a 376px column on the right, always
+  in view; below that it is a sheet opened from the message area. While the
+  agent can be used the frame is as tall as the screen allows under the
+  navigation, the conversation scrolls inside its box and the message box
+  stays in view. Until then the notice or the access-code form comes first,
+  above the conversation.
+  - *Messages*: the agent's are `raised` bubbles on the left, the user's are
+    outlined `surface` bubbles on the right; 15px text, the author above in
+    `faint`. A step ("Rendering the room") is a small outlined pill with a
+    pulsing dot while it runs and a tick afterwards. An error is an outlined
+    bubble on the agent's side with a ghost "Try again" pill.
+  - *Render result*: the picture at panel radius in the photo's proportions,
+    "Before" / "After" as chips that can be chosen (`.chip-select`) over its
+    top left corner, and beside it (below it when narrow) the shopping list as
+    a small surface card: packshot, name, an outline "Illustrative" chip, line
+    price, and the total in `.t-figure` in accent.
+  - *Brief controls*: 12px muted labels with the current value on the right.
+    Market is a two-segment pill whose chosen segment is ink. Style is a list
+    in a `surface` box, one row per style with its name and a one-line
+    description; the chosen row is `raised` and shows the description in
+    full. Budget is the figure in accent, a slider with an ink fill and thumb,
+    a field with the currency sign for an exact amount and a "No limit"
+    switch. Inputs are `surface` with a `line-strong` hairline at control
+    radius.
+  - *Message area*: the pictures (a dashed "add" button, or a thumbnail with
+    progress, state and a remove button), the brief in one line
+    ("UK · Living room · Japandi · up to £2,000"), and the message box with a
+    round ink send button inside it. An empty conversation holds a dashed drop
+    target for the room photo.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

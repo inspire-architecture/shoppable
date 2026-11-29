@@ -1,0 +1,1242 @@
+/*
+ * The chat workspace of a tool page (src/components/workspace/).
+ *
+ * A card-radius frame like the product demo's: a bar on top and, inside,
+ * three panel-radius boxes on the page colour. The conversation, the brief
+ * and the message area are siblings in one grid:
+ *   narrow: conversation, brief (a sheet opened from the message area),
+ *           message area;
+ *   wide:   conversation over the message area on the left, the brief down
+ *           the right-hand side, always in view.
+ * Until the agent can be used, the notice or the access-code form that
+ * stands in for the message box comes first, above the conversation.
+ * When the agent can be used the frame has a fixed height, so a long
+ * conversation scrolls inside its box and the message box stays in view.
+ */
+
+/* ---------- Frame ---------- */
+
+.ws {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background-color: var(--surface);
+}
+
+.ws-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.5rem;
+  padding: 0 0.5rem 0.5rem;
+}
+
+.ws-bar-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-bar-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--faint);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.ws-bar-state > span {
+  width: 0.375rem;
+  height: 0.375rem;
+  border: 1px solid var(--faint);
+  border-radius: 9999px;
+}
+
+.ws-bar-state[data-on="true"] > span {
+  border-color: var(--ink);
+  background-color: var(--ink);
+}
+
+/* Not in use yet: what stands in for the message box comes first. */
+.ws-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "compose"
+    "log"
+    "brief";
+  gap: 0.5rem;
+}
+
+.ws-log,
+.ws-brief,
+.ws-compose {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--bg);
+}
+
+.ws-log {
+  grid-area: log;
+}
+
+.ws-brief {
+  grid-area: brief;
+}
+
+.ws-compose {
+  grid-area: compose;
+}
+
+/* In use: a fixed height, and the brief is a sheet above the message area. */
+.ws[data-ready="true"] .ws-body {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "log"
+    "brief"
+    "compose";
+  height: clamp(30rem, calc(100dvh - 7.5rem), 46rem);
+}
+
+.ws[data-ready="true"] .ws-log {
+  min-height: 6rem;
+}
+
+.ws[data-ready="true"] .ws-brief {
+  max-height: min(22rem, 44dvh);
+}
+
+/* On a narrow screen the bar keeps the tool's name; "Connected" goes without saying. */
+@media (max-width: 39.99rem) {
+  .ws[data-ready="true"] .ws-bar-state {
+    display: none;
+  }
+
+  .ws-composer-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ws-summary-line > span:last-child {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.ws[data-ready="true"][data-brief-open="false"] .ws-brief {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  /* The frame fits under the navigation, so the message box is in view. */
+  .ws-body,
+  .ws[data-ready="true"] .ws-body {
+    grid-template-columns: minmax(0, 1fr) 23.5rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "compose brief"
+      "log brief";
+    min-height: 20rem;
+  }
+
+  .ws[data-ready="true"] .ws-body {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "log brief"
+      "compose brief";
+    height: clamp(34rem, calc(100dvh - 10.5rem), 52rem);
+  }
+
+  .ws[data-ready="true"] .ws-brief,
+  .ws[data-ready="true"][data-brief-open="false"] .ws-brief {
+    display: block;
+    max-height: none;
+  }
+
+  .ws[data-ready="true"] .ws-log {
+    min-height: 11rem;
+  }
+
+  .ws-brief-toggle {
+    display: none;
+  }
+}
+
+/* ---------- Conversation ---------- */
+
+.ws-log {
+  display: flex;
+  flex-direction: column;
+  min-height: 11rem;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.ws-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* In use, a short conversation sits at the foot of its box, next to the message box. */
+.ws[data-ready="true"] .ws-messages {
+  margin-top: auto;
+}
+
+.ws-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ws-message[data-role="user"] {
+  align-items: flex-end;
+}
+
+.ws-author {
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.ws-bubble {
+  max-width: min(100%, 38rem);
+  padding: 0.6875rem 1rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background-color: var(--raised);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.ws-message[data-role="user"] .ws-bubble {
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background-color: var(--surface);
+}
+
+.ws-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* A step the agent announced: going on, or done. */
+.ws-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  padding: 0.1875rem 0.75rem 0.1875rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ws-step[data-active="true"] {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.ws-step-dot {
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-inline: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--ink);
+  animation: ws-pulse 1200ms ease-in-out infinite;
+}
+
+.ws-typing {
+  display: inline-flex;
+  gap: 0.3125rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background-color: var(--raised);
+}
+
+.ws-typing span {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background-color: var(--muted);
+  animation: ws-pulse 1200ms ease-in-out infinite;
+}
+
+.ws-typing span:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+.ws-typing span:nth-child(3) {
+  animation-delay: 400ms;
+}
+
+@keyframes ws-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Something went wrong: a notice on the agent's side. */
+.ws-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  max-width: min(100%, 38rem);
+  padding: 0.6875rem 0.75rem 0.6875rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.ws-error p {
+  flex: 1 1 14rem;
+}
+
+/* The drop target that fills an empty conversation. */
+.ws-drop-area {
+  display: flex;
+  flex: 1;
+  min-height: 11rem;
+  margin-bottom: 1.25rem;
+}
+
+.ws-drop {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 1.5rem;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-panel);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 200ms,
+    background-color 200ms;
+}
+
+.ws-drop:hover,
+.ws-drop-area[data-over="true"] .ws-drop {
+  border-color: var(--ink);
+  background-color: var(--surface);
+}
+
+.ws-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 9999px;
+}
+
+.ws-drop-title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.ws-drop-body {
+  max-width: 24rem;
+  text-wrap: balance;
+  color: var(--faint);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* ---------- A rendered picture and its list ---------- */
+
+[data-part="render"] {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.ws-result {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ws-result[data-has-list="false"] {
+  max-width: 46rem;
+}
+
+@container (min-width: 46rem) {
+  .ws-result[data-has-list="true"] {
+    grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr);
+    align-items: start;
+  }
+}
+
+/* The frame has the photo's proportions and is never taller than 34rem. */
+.ws-result-frame {
+  position: relative;
+  width: 100%;
+  max-width: calc(34rem * var(--ratio, 1.3333));
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background-color: var(--raised);
+}
+
+.ws-result-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ws-result-missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  padding: 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.ws-result-toggle {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  gap: 0.375rem;
+}
+
+.ws-result-toggle .chip {
+  min-height: 2rem;
+  padding-inline: 0.875rem;
+}
+
+.ws-result-caption {
+  margin-top: 0.5rem;
+  padding-inline: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.ws-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface);
+}
+
+.ws-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.ws-list-title {
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.ws-list-count {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.ws-list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.ws-list-thumb {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background-color: var(--raised);
+}
+
+.ws-list-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ws-list-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.ws-list-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ws-list-qty {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ws-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.ws-list-meta .chip {
+  min-height: 1.25rem;
+  padding: 0 0.5rem;
+  background-color: transparent;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.ws-list-price {
+  flex: none;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.ws-list-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ws-list-total .t-figure {
+  color: var(--accent);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.ws-list-note {
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-control);
+  background-color: var(--raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+/* ---------- Message area ---------- */
+
+.ws-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem;
+}
+
+.ws-notice {
+  padding: 0.25rem 0.375rem 0.375rem;
+}
+
+.ws-notice-title {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.ws-notice-body {
+  max-width: 38rem;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.ws-notice-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.375rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ws-access-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 26rem;
+  margin-top: 0.875rem;
+}
+
+.ws-access-row .ws-input {
+  flex: 1 1 12rem;
+  width: auto;
+  min-height: 2.5rem;
+}
+
+.ws-access-problem {
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+}
+
+.ws-attach-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+}
+
+.ws-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ws-attach-note {
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.ws-attach-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem 0 0.75rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    border-color 200ms,
+    color 200ms;
+}
+
+.ws-attach-add:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.ws-attachment {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: 100%;
+  padding: 0.3125rem 0.375rem 0.3125rem 0.3125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface);
+}
+
+.ws-attachment-thumb {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background-color: var(--raised);
+}
+
+.ws-attachment-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ws-attachment-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+  max-width: 16rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.ws-attachment-name {
+  font-weight: 600;
+}
+
+.ws-attachment-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+}
+
+.ws-attachment-error {
+  color: var(--ink);
+}
+
+.ws-progress {
+  display: block;
+  width: 7.5rem;
+  height: 0.1875rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: var(--raised);
+}
+
+.ws-progress > span {
+  display: block;
+  height: 100%;
+  background-color: var(--ink);
+  transform-origin: left center;
+  transition: transform 200ms linear;
+}
+
+.ws-attachment-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  color: var(--muted);
+  transition:
+    background-color 200ms,
+    color 200ms;
+}
+
+.ws-attachment-remove:hover {
+  background-color: var(--raised);
+  color: var(--ink);
+}
+
+/* The brief at a glance. */
+.ws-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline: 0.25rem;
+}
+
+.ws-summary-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.ws-summary-label {
+  flex: none;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.ws-text-button {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-decoration-line: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color 200ms;
+}
+
+.ws-text-button:hover {
+  color: var(--ink);
+}
+
+.ws-attachment .ws-text-button {
+  align-self: flex-start;
+  font-size: 0.75rem;
+}
+
+/* The message box, with its button inside. */
+.ws-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.25rem 0.5rem;
+}
+
+.ws-composer-box {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  min-height: 3.25rem;
+  max-height: 11rem;
+  padding: 0.875rem 3.75rem 0.875rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+  transition: border-color 200ms;
+}
+
+.ws-composer-box::placeholder,
+.ws-input::placeholder {
+  color: var(--faint);
+}
+
+.ws-composer-box:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.ws-send {
+  z-index: 1;
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0 0.375rem 0.375rem 0;
+  border-radius: 9999px;
+  background-color: var(--ink);
+  color: var(--on-ink);
+  transition:
+    background-color 200ms,
+    color 200ms;
+}
+
+.ws-send:enabled:hover {
+  background-color: #fff;
+}
+
+.ws-send:disabled {
+  background-color: var(--raised);
+  color: var(--faint);
+  cursor: default;
+}
+
+.ws-composer-hint,
+.ws-composer-blocked {
+  grid-column: 1 / -1;
+  padding-inline: 0.25rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.ws-composer-blocked {
+  color: var(--ink);
+}
+
+/* ---------- Brief ---------- */
+
+.ws-brief {
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.ws-brief-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 1.125rem;
+}
+
+.ws-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.125rem 0.75rem;
+}
+
+.ws-field {
+  grid-column: 1 / -1;
+}
+
+/* Market and room type are short: side by side when a tool has both. */
+.ws-field[data-control="market"]:has(+ [data-control="roomType"]),
+.ws-field[data-control="market"] + [data-control="roomType"] {
+  grid-column: auto;
+}
+
+.ws-field,
+.ws-budget,
+.ws-style,
+.ws-requirements {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ws-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ws-field-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.ws-field-value {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ws-field-hint {
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.ws-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ws-select {
+  padding-right: 2.25rem;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.125rem) 50%,
+    calc(100% - 0.8125rem) 50%;
+  background-size:
+    0.3125rem 0.3125rem,
+    0.3125rem 0.3125rem;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.ws-textarea {
+  min-height: 4.75rem;
+  padding: 0.625rem 0.75rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.ws-counter {
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+
+.ws-counter[data-full="true"] {
+  color: var(--ink);
+}
+
+/* Market: two segments in a pill. */
+.ws-segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background-color: var(--surface);
+}
+
+.ws-segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 200ms,
+    color 200ms;
+}
+
+.ws-segment:hover {
+  color: var(--ink);
+}
+
+.ws-segment[data-checked="true"] {
+  background-color: var(--ink);
+  color: var(--on-ink);
+}
+
+/* Style: a list to choose one from; the chosen one opens its description. */
+.ws-style-list {
+  position: relative;
+  max-height: 15.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+}
+
+.ws-style-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  cursor: pointer;
+  transition: background-color 200ms;
+}
+
+.ws-style-option + .ws-style-option {
+  border-top: 1px solid var(--line);
+}
+
+.ws-style-option:hover,
+.ws-style-option[data-checked="true"] {
+  background-color: var(--raised);
+}
+
+.ws-style-mark {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.0625rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 9999px;
+}
+
+.ws-style-option[data-checked="true"] .ws-style-mark {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--raised);
+}
+
+.ws-style-name {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ws-style-text {
+  display: block;
+  margin-top: 0.1875rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.ws-style-text[data-full="false"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Budget: figure, slider, exact amount and the "No limit" switch. */
+.ws-budget-figure {
+  color: var(--accent);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.ws-range {
+  width: 100%;
+  height: 1.5rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.ws-range::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--ink) var(--fill, 0%),
+    var(--raised) var(--fill, 0%)
+  );
+}
+
+.ws-range::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--raised);
+}
+
+.ws-range::-moz-range-progress {
+  height: 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--ink);
+}
+
+.ws-range::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.375rem;
+  border-radius: 9999px;
+  background-color: var(--ink);
+  box-shadow: 0 0 0 4px var(--bg);
+  appearance: none;
+}
+
+.ws-range::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--ink);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+/* With no limit set the slider and the amount are still usable, but quiet. */
+.ws-budget[data-unlimited="true"] .ws-range {
+  opacity: 0.45;
+}
+
+.ws-budget-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ws-amount {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 9.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  cursor: text;
+}
+
+.ws-amount-symbol {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ws-amount-input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+}
+
+.ws-amount-input:focus-visible {
+  outline: none;
+}
+
+.ws-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.ws-switch[aria-checked="true"] {
+  color: var(--ink);
+}
+
+.ws-switch-track {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 9999px;
+  background-color: var(--raised);
+  transition:
+    background-color 200ms,
+    border-color 200ms;
+}
+
+.ws-switch-thumb {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 9999px;
+  background-color: var(--muted);
+  transition:
+    transform 200ms var(--ease-out),
+    background-color 200ms;
+}
+
+.ws-switch[aria-checked="true"] .ws-switch-track {
+  border-color: var(--ink);
+  background-color: var(--ink);
+}
+
+.ws-switch[aria-checked="true"] .ws-switch-thumb {
+  background-color: var(--on-ink);
+  transform: translateX(1rem);
+}
+
+/*
+ * Focus. The real inputs of the dressed-up controls are visually hidden, so
+ * the ring is drawn on what stands for them.
+ */
+.ws-segment:has(input:focus-visible),
+.ws-style-option:has(input:focus-visible),
+.ws-attach-add:has(input:focus-visible),
+.ws-drop:has(input:focus-visible),
+.ws-amount:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ws-style-option:has(input:focus-visible) {
+  outline-offset: -2px;
+}

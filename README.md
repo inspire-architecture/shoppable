@@ -60,6 +60,10 @@ src/components/workspace/     the chat workspace of a tool page
 src/styles/                   component stylesheets, imported by src/app/globals.css
 src/lib/format.ts             price and date formatting
 src/lib/routes.ts             whether the tools routes exist (header link, tool cards)
+src/lib/media.ts              which stored pictures may be shown, and their address on this site
+src/tools/                    tool definitions, styles and the agent's prompt
+src/agent/                    the agent loop, its tools and the render (server only)
+src/catalog/                  the catalogue interface and the demo catalogue
 src/app/                      routes
 scripts/check-launch.ts       launch readiness check
 public/designs/<slug>/        before.jpg and after.jpg for each example design
@@ -78,6 +82,28 @@ and with `prefers-reduced-motion: reduce`.
 
 The header links to `/[locale]/tools`, and the tool cards on the landing page
 link to `/[locale]/tools/[slug]`, as soon as those routes exist in `src/app`.
+
+## Tools and the workspace
+
+`/[locale]/tools` lists every tool in `src/tools/registry.ts`; a tool with an
+agent has a page with a chat workspace, a planned tool is only listed. A
+tool's page is static. Its workspace (`src/components/workspace/`) asks
+`GET /api/agent/status` whether the agent is connected and shows a notice
+when it is not: nothing is simulated.
+
+The agent runs only when `ANTHROPIC_API_KEY`, `FAL_KEY` and
+`TOOLS_ACCESS_CODE` are set in the server's environment (`AGENT_MODEL` picks
+the model). They are read on the server at request time and never reach the
+browser. The visitor types the access code into the workspace, which keeps it
+in session storage and sends it as the `x-access-code` header to
+`POST /api/agent/<slug>` (a server-sent event stream) and `POST /api/upload`.
+
+Uploaded photos and rendered pictures are stored on the image service's own
+host. The browser never loads them from there: `GET /api/media?url=` fetches
+them on the server and passes them through. It only fetches `https` URLs on a
+subdomain of `fal.media` (`src/lib/media.ts`), does not follow redirects and
+returns raster images only. A different image host needs a change to that
+rule.
 
 ## Example designs
 
@@ -98,6 +124,6 @@ Products in example designs are illustrative. Leave `retailer` and `url` as
 ## Fonts and third-party assets
 
 No fonts, scripts or images are loaded from third-party hosts, at build time or
-at runtime. Do not use `next/font/google`. The fonts (Manrope and Playfair
+at runtime. Pictures made for a visitor are shown through `/api/media`. Do not use `next/font/google`. The fonts (Manrope and Playfair
 Display italic) come from `@fontsource-variable/*` packages and the animation
 library is the `motion` package; both are bundled from npm.

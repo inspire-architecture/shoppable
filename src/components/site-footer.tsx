@@ -59,7 +59,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <div className="lg:col-span-2">
           <h2 className="t-eyebrow font-sans">{footer.companyHeading}</h2>
           <p className="t-small mt-4">
-            {footer.operatedBy} {company.legalName}, {company.country}
+            {footer.operatedBy}{" "}
+            <span className="whitespace-nowrap">{company.legalName}</span>,{" "}
+            {company.country}
           </p>
         </div>
       </div>

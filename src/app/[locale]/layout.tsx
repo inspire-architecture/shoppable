@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/site-footer";
@@ -8,6 +9,27 @@ import { isLocale } from "@/i18n/locales";
 
 export function generateStaticParams() {
   return siteConfig.locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) {
+    return {};
+  }
+  const { meta } = getDictionary(locale);
+
+  return {
+    metadataBase: new URL(siteConfig.url),
+    title: {
+      default: meta.title,
+      template: `%s · ${siteConfig.name}`,
+    },
+    description: meta.description,
+  };
 }
 
 export default async function LocaleLayout({

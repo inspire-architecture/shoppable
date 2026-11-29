@@ -194,6 +194,13 @@ export const en = {
     exampleNote:
       "This is an example. The products and prices are illustrative and are not offers from a retailer.",
   },
+  notFound: {
+    eyebrow: "Error 404",
+    title: "This page does not exist.",
+    body: "The address may be mistyped, or the page may have moved.",
+    home: "Back to the home page",
+    explore: "See example designs",
+  },
   legal: {
     eyebrow: "Legal",
     updated: "Last updated",

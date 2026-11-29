@@ -6,7 +6,8 @@ import { type CSSProperties, useState } from "react";
 // Without JavaScript the slider cannot move, so the two pictures are shown
 // one under the other and the slider controls are hidden.
 const NO_SCRIPT_CSS = `
-.ba { aspect-ratio: auto; display: grid; gap: 0.75rem; overflow: visible; }
+.ba { aspect-ratio: auto; display: grid; gap: 0.75rem; overflow: visible; background: none; }
+.ba > noscript { display: none; }
 .ba-pane { position: relative; inset: auto; aspect-ratio: 4 / 3; }
 .ba-after { clip-path: none; }
 .ba-range, .ba-handle { display: none; }

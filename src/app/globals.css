@@ -363,14 +363,15 @@
     background: transparent;
   }
 
+  /* A hairline thumb, so the split follows the pointer exactly. */
   .ba-range::-webkit-slider-thumb {
     appearance: none;
-    width: 2.75rem;
+    width: 2px;
     height: 2.75rem;
   }
 
   .ba-range::-moz-range-thumb {
-    width: 2.75rem;
+    width: 2px;
     height: 2.75rem;
     border: 0;
   }

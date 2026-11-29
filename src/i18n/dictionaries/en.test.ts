@@ -22,6 +22,7 @@ const copy = [
   ...strings(en.demo, "demo"),
   ...strings(en.explore, "explore"),
   ...strings(en.footer, "footer"),
+  ...strings(en.tools, "tools"),
 ];
 
 describe("English copy", () => {
@@ -54,6 +55,22 @@ describe("English copy", () => {
   it("keeps the demo's labels to strings, so they can be passed to a client component", () => {
     expect(() => JSON.stringify(en.demo)).not.toThrow();
     expect(JSON.parse(JSON.stringify(en.demo))).toEqual(en.demo);
+  });
+
+  it("keeps the workspace's labels to strings, so they can be passed to a client component", () => {
+    expect(JSON.parse(JSON.stringify(en.tools.workspace))).toEqual(en.tools.workspace);
+  });
+
+  it("says on the tools pages that the tools are in development and need an access code", () => {
+    expect(en.tools.intro).toMatch(/in development and need an access code for now/);
+    expect(en.tools.page.status).toMatch(/needs an access code for now/);
+    expect(en.tools.description).toMatch(/in development/);
+  });
+
+  it("does not say that the tools are open to everyone", () => {
+    for (const [path, text] of strings(en.tools, "tools")) {
+      expect(text, path).not.toMatch(/\b(available to everyone|open to everyone|free to use|anyone can)\b/i);
+    }
   });
 
   it("says in the hero, the demo caption and the tools intro that this is not yet usable", () => {

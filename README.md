@@ -55,6 +55,8 @@ src/components/ui/            primitives: pill button, chip, section label, emph
 src/components/motion/        Reveal, CountUp, TiltCard, PlayInView and their hooks
 src/components/demo/          the animated product demo of the hero and its timeline
 src/components/landing/       sections of the landing page
+src/components/tool-card.tsx  a tool in the tools directory
+src/components/workspace/     the chat workspace of a tool page
 src/styles/                   component stylesheets, imported by src/app/globals.css
 src/lib/format.ts             price and date formatting
 src/lib/routes.ts             whether the tools routes exist (header link, tool cards)

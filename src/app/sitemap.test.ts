@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
+import { getActiveTools, getAllTools } from "@/tools/registry";
 import robots from "./robots";
 import sitemap from "./sitemap";
 
@@ -26,8 +27,25 @@ describe("sitemap", () => {
     }
   });
 
+  it("contains the tools directory and one URL per active tool", () => {
+    expect(urls).toContain(`${siteConfig.url}/en/tools`);
+    const active = getActiveTools();
+    expect(active).toHaveLength(19);
+    for (const tool of active) {
+      expect(urls).toContain(`${siteConfig.url}/en/tools/${tool.slug}`);
+    }
+  });
+
+  it("leaves out planned tools, which have no page", () => {
+    const planned = getAllTools().filter((tool) => tool.pipeline === "planned");
+    expect(planned.length).toBeGreaterThan(0);
+    for (const tool of planned) {
+      expect(urls).not.toContain(`${siteConfig.url}/en/tools/${tool.slug}`);
+    }
+  });
+
   it("lists only absolute URLs on the site's own origin, each once", () => {
-    expect(urls).toHaveLength(2 + getAllDesigns().length + 4);
+    expect(urls).toHaveLength(3 + getAllDesigns().length + getActiveTools().length + 4);
     expect(new Set(urls).size).toBe(urls.length);
     for (const url of urls) {
       expect(url.startsWith(`${siteConfig.url}/`)).toBe(true);

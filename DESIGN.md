@@ -174,6 +174,12 @@ Composite parts:
 - **Tool card** (`.tool-card`, in the tool row): 280 by 232px surface card with
   the tool's group as an outline chip, its number, name and one-line summary.
   It becomes a link when the tool pages exist.
+- **Directory card** (`tool-card.tsx`, `.dir-card`, in the tools directory):
+  typographic, no picture. Its number, the tool's name as an `h3`, the
+  one-line summary and, at the foot under a hairline, the controls the tool
+  offers. A tool with an agent is a surface card and a link, with an arrow
+  that turns ink on hover. A planned tool has no fill, a dashed
+  `line-strong` outline, muted text and a "Planned" chip, and is not a link.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

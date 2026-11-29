@@ -282,6 +282,65 @@ export const en = {
     exampleNote:
       "This is an example. The products and prices are illustrative and are not offers from a retailer.",
   },
+  // The tools directory, the tool pages and the chat workspace.
+  tools: {
+    label: "Tools",
+    title: "Tools",
+    heading: "One agent for *each job*",
+    intro:
+      "Each tool is a chat agent that does one job on a photo of a room and declines everything else. The tools are in development and need an access code for now.",
+    description:
+      "The room design tools that are in development, what each one will do, and the ones that are planned.",
+    facts: {
+      active: "In development",
+      planned: "Planned",
+      access: "Access",
+      accessValue: "By code, for now",
+    },
+    toolCount: (count: number) => (count === 1 ? "1 tool" : `${count} tools`),
+    plannedCount: (count: number) => `${count} planned`,
+    groupBlurbs: {
+      rooms: "A whole room at once: redesign it, furnish it when it is empty, or restyle it.",
+      surfaces: "One fixed part of the room at a time: walls, floor, stairs, doors or windows.",
+      furniture: "Single pieces and what goes around them: a sofa, plants, lights, pictures.",
+      presentation: "Getting a picture of a room ready to show to someone else.",
+      "plans-3d": "Floor plans and 3D models. Each needs its own pipeline, so none has an agent yet.",
+      outdoor: "The outside of the home. These will follow the interior tools.",
+    },
+    planned: "Planned",
+    plannedNote:
+      "Planned tools are listed to show where this is going. They have no agent and no page yet.",
+    controls: {
+      market: "Market",
+      roomType: "Room type",
+      style: "Style",
+      budget: "Budget",
+      requirements: "Requirements",
+    },
+    page: {
+      breadcrumb: "Breadcrumb",
+      inDevelopment: "In development",
+      status: "This tool is in development and needs an access code for now.",
+      does: "What it does",
+      never: "What it never does",
+      scopeTitle: "One job *only*",
+      scopeBody:
+        "Every tool has its own agent, and the agent does this job and nothing else. Asked for something another tool does, it will name that tool and decline.",
+      all: "All tools",
+      description: (name: string, summary: string) =>
+        `${name}, a room design tool that is in development. ${summary}`,
+    },
+    // Passed to a client component, so it holds strings only; "{name}" marks
+    // a value the component fills in.
+    workspace: {
+      region: "{name} workspace",
+      agent: "Agent",
+      checking: "Checking whether the agent is connected",
+      notConnectedTitle: "The agent is not connected",
+      notConnectedBody:
+        "This tool is in development and its agent is not connected on this site yet, so there is no chat to use. Nothing here is simulated.",
+    },
+  },
   notFound: {
     label: "Error 404",
     title: "This page does not exist.",

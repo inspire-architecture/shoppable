@@ -1,6 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BeforeAfter } from "@/components/before-after";
+import { DesignCard } from "@/components/design-card";
 import { type Design, designTotal, getAllDesigns } from "@/content/designs";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { isLocale, type Locale } from "@/i18n/locales";
@@ -35,9 +36,30 @@ export default async function LandingPage({
 
           {heroDesign ? (
             <figure className="lg:col-span-7 lg:col-start-6 lg:row-start-2">
-              <HeroPicture design={heroDesign} dictionary={dictionary} />
+              <BeforeAfter
+                before={heroDesign.beforeImage}
+                after={heroDesign.afterImage}
+                alt={{
+                  before: `${heroDesign.title}, ${dictionary.design.beforeAlt}`,
+                  after: `${heroDesign.title}, ${dictionary.design.afterAlt}`,
+                }}
+                labels={{
+                  before: dictionary.design.before,
+                  after: dictionary.design.after,
+                  slider: dictionary.design.slider,
+                }}
+                sizes="(min-width: 1024px) 56vw, 100vw"
+                priority
+              />
               <figcaption className="t-small mt-3 text-muted">
-                {landing.hero.captionPrefix}: {heroDesign.title}.
+                {landing.hero.captionPrefix}:{" "}
+                <Link
+                  href={`${explore}/${heroDesign.slug}`}
+                  className="link"
+                >
+                  {heroDesign.title}
+                </Link>
+                . {dictionary.design.sliderHint}
               </figcaption>
             </figure>
           ) : null}
@@ -158,7 +180,7 @@ export default async function LandingPage({
           <ul className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-x-8 gap-y-12 lg:mt-14">
             {designs.map((design) => (
               <li key={design.slug}>
-                <ExampleTeaser design={design} dictionary={dictionary} locale={locale} />
+                <DesignCard design={design} locale={locale} />
               </li>
             ))}
           </ul>
@@ -224,75 +246,6 @@ export default async function LandingPage({
         </div>
       </section>
     </>
-  );
-}
-
-function HeroPicture({
-  design,
-  dictionary,
-}: {
-  design: Design;
-  dictionary: Dictionary;
-}) {
-  return (
-    <div className="relative">
-      <Image
-        src={design.afterImage}
-        alt={`${design.title}, ${dictionary.design.afterAlt}`}
-        width={1600}
-        height={1200}
-        priority
-        sizes="(min-width: 1024px) 56vw, 100vw"
-        className="aspect-[4/3] w-full rounded-xs bg-sunken object-cover"
-      />
-      <span className="badge badge-on-photo absolute top-3 left-3">
-        {dictionary.design.after}
-      </span>
-      <div className="absolute right-3 bottom-3 w-[34%] border-4 border-paper">
-        <Image
-          src={design.beforeImage}
-          alt={`${design.title}, ${dictionary.design.beforeAlt}`}
-          width={1600}
-          height={1200}
-          sizes="(min-width: 1024px) 20vw, 34vw"
-          className="aspect-[4/3] w-full bg-sunken object-cover"
-        />
-        <span className="badge badge-on-photo absolute top-1.5 left-1.5">
-          {dictionary.design.before}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function ExampleTeaser({
-  design,
-  dictionary,
-  locale,
-}: {
-  design: Design;
-  dictionary: Dictionary;
-  locale: Locale;
-}) {
-  const total = designTotal(design);
-
-  return (
-    <Link href={`/${locale}/explore/${design.slug}`} className="group block">
-      <Image
-        src={design.afterImage}
-        alt={`${design.title}, ${dictionary.design.afterAlt}`}
-        width={1600}
-        height={1200}
-        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        className="aspect-[4/3] w-full rounded-xs bg-sunken object-cover"
-      />
-      <span className="t-h3 mt-4 block group-hover:underline">{design.title}</span>
-      <span className="t-small mt-1 block text-muted">
-        {design.roomType} · {design.style} ·{" "}
-        {total.complete ? "" : `${dictionary.shoppingList.from} `}
-        {formatPrice(total.amount, design.currency, locale)}
-      </span>
-    </Link>
   );
 }
 

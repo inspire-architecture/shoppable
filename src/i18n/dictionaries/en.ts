@@ -76,7 +76,6 @@ export const en = {
       cta: "See example designs",
       secondary: "How it works",
       captionPrefix: "Example design",
-      captionHint: "Drag the handle to compare the room before and after.",
     },
     howItWorks: {
       eyebrow: "The idea",
@@ -139,6 +138,14 @@ export const en = {
       cta: "See example designs",
     },
   },
+  explore: {
+    eyebrow: "Gallery",
+    title: "Example designs",
+    intro:
+      "These rooms show what a finished design looks like: the room before, the render after and the shopping list beside it. They are examples. The rooms, products and prices are illustrative.",
+    description:
+      "Example room designs, each with a before and after picture and a shopping list of the pieces shown.",
+  },
   design: {
     exampleLabel: "Example design",
     exampleShort: "Example",
@@ -147,8 +154,18 @@ export const en = {
     beforeAlt: "before: the room as it was",
     afterAlt: "after: the same room furnished",
     slider: "Show more of the furnished room or more of the original room",
+    sliderHint: "Drag the handle to compare the room before and after.",
     pieces: (count: number) => (count === 1 ? "1 piece" : `${count} pieces`),
-    view: "View the design",
+    breadcrumb: "Breadcrumb",
+    meta: {
+      room: "Room",
+      style: "Style",
+      market: "Market",
+    },
+    description: (title: string, roomType: string, style: string) =>
+      `Example design: ${title}. ${roomType}, ${style}, with a before and after picture and a shopping list.`,
+    more: "More example designs",
+    all: "All example designs",
   },
   shoppingList: {
     title: "Shopping list",
@@ -170,10 +187,9 @@ export const en = {
     priceMissing: "See price at retailer",
     total: "Total",
     from: "from",
-    incompleteNote:
-      "At least one price is missing, so the total is a minimum.",
+    incompleteNote: "At least one price is missing, so the total is a minimum.",
     linkLabel: "View at retailer",
-    newTab: "opens in a new tab",
+    linkLabelAt: (retailer: string) => `View at ${retailer}`,
     linkComingSoon: "Link coming soon",
     exampleNote:
       "This is an example. The products and prices are illustrative and are not offers from a retailer.",

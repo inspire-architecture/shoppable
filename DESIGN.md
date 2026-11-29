@@ -57,7 +57,8 @@ Two families, both self-hosted from npm, no network requests:
 
 | Class        | Size                                       | Line height | Use                               |
 | ------------ | ------------------------------------------ | ----------- | --------------------------------- |
-| `.t-display` | `clamp(2.5rem, 1.55rem + 4.2vw, 4.5rem)`   | 1.04        | The one `h1` per page.            |
+| `.t-display` | `clamp(2.5rem, 1.55rem + 4.2vw, 4.5rem)`   | 1.04        | The `h1` of the landing page.     |
+| `.t-title`   | `clamp(2.25rem, 1.6rem + 2.9vw, 3.5rem)`   | 1.06        | The `h1` of every other page.     |
 | `.t-h2`      | `clamp(1.875rem, 1.45rem + 1.9vw, 2.875rem)` | 1.1       | Section headings.                 |
 | `.t-h3`      | `1.375rem`                                 | 1.25        | Step titles, questions, card titles. |
 | `.t-lead`    | `1.125rem` (1.1875rem from 1024px)         | 1.6         | Opening paragraph of a section.   |

@@ -22,7 +22,7 @@ Design and planning documents live in `docs/superpowers/`.
 | `npm run lint`         | ESLint                                                    |
 | `npm run typecheck`    | `tsc --noEmit`                                            |
 | `npm test`             | Unit tests (Vitest, jsdom)                                |
-| `npm run check:launch` | Launch readiness check (script is added in a later task)  |
+| `npm run check:launch` | Launch readiness check; exits 1 while company details are missing or legal pages are unreviewed |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the build on
 every push and pull request.
@@ -46,9 +46,13 @@ in `.env.local`). It defaults to `http://localhost:3000`.
 src/config/site.ts            brand, company, locales, markets
 src/i18n/                     locale helpers and UI copy (English only for now)
 src/content/designs/          example designs: schema, loader and JSON data
-src/lib/format.ts             price formatting
+src/content/legal/            legal pages as typed sections
+src/components/               header, footer, before/after slider, shopping list
+src/lib/format.ts             price and date formatting
 src/app/                      routes
+scripts/check-launch.ts       launch readiness check
 public/designs/<slug>/        before.jpg and after.jpg for each example design
+DESIGN.md                     design direction: colour tokens, type, components
 ```
 
 ## Example designs

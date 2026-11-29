@@ -194,6 +194,14 @@ export const en = {
     exampleNote:
       "This is an example. The products and prices are illustrative and are not offers from a retailer.",
   },
+  legal: {
+    eyebrow: "Legal",
+    updated: "Last updated",
+    draftTitle: "Draft, pending legal review",
+    draftBody:
+      "This text has not been reviewed by a lawyer yet and may change before launch.",
+    documents: "Legal documents",
+  },
   footer: {
     tagline:
       "Room designs with furniture you can buy. In development; the designs on this site are examples.",

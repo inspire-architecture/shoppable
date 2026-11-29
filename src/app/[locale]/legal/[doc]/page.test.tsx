@@ -1,0 +1,100 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { siteConfig } from "@/config/site";
+import LegalPage, { generateStaticParams } from "./page";
+
+vi.mock("next/navigation", () => ({
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+}));
+
+function params(doc: string, locale = "en") {
+  return { params: Promise.resolve({ locale, doc }) };
+}
+
+const titles: Record<string, string> = {
+  privacy: "Privacy policy",
+  terms: "Terms of use",
+  "affiliate-disclosure": "Affiliate disclosure",
+  imprint: "Imprint",
+};
+
+describe("legal page", () => {
+  it.each(Object.entries(titles))(
+    "renders the %s document with its title",
+    async (doc, title) => {
+      render(await LegalPage(params(doc)));
+
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(
+        screen.getByRole("heading", { level: 1, name: title }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("generates a static page for each of the four documents", () => {
+    expect(generateStaticParams().map((p) => p.doc)).toEqual(
+      Object.keys(titles),
+    );
+  });
+
+  it("calls notFound() for an unknown document", async () => {
+    const { notFound } = await import("next/navigation");
+
+    await expect(LegalPage(params("cookies"))).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(notFound).toHaveBeenCalled();
+  });
+
+  it("calls notFound() for an unknown locale", async () => {
+    await expect(LegalPage(params("privacy", "fr"))).rejects.toThrow(
+      "NEXT_NOT_FOUND",
+    );
+  });
+
+  it.each(Object.keys(titles))(
+    "shows the draft banner on %s while the legal copy is unreviewed",
+    async (doc) => {
+      expect(siteConfig.legalReviewed).toBe(false);
+      render(await LegalPage(params(doc)));
+
+      expect(screen.getByText("Draft, pending legal review")).toBeInTheDocument();
+    },
+  );
+
+  it("shows 'To be added before launch' for each unknown company field on the imprint", async () => {
+    const unknown = Object.values(siteConfig.company).filter(
+      (value) => value === null,
+    );
+    expect(unknown).toHaveLength(5);
+
+    const { container } = render(await LegalPage(params("imprint")));
+
+    expect(screen.getAllByText(/To be added before launch/)).toHaveLength(5);
+    expect(container.textContent).not.toMatch(/null|undefined/);
+    expect(container.textContent).toContain(siteConfig.company.legalName);
+  });
+
+  it("states the commission and that it does not change the price", async () => {
+    const { container } = render(await LegalPage(params("affiliate-disclosure")));
+
+    expect(container.textContent).toMatch(/commission/);
+    expect(container.textContent).toMatch(/qualifying purchase/);
+    expect(container.textContent).toMatch(/does not change the price/);
+  });
+
+  it("states that the site sets no cookies", async () => {
+    const { container } = render(await LegalPage(params("privacy")));
+
+    expect(container.textContent).toMatch(/sets no cookies/);
+    expect(container.textContent).toMatch(/server logs/);
+  });
+
+  it("never prints a missing value as 'null' on any document", async () => {
+    for (const doc of Object.keys(titles)) {
+      const { container, unmount } = render(await LegalPage(params(doc)));
+      expect(container.textContent).not.toMatch(/null|undefined/);
+      unmount();
+    }
+  });
+});

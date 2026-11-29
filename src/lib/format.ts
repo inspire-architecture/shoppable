@@ -13,3 +13,11 @@ export function formatPrice(
     maximumFractionDigits: fractionDigits,
   }).format(amount);
 }
+
+/** Formats an ISO date (YYYY-MM-DD) as a long date, e.g. "29 November 2026". */
+export function formatDate(isoDate: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+}

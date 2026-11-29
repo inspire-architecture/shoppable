@@ -50,6 +50,24 @@ const questions: Question[] = [
   },
 ];
 
+// Shared by the shopping list and the product demo.
+const match = {
+  exact: "Exact",
+  similar: "Similar",
+};
+
+const categories = {
+  sofa: "Sofa",
+  armchair: "Armchair",
+  chair: "Chair",
+  bed: "Bed",
+  table: "Table",
+  lighting: "Lighting",
+  rug: "Rug",
+  storage: "Storage",
+  decor: "Decor",
+};
+
 export const en = {
   meta: {
     title: `${brand}: room designs with furniture you can buy`,
@@ -141,6 +159,46 @@ export const en = {
       cta: "See example designs",
     },
   },
+  // The animated product demo. It is passed to a client component, so it
+  // holds strings only; "{name}" marks a value the component fills in.
+  demo: {
+    title: "Example of the tool at work, made from an example design",
+    example: "Example",
+    caption:
+      "An animation of how the tool will work, made from an example design. The products and prices are illustrative; nothing here is on sale.",
+    steps: {
+      upload: "Upload",
+      brief: "Brief",
+      render: "Render",
+      shop: "Shop",
+    },
+    stepsLabel: "Steps of the demo",
+    stepLabel: "Step {number}: {name}",
+    pause: "Pause the demo",
+    beforeAlt: "before: the room as it was",
+    afterAlt: "after: the same room furnished",
+    dropHint: "A photo of your room",
+    yourPhoto: "Your photo",
+    uploaded: "Photo uploaded",
+    rendering: "Rendering",
+    render: "Render",
+    brief: "Brief",
+    room: "Room",
+    style: "Style",
+    styleOptions: ["Modern", "Scandinavian", "Japandi", "Mid-century"],
+    budget: "Budget",
+    requirements: "Requirements",
+    requirement: "Keep the walls and the floor as they are. Nothing too bulky.",
+    chat: "Furniture that fits the room, within {budget}. Rendering it into your photo.",
+    listTitle: "Shopping list",
+    match,
+    categories,
+    width: "{cm} cm wide",
+    quantity: "× {count}",
+    total: "Total",
+    from: "from",
+    buy: "Shop the list",
+  },
   explore: {
     eyebrow: "Gallery",
     title: "Example designs",
@@ -172,21 +230,8 @@ export const en = {
   },
   shoppingList: {
     title: "Shopping list",
-    match: {
-      exact: "Exact",
-      similar: "Similar",
-    },
-    categories: {
-      sofa: "Sofa",
-      armchair: "Armchair",
-      chair: "Chair",
-      bed: "Bed",
-      table: "Table",
-      lighting: "Lighting",
-      rug: "Rug",
-      storage: "Storage",
-      decor: "Decor",
-    },
+    match,
+    categories,
     width: (cm: number) => `${cm} cm wide`,
     quantity: (count: number) => `× ${count}`,
     each: (price: string) => `${price} each`,

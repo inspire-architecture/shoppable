@@ -5,6 +5,7 @@ import { buildSystemPrompt } from "@/tools/prompt";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
 import type { AgentEvent, Attachments, ChatTurn } from "./events";
 import { describeFailure } from "./log";
+import type { StoreProductImage } from "./product-images";
 import type { RenderFn } from "./render";
 import { executeServerTool, toolDefinitions } from "./server-tools";
 
@@ -107,7 +108,12 @@ export async function* runAgent(input: {
   settings: ToolSettings;
   turns: ChatTurn[];
   attachments: Attachments;
-  deps: { model: ModelClient; catalog: Catalog; render: RenderFn };
+  deps: {
+    model: ModelClient;
+    catalog: Catalog;
+    render: RenderFn;
+    storeProductImage: StoreProductImage;
+  };
 }): AsyncGenerator<AgentEvent> {
   const { tool, settings, attachments, deps } = input;
 
@@ -163,7 +169,14 @@ export async function* runAgent(input: {
       for (const call of calls) {
         const result = yield* executeServerTool(
           { name: call.name, input: call.input },
-          { tool, settings, attachments, catalog: deps.catalog, render: deps.render },
+          {
+            tool,
+            settings,
+            attachments,
+            catalog: deps.catalog,
+            render: deps.render,
+            storeProductImage: deps.storeProductImage,
+          },
         );
         results.push({
           type: "tool_result",

@@ -2,13 +2,13 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { type Catalog, type CatalogQuery, type Product, productCategories } from "@/catalog/types";
-import { siteConfig } from "@/config/site";
 import { formatPrice } from "@/lib/format";
 import { currencyForMarket } from "@/tools/prompt";
 import { styles } from "@/tools/styles";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
 import type { AgentEvent, Attachments, RenderedItem } from "./events";
 import { describeFailure } from "./log";
+import { type ProductImageSource, productImageSource, type StoreProductImage } from "./product-images";
 import type { RenderFn } from "./render";
 
 // The two tools the model can call. Both run here, on the server. What the
@@ -35,6 +35,8 @@ export type ToolContext = {
   attachments: Attachments;
   catalog: Catalog;
   render: RenderFn;
+  /** Puts a catalogue picture kept on this server where the image service can fetch it. */
+  storeProductImage: StoreProductImage;
 };
 
 /** What goes back to the model as the result of a tool call. */
@@ -317,19 +319,42 @@ async function* renderRoom(
     );
   }
 
+  // Every packshot is checked before anything is uploaded or rendered: an
+  // https URL is used as it is, a file in the catalogue's folder is stored
+  // first, and anything else is refused.
+  const sources: ProductImageSource[] = [];
+  const unusable: string[] = [];
+  for (const { product } of lines) {
+    const source = productImageSource(product.image);
+    if (source === null) {
+      unusable.push(product.id);
+    } else {
+      sources.push(source);
+    }
+  }
+  if (unusable.length > 0) {
+    console.error(`[agent] product image refused: ${unusable.join(", ")}`);
+    return failure(
+      `The picture of ${unusable.join(", ")} cannot be used, so ${unusable.length === 1 ? "this product" : "these products"} cannot be placed. Nothing was rendered. Choose other products and call render_room again.`,
+    );
+  }
+
   const referenceUrl = ctx.tool.acceptsReference ? ctx.attachments.referenceUrl : null;
 
   yield { type: "status", message: "Rendering the room" };
 
   let imageUrl: string;
   try {
+    // The image service fetches the packshots. It cannot reach this site on a
+    // preview deployment or on localhost, so a local file goes by way of storage.
+    const packshotUrls = await Promise.all(
+      sources.map((source) =>
+        source.kind === "remote" ? source.url : ctx.storeProductImage(source.path),
+      ),
+    );
     const rendered = await ctx.render({
       photoUrl,
-      referenceUrls: [
-        ...(referenceUrl === null ? [] : [referenceUrl]),
-        // The image service fetches the packshots, so their URLs are absolute.
-        ...lines.map((line) => `${siteConfig.url}${line.product.image}`),
-      ],
+      referenceUrls: [...(referenceUrl === null ? [] : [referenceUrl]), ...packshotUrls],
       instruction: composeInstruction(parsed.data.instruction, referenceUrl !== null, lines),
       aspect: photoSize,
     });

@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import type { AgentEvent } from "@/agent/events";
 import { createModelClient } from "@/agent/model";
+import { clearProductImageCache } from "@/agent/product-images";
 import { createRenderFn } from "@/agent/render";
+import { uploadImage } from "@/agent/storage";
 import { fakeModel, fakeRender, reply, text, toolUse } from "@/agent/test-helpers";
 import { POST } from "./route";
 
@@ -12,7 +14,14 @@ vi.mock("@/agent/render", async (importOriginal) => ({
   createRenderFn: vi.fn(),
 }));
 
+// Storage is a fake: a catalogue picture is read from disk but uploaded nowhere.
+vi.mock("@/agent/storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/agent/storage")>()),
+  uploadImage: vi.fn(),
+}));
+
 const CODE = "let-me-in-please";
+const STORED_URL = "https://storage.example/files/black-desk-lamp.jpg";
 const ANTHROPIC = "sk-ant-test-0123456789";
 const FAL = "fal-test-key-id:fal-test-key-secret";
 
@@ -72,6 +81,8 @@ beforeEach(() => {
     .mockReset()
     .mockReturnValue(fakeModel([reply([text("Which wall?")])]).model);
   vi.mocked(createRenderFn).mockReset().mockReturnValue(fakeRender().render);
+  vi.mocked(uploadImage).mockReset().mockResolvedValue(STORED_URL);
+  clearProductImageCache();
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -271,6 +282,14 @@ describe("POST /api/agent/[tool]", () => {
     expect(requests[0].system).toContain("You are the Lighting Design agent");
     expect(requests[0].system).toContain("Keep the desk.");
     expect(calls[0].aspect).toEqual({ width: 3024, height: 4032 });
+    // The lamp's picture is read from public/, stored with the server's key,
+    // and passed to the render by its address in storage.
+    expect(uploadImage).toHaveBeenCalledTimes(1);
+    const [stored, key] = vi.mocked(uploadImage).mock.calls[0];
+    expect(stored.type).toBe("image/jpeg");
+    expect(stored.size).toBeGreaterThan(1000);
+    expect(key).toBe(FAL);
+    expect(calls[0].referenceUrls).toEqual([STORED_URL]);
     expect(events.map((event) => event.type)).toEqual(["status", "render", "text", "done"]);
     expect(events[1]).toMatchObject({ total: 46, currency: "EUR" });
   });

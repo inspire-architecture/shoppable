@@ -23,7 +23,11 @@ export type Product = {
   widthCm: number | null;
   /** Style slugs from `styles` in src/tools/styles.ts. */
   styles: string[];
-  /** A path under public/, for example "/catalog-demo/navy-velvet-sofa.jpg". */
+  /**
+   * The product's picture: a file in public/catalog-demo/ by its site path, for
+   * example "/catalog-demo/navy-velvet-sofa.jpg", or, from a retailer feed, an
+   * https URL. A render refuses anything else (src/agent/product-images.ts).
+   */
   image: string;
   retailer: string | null;
   url: string | null;

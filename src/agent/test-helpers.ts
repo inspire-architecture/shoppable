@@ -5,6 +5,7 @@ import { getTool } from "@/tools/registry";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
 import type { AgentEvent, Attachments } from "./events";
 import type { ModelClient, ModelReply, ModelRequest } from "./loop";
+import type { StoreProductImage } from "./product-images";
 import type { RenderFn } from "./render";
 
 // Helpers shared by the agent tests. Nothing here talks to a real service.
@@ -12,6 +13,8 @@ import type { RenderFn } from "./render";
 export const PHOTO_URL = "https://files.example/room.jpg";
 export const REFERENCE_URL = "https://files.example/reference.jpg";
 export const RENDER_URL = "https://files.example/render.jpg";
+/** Where the fake product image store says it put a catalogue picture. */
+export const STORED_PRODUCTS_URL = "https://storage.example/products";
 
 export function tool(slug: string): ToolDefinition {
   const found = getTool(slug);
@@ -113,6 +116,25 @@ export function fakeRender(result: { imageUrl: string } | Error = { imageUrl: RE
     return result;
   };
   return { render, calls };
+}
+
+/**
+ * A product image store that uploads nothing: it answers with a storage URL
+ * made from the picture's path and records what it was asked to store.
+ */
+export function fakeProductImageStore(result?: Error): {
+  storeProductImage: StoreProductImage;
+  stored: string[];
+} {
+  const stored: string[] = [];
+  const storeProductImage: StoreProductImage = async (imagePath) => {
+    stored.push(imagePath);
+    if (result instanceof Error) {
+      throw result;
+    }
+    return `${STORED_PRODUCTS_URL}${imagePath}`;
+  };
+  return { storeProductImage, stored };
 }
 
 /** The demo catalogue, recording every search. */

@@ -3,6 +3,7 @@ import { isConnected, readAgentEnv } from "@/agent/config";
 import { type AgentEvent, encodeAgentEvent } from "@/agent/events";
 import { runAgent } from "@/agent/loop";
 import { createModelClient } from "@/agent/model";
+import { createProductImageStore } from "@/agent/product-images";
 import { createRenderFn } from "@/agent/render";
 import { agentRequestSchema, describeIssues } from "@/agent/request";
 import { demoCatalog } from "@/catalog/demo";
@@ -96,6 +97,7 @@ export async function POST(
       }),
       catalog: demoCatalog,
       render: createRenderFn({ falKey: env.falKey, signal: request.signal }),
+      storeProductImage: createProductImageStore({ falKey: env.falKey }),
     },
   });
 

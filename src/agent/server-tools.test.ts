@@ -1,9 +1,18 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { demoCatalog } from "@/catalog/demo";
+import type { Catalog } from "@/catalog/types";
 import { siteConfig } from "@/config/site";
 import { styles } from "@/tools/styles";
 import type { AgentEvent } from "./events";
+import {
+  PRODUCT_IMAGE_CACHE_MS,
+  clearProductImageCache,
+  createProductImageStore,
+} from "./product-images";
 import {
   MAX_PRODUCTS_PER_RENDER,
   executeServerTool,
@@ -15,6 +24,8 @@ import {
   PHOTO_URL,
   REFERENCE_URL,
   RENDER_URL,
+  STORED_PRODUCTS_URL,
+  fakeProductImageStore,
   fakeRender,
   noPhoto,
   settings,
@@ -46,13 +57,75 @@ function context(patch: Partial<ToolContext> = {}): ToolContext {
     attachments: withPhoto(),
     catalog: demoCatalog,
     render: fakeRender().render,
+    storeProductImage: fakeProductImageStore().storeProductImage,
     ...patch,
   };
 }
 
+const FAL = "fal-test-key-id:fal-test-key-secret";
+
+function fingerprint(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+}
+
+/**
+ * The address the fake storage below gives a catalogue picture: made from the
+ * file's content and from how many times that file has been uploaded, so it
+ * does not depend on the order in which uploads finish.
+ */
+function storedUrl(imagePath: string, upload = 1): string {
+  const bytes = readFileSync(path.join(process.cwd(), "public", imagePath));
+  return `https://storage.example/files/${fingerprint(bytes)}-${upload}.jpg`;
+}
+
+const SOFA_IMAGE = "/catalog-demo/navy-velvet-sofa.jpg";
+const LAMP_IMAGE = "/catalog-demo/chrome-arc-floor-lamp.jpg";
+
+/**
+ * The real product image store over a fake of fal storage: files are read
+ * from public/ on disk, and every upload gets a storage URL of its own.
+ */
+function storageBackedStore(clock: { now: number } = { now: 1_000_000 }) {
+  const uploaded: { url: string; type: string; falKey: string }[] = [];
+  const times = new Map<string, number>();
+  const storeProductImage = createProductImageStore({
+    falKey: FAL,
+    now: () => clock.now,
+    upload: async (file, falKey) => {
+      const print = fingerprint(new Uint8Array(await file.arrayBuffer()));
+      const time = (times.get(print) ?? 0) + 1;
+      times.set(print, time);
+      const url = `https://storage.example/files/${print}-${time}.jpg`;
+      uploaded.push({ url, type: file.type, falKey });
+      return url;
+    },
+  });
+  return { storeProductImage, uploaded, clock };
+}
+
+/** The demo catalogue with one product's picture replaced. */
+function catalogWithImage(id: string, image: string): Catalog {
+  return {
+    search: (q) => demoCatalog.search(q),
+    get(wanted) {
+      const product = demoCatalog.get(wanted);
+      return product && wanted === id ? { ...product, image } : product;
+    },
+  };
+}
+
+const sofaAndLamp = {
+  instruction: "Replace the sofa with the navy one and add the lamp beside it.",
+  products: [
+    { id: "navy-velvet-sofa-gb", quantity: 1 },
+    { id: "chrome-arc-floor-lamp-gb", quantity: 1 },
+  ],
+};
+
 let logged: MockInstance<typeof console.error>;
 
 beforeEach(() => {
+  clearProductImageCache();
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -276,7 +349,7 @@ describe("render_room", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("renders with the photo first and the packshots as absolute reference URLs", async () => {
+  it("renders with the photo first and the packshots, as stored, as reference URLs", async () => {
     const { render, calls } = fakeRender();
     const { events, result } = await run(
       "render_room",
@@ -294,8 +367,8 @@ describe("render_room", () => {
       {
         photoUrl: PHOTO_URL,
         referenceUrls: [
-          `${siteConfig.url}/catalog-demo/navy-velvet-sofa.jpg`,
-          `${siteConfig.url}/catalog-demo/chrome-arc-floor-lamp.jpg`,
+          `${STORED_PRODUCTS_URL}/catalog-demo/navy-velvet-sofa.jpg`,
+          `${STORED_PRODUCTS_URL}/catalog-demo/chrome-arc-floor-lamp.jpg`,
         ],
         instruction: expect.stringContaining(
           "Replace the sofa with the navy one and add the lamp beside it.",
@@ -488,6 +561,176 @@ describe("render_room", () => {
     expect(events).toEqual([{ type: "status", message: "Rendering the room" }]);
     const logLines = logged.mock.calls.map((call) => call.join(" ")).join("\n");
     expect(logLines).not.toContain("fal-secret");
+  });
+
+  describe("product pictures", () => {
+    it("uploads each product's file to storage once and passes those URLs after the room photo", async () => {
+      const { render, calls } = fakeRender();
+      const { storeProductImage, uploaded } = storageBackedStore();
+      const { result } = await run(
+        "render_room",
+        sofaAndLamp,
+        context({ render, storeProductImage }),
+      );
+
+      expect(result.isError).toBe(false);
+      // Each file's own bytes were uploaded, once, with the server's key.
+      expect(uploaded).toHaveLength(2);
+      expect(uploaded).toEqual(
+        expect.arrayContaining([
+          { url: storedUrl(SOFA_IMAGE), type: "image/jpeg", falKey: FAL },
+          { url: storedUrl(LAMP_IMAGE), type: "image/jpeg", falKey: FAL },
+        ]),
+      );
+      expect(calls).toHaveLength(1);
+      expect(calls[0].photoUrl).toBe(PHOTO_URL);
+      expect(calls[0].referenceUrls).toEqual([storedUrl(SOFA_IMAGE), storedUrl(LAMP_IMAGE)]);
+      // The image service cannot reach this site on a preview or on localhost.
+      for (const url of calls[0].referenceUrls) {
+        expect(url).not.toContain(siteConfig.url);
+        expect(url).not.toContain("catalog-demo");
+      }
+    });
+
+    it("puts the stored packshots after the user's reference picture", async () => {
+      const { render, calls } = fakeRender();
+      const { storeProductImage } = storageBackedStore();
+      await run(
+        "render_room",
+        sofaAndLamp,
+        context({
+          // No tool takes both yet; the order must hold when one does.
+          tool: { ...tool("interior-design"), acceptsReference: true },
+          attachments: withPhoto({ referenceUrl: REFERENCE_URL }),
+          render,
+          storeProductImage,
+        }),
+      );
+
+      expect(calls[0].referenceUrls).toEqual([
+        REFERENCE_URL,
+        storedUrl(SOFA_IMAGE),
+        storedUrl(LAMP_IMAGE),
+      ]);
+    });
+
+    it("reuses the stored URLs for a second render instead of uploading again", async () => {
+      const { render, calls } = fakeRender();
+      const { storeProductImage, uploaded } = storageBackedStore();
+
+      await run("render_room", sofaAndLamp, context({ render, storeProductImage }));
+      await run("render_room", sofaAndLamp, context({ render, storeProductImage }));
+
+      expect(uploaded).toHaveLength(2);
+      expect(calls).toHaveLength(2);
+      expect(calls[1].referenceUrls).toEqual([storedUrl(SOFA_IMAGE), storedUrl(LAMP_IMAGE)]);
+    });
+
+    it("uploads again once the remembered URL has expired", async () => {
+      const { render, calls } = fakeRender();
+      const { storeProductImage, uploaded, clock } = storageBackedStore();
+
+      await run("render_room", sofaAndLamp, context({ render, storeProductImage }));
+      clock.now += PRODUCT_IMAGE_CACHE_MS;
+      await run("render_room", sofaAndLamp, context({ render, storeProductImage }));
+
+      expect(uploaded).toHaveLength(4);
+      expect(calls[0].referenceUrls).toEqual([storedUrl(SOFA_IMAGE), storedUrl(LAMP_IMAGE)]);
+      expect(calls[1].referenceUrls).toEqual([storedUrl(SOFA_IMAGE, 2), storedUrl(LAMP_IMAGE, 2)]);
+    });
+
+    it("refuses a product whose picture is a path out of the catalogue folder, without rendering", async () => {
+      for (const image of [
+        "/catalog-demo/../../.env.local",
+        "/catalog-demo/../../package.json",
+        "/etc/passwd",
+        "../../package.json",
+      ]) {
+        const { render, calls } = fakeRender();
+        const { storeProductImage, uploaded } = storageBackedStore();
+        const { events, result } = await run(
+          "render_room",
+          sofaAndLamp,
+          context({
+            catalog: catalogWithImage("chrome-arc-floor-lamp-gb", image),
+            render,
+            storeProductImage,
+          }),
+        );
+
+        expect(result.isError, image).toBe(true);
+        expect(result.content, image).toMatch(/nothing was rendered/i);
+        expect(result.content, image).toContain("chrome-arc-floor-lamp-gb");
+        expect(result.content, image).not.toContain("navy-velvet-sofa-gb");
+        // The path itself is not the model's business.
+        expect(result.content, image).not.toContain(image);
+        expect(calls, image).toHaveLength(0);
+        // Nothing is uploaded either, not even the good product's picture.
+        expect(uploaded, image).toHaveLength(0);
+        expect(events, image).toEqual([]);
+      }
+    });
+
+    it("refuses a product whose picture is an http:// URL, without rendering", async () => {
+      const { render, calls } = fakeRender();
+      const { storeProductImage, uploaded } = storageBackedStore();
+      const { events, result } = await run(
+        "render_room",
+        sofaAndLamp,
+        context({
+          catalog: catalogWithImage("navy-velvet-sofa-gb", "http://cdn.retailer.example/sofa.jpg"),
+          render,
+          storeProductImage,
+        }),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.content).toMatch(/nothing was rendered/i);
+      expect(result.content).toContain("navy-velvet-sofa-gb");
+      expect(calls).toHaveLength(0);
+      expect(uploaded).toHaveLength(0);
+      expect(events).toEqual([]);
+    });
+
+    it("passes an https:// product picture through untouched, without uploading it", async () => {
+      const remote = "https://cdn.retailer.example/p/navy-sofa.jpg?w=1600";
+      const { render, calls } = fakeRender();
+      const { storeProductImage, uploaded } = storageBackedStore();
+      const { result } = await run(
+        "render_room",
+        sofaAndLamp,
+        context({
+          catalog: catalogWithImage("navy-velvet-sofa-gb", remote),
+          render,
+          storeProductImage,
+        }),
+      );
+
+      expect(result.isError).toBe(false);
+      // Only the lamp, a local file, is uploaded.
+      expect(uploaded).toHaveLength(1);
+      expect(calls[0].referenceUrls).toEqual([remote, storedUrl(LAMP_IMAGE)]);
+    });
+
+    it("reports a failed upload of a packshot as a tool error, with no picture and no detail", async () => {
+      const { render, calls } = fakeRender();
+      const { storeProductImage } = fakeProductImageStore(
+        new Error("fal storage 500 at storage.ts:13 key=fal-secret"),
+      );
+      const { events, result } = await run(
+        "render_room",
+        sofaAndLamp,
+        context({ render, storeProductImage }),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.content).not.toContain("fal-secret");
+      expect(result.content).not.toContain("storage.ts");
+      expect(calls).toHaveLength(0);
+      expect(events).toEqual([{ type: "status", message: "Rendering the room" }]);
+      const logLines = logged.mock.calls.map((call) => call.join(" ")).join("\n");
+      expect(logLines).not.toContain("fal-secret");
+    });
   });
 });
 

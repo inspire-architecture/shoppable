@@ -2,7 +2,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { demoCatalog } from "@/catalog/demo";
-import { siteConfig } from "@/config/site";
 import { buildSystemPrompt } from "@/tools/prompt";
 import type { AgentEvent, ChatTurn } from "./events";
 import { MAX_MODEL_TURNS, runAgent } from "./loop";
@@ -10,8 +9,10 @@ import {
   PHOTO_URL,
   REFERENCE_URL,
   RENDER_URL,
+  STORED_PRODUCTS_URL,
   collect,
   fakeModel,
+  fakeProductImageStore,
   fakeRender,
   noPhoto,
   reply,
@@ -25,6 +26,9 @@ import {
 } from "./test-helpers";
 
 const hello: ChatTurn[] = [{ role: "user", text: "Hello" }];
+
+/** Catalogue pictures are "stored" without any upload. */
+const { storeProductImage } = fakeProductImageStore();
 
 function types(events: AgentEvent[]): string[] {
   return events.map((event) => event.type);
@@ -55,7 +59,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: noPhoto,
-        deps: { model, catalog: demoCatalog, render },
+        deps: { model, catalog: demoCatalog, render, storeProductImage },
       }),
     );
 
@@ -77,7 +81,7 @@ describe("runAgent", () => {
         settings: current,
         turns: hello,
         attachments: noPhoto,
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -93,7 +97,7 @@ describe("runAgent", () => {
           settings: settings(),
           turns: hello,
           attachments: noPhoto,
-          deps: { model, catalog: demoCatalog, render: fakeRender().render },
+          deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
         }),
       );
       return requests[0].tools.map((definition) => definition.name);
@@ -118,7 +122,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns,
         attachments: noPhoto,
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -140,7 +144,7 @@ describe("runAgent", () => {
         turns: hello,
         // Wall Texture takes no reference picture, so this one is ignored.
         attachments: withPhoto({ referenceUrl: REFERENCE_URL }),
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -161,7 +165,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto({ referenceUrl: REFERENCE_URL }),
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -190,7 +194,7 @@ describe("runAgent", () => {
         settings: settings({ market: "DE" }),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog, render: fakeRender().render },
+        deps: { model, catalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -243,7 +247,7 @@ describe("runAgent", () => {
         settings: settings({ budget: { max: 1500 } }),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render },
+        deps: { model, catalog: demoCatalog, render, storeProductImage },
       }),
     );
 
@@ -269,7 +273,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: noPhoto,
-        deps: { model, catalog: demoCatalog, render },
+        deps: { model, catalog: demoCatalog, render, storeProductImage },
       }),
     );
 
@@ -303,7 +307,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render },
+        deps: { model, catalog: demoCatalog, render, storeProductImage },
       }),
     );
 
@@ -337,16 +341,16 @@ describe("runAgent", () => {
         settings: settings({ budget: { max: 223 } }),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render },
+        deps: { model, catalog: demoCatalog, render, storeProductImage },
       }),
     );
 
-    // The photo first, then the products' packshots as absolute URLs.
+    // The photo first, then the products' packshots as they are in storage.
     expect(calls).toHaveLength(1);
     expect(calls[0].photoUrl).toBe(PHOTO_URL);
     expect(calls[0].referenceUrls).toEqual([
-      `${siteConfig.url}/catalog-demo/oak-bedside-table.jpg`,
-      `${siteConfig.url}/catalog-demo/sage-ceramic-table-lamp.jpg`,
+      `${STORED_PRODUCTS_URL}/catalog-demo/oak-bedside-table.jpg`,
+      `${STORED_PRODUCTS_URL}/catalog-demo/sage-ceramic-table-lamp.jpg`,
     ]);
     expect(calls[0].aspect).toEqual({ width: 4032, height: 3024 });
     expect(calls[0].instruction).toContain(
@@ -398,7 +402,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -422,7 +426,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -441,7 +445,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: noPhoto,
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -471,7 +475,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render: fakeRender().render },
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
       }),
     );
 
@@ -490,7 +494,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render },
+        deps: { model, catalog: demoCatalog, render, storeProductImage },
       }),
     );
 
@@ -511,7 +515,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: demoCatalog, render },
+        deps: { model, catalog: demoCatalog, render, storeProductImage },
       }),
     );
 
@@ -534,7 +538,7 @@ describe("runAgent", () => {
         settings: settings(),
         turns: hello,
         attachments: withPhoto(),
-        deps: { model, catalog: broken, render: fakeRender().render },
+        deps: { model, catalog: broken, render: fakeRender().render, storeProductImage },
       }),
     );
 

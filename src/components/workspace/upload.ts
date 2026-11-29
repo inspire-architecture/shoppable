@@ -1,8 +1,13 @@
 // Sends one picture to the upload endpoint. XMLHttpRequest is used because it
 // reports how much of the file has been sent; fetch does not.
 
-/** The limit of the upload endpoint. */
-export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+/**
+ * The limit of the upload endpoint: 4 MB, because a function on Vercel is not
+ * given a request body over about 4.5 MB. A picture is made to fit before it
+ * is sent, see prepare-image.ts.
+ */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+/** The kinds of file the file picker offers. */
 export const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export type UploadResult =
@@ -15,21 +20,6 @@ export type UploadResult =
       /** The server's readable message, when it sent one. */
       message: string | null;
     };
-
-/**
- * What is plainly wrong with a file before it is sent, or null. The server
- * decides what is an image from the file's bytes; this only saves an upload
- * that cannot succeed.
- */
-export function checkImageFile(file: File): "tooLarge" | "notImage" | null {
-  if (file.size > MAX_UPLOAD_BYTES) {
-    return "tooLarge";
-  }
-  if (file.type !== "" && !(UPLOAD_TYPES as readonly string[]).includes(file.type)) {
-    return "notImage";
-  }
-  return null;
-}
 
 function isSide(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
@@ -54,7 +44,10 @@ function readAnswer(status: number, text: string): UploadResult {
   return { ok: false, reason: "refused", status, message };
 }
 
-/** Uploads a picture as the form field `file`. Never rejects. */
+/**
+ * Uploads a picture as the form field `file`: the picture as prepare-image.ts
+ * made it ready, not the file the user chose. Never rejects.
+ */
 export function uploadImage(
   file: File,
   accessCode: string,

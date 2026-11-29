@@ -27,6 +27,7 @@ import {
 import { currencyOf } from "./budget-control";
 import { AttachmentTray, ChatLog, Composer, FileButton } from "./chat";
 import { ControlsPanel } from "./controls-panel";
+import { prepareImage } from "./prepare-image";
 import { readAgentEvents } from "./stream";
 import {
   type AttachmentKind,
@@ -37,7 +38,7 @@ import {
   type ReplyPart,
   type WorkspaceLabels,
 } from "./types";
-import { checkImageFile, uploadImage } from "./upload";
+import { uploadImage } from "./upload";
 
 export type { WorkspaceLabels } from "./types";
 
@@ -330,27 +331,37 @@ export function Workspace({
       error: null,
     };
 
-    const problem = checkImageFile(file);
-    if (problem !== null) {
-      delete uploads.current[kind];
-      setAttachment(kind, () => ({ ...base, status: "error", error: labels.attachments[problem] }));
-      return;
-    }
-
     const controller = new AbortController();
     const upload = { file, controller };
     uploads.current[kind] = upload;
-    const current = () => uploads.current[kind] === upload;
+    // False once the picture was removed or replaced, or the page was left.
+    const current = () => uploads.current[kind] === upload && !controller.signal.aborted;
     setAttachment(kind, () => base);
 
-    void uploadImage(file, code, {
-      signal: controller.signal,
-      onProgress: (share) => {
-        if (current()) {
-          setAttachment(kind, (state) => (state ? { ...state, progress: share } : state));
-        }
-      },
-    }).then((result) => {
+    void (async () => {
+      // The picture is made small enough to send first: at most 2048 px on
+      // the long side, as a JPEG. What is uploaded is that, not the file chosen.
+      const prepared = await prepareImage(file);
+      if (!current()) {
+        return;
+      }
+      if (!prepared.ok) {
+        // Trying the same file again would end the same way.
+        delete uploads.current[kind];
+        setAttachment(kind, (state) =>
+          state ? { ...state, status: "error", error: labels.attachments[prepared.problem] } : state,
+        );
+        return;
+      }
+
+      const result = await uploadImage(prepared.file, code, {
+        signal: controller.signal,
+        onProgress: (share) => {
+          if (current()) {
+            setAttachment(kind, (state) => (state ? { ...state, progress: share } : state));
+          }
+        },
+      });
       if (!current()) {
         return;
       }
@@ -377,7 +388,7 @@ export function Workspace({
             : state,
         );
       }
-    });
+    })();
   };
 
   const removeAttachment = (kind: AttachmentKind) => {

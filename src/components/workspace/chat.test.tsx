@@ -338,10 +338,10 @@ describe("AttachmentTray", () => {
       status: "error",
       url: null,
       size: null,
-      error: "The file is too large. Upload an image of at most 12 MB.",
+      error: "The file is too large. Upload an image of at most 4 MB.",
     });
 
-    expect(screen.getByRole("alert")).toHaveTextContent("The file is too large. Upload an image of at most 12 MB.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The file is too large. Upload an image of at most 4 MB.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledExactlyOnceWith("photo");
     fireEvent.click(screen.getByRole("button", { name: "Remove the room photo" }));

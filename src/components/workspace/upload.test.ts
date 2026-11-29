@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeXhr, imageFile } from "./test-helpers";
-import { MAX_UPLOAD_BYTES, checkImageFile, uploadImage } from "./upload";
+import { MAX_UPLOAD_BYTES, uploadImage } from "./upload";
 
 beforeEach(() => {
   FakeXhr.reset();
@@ -107,21 +107,8 @@ describe("uploadImage", () => {
   });
 });
 
-describe("checkImageFile", () => {
-  it("accepts JPEG, PNG and WebP files of up to 12 MB", () => {
-    expect(MAX_UPLOAD_BYTES).toBe(12 * 1024 * 1024);
-    expect(checkImageFile(imageFile("a.jpg", "image/jpeg"))).toBeNull();
-    expect(checkImageFile(imageFile("a.png", "image/png"))).toBeNull();
-    expect(checkImageFile(imageFile("a.webp", "image/webp", MAX_UPLOAD_BYTES))).toBeNull();
-  });
-
-  it("leaves a file without a declared type to the server", () => {
-    expect(checkImageFile(imageFile("a", ""))).toBeNull();
-  });
-
-  it("turns away a file that is too large or plainly not an image", () => {
-    expect(checkImageFile(imageFile("a.jpg", "image/jpeg", MAX_UPLOAD_BYTES + 1))).toBe("tooLarge");
-    expect(checkImageFile(imageFile("a.pdf", "application/pdf"))).toBe("notImage");
-    expect(checkImageFile(imageFile("a.gif", "image/gif"))).toBe("notImage");
+describe("MAX_UPLOAD_BYTES", () => {
+  it("is 4 MB, the limit of the upload endpoint, which fits a 4.5 MB request body", () => {
+    expect(MAX_UPLOAD_BYTES).toBe(4 * 1024 * 1024);
   });
 });

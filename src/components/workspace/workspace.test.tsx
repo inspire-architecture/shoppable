@@ -11,6 +11,7 @@ import {
   imageFile,
   jsonResponse,
   streamResponse,
+  stubImageBrowser,
 } from "./test-helpers";
 import { Workspace } from "./workspace";
 
@@ -72,6 +73,16 @@ async function openReady(slug = "interior-design") {
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
 const log = () => screen.getByRole("list", { name: "Conversation" });
 
+/**
+ * Chooses a file for a picture and waits until its upload has started: the
+ * picture is first made ready in the browser, which takes a moment.
+ */
+async function pick(label: string, file: File = imageFile()) {
+  const before = FakeXhr.instances.length;
+  fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
+  await waitFor(() => expect(FakeXhr.instances).toHaveLength(before + 1));
+}
+
 function say(text: string) {
   fireEvent.change(box(), { target: { value: text } });
   fireEvent.keyDown(box(), { key: "Enter" });
@@ -106,6 +117,8 @@ beforeEach(() => {
     throw new Error("no previews in this browser");
   });
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  // jsdom decodes no images and has no canvas: a 4000×3000 photo, by default.
+  stubImageBrowser();
 });
 
 afterEach(() => {
@@ -291,13 +304,11 @@ describe("Workspace: sending", () => {
     const { calls } = stubFetch();
     await openReady("style-transfer");
 
-    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await pick("Add a room photo");
     expect(FakeXhr.last.url).toBe("/api/upload");
     expect(FakeXhr.last.headers["x-access-code"]).toBe(CODE);
     await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
-    fireEvent.change(screen.getByLabelText("Add a reference picture"), {
-      target: { files: [imageFile("look.png", "image/png")] },
-    });
+    await pick("Add a reference picture", imageFile("look.png", "image/png"));
     await act(async () =>
       FakeXhr.last.respond(200, { url: "https://v3.fal.media/files/b/look.png", width: 800, height: 600 }),
     );
@@ -393,7 +404,7 @@ describe("Workspace: sending", () => {
   it("offers before and after for a render when a photo was uploaded", async () => {
     stubFetch({ agent: () => streamResponse([renderEvent, { type: "done" }]) });
     await openReady();
-    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await pick("Add a room photo");
     await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
     say("Furnish it.");
 
@@ -638,7 +649,7 @@ describe("Workspace: uploads", () => {
     stubFetch();
     await openReady();
 
-    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await pick("Add a room photo");
     await act(async () => FakeXhr.last.progress(1024, 2048));
     expect(screen.getByText("Uploading, 50%")).toBeInTheDocument();
 
@@ -661,7 +672,9 @@ describe("Workspace: uploads", () => {
 
     fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
 
+    // The preview is there at once, before the picture is made ready and sent.
     expect(screen.getByRole("img", { name: "Room photo" })).toHaveAttribute("src", "blob:local-preview");
+    await waitFor(() => expect(FakeXhr.instances).toHaveLength(1));
     await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
     expect(screen.getByRole("img", { name: "Room photo" })).toHaveAttribute("src", "blob:local-preview");
 
@@ -674,10 +687,14 @@ describe("Workspace: uploads", () => {
     await openReady();
 
     fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    // Already while the picture is made ready, before any of it is sent.
+    expect(FakeXhr.instances).toHaveLength(0);
     say("Furnish it.");
 
     expect(calls).toHaveLength(0);
     expect(screen.getByText(labels.attachments.waiting)).toBeInTheDocument();
+    await waitFor(() => expect(FakeXhr.instances).toHaveLength(1));
+    expect(calls).toHaveLength(0);
 
     await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
     expect(screen.queryByText(labels.attachments.waiting)).toBeNull();
@@ -689,7 +706,7 @@ describe("Workspace: uploads", () => {
     stubFetch();
     await openReady();
 
-    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile("scan.jpg")] } });
+    await pick("Add a room photo", imageFile("scan.jpg"));
     await act(async () =>
       FakeXhr.last.respond(400, {
         error: "The file is not an image we can use. Upload a JPEG, PNG or WebP image.",
@@ -701,19 +718,93 @@ describe("Workspace: uploads", () => {
     );
   });
 
-  it("turns away a file over 12 MB without uploading it", async () => {
+  it("uploads the picture made ready in the browser, not the file that was chosen", async () => {
+    // A phone photo of 12 MB: far more than a request body may hold.
+    const { jpeg, encodes, createImageBitmap } = stubImageBrowser({ width: 4000, height: 3000 });
+    const original = imageFile("IMG_0001.jpg", "image/jpeg", 12 * 1024 * 1024);
+    stubFetch();
+    await openReady();
+
+    await pick("Add a room photo", original);
+
+    // Decoded as the photo is meant to be seen, drawn at 2048 px on the long
+    // side and encoded as a JPEG at quality 0.9.
+    expect(createImageBitmap).toHaveBeenCalledExactlyOnceWith(original, {
+      imageOrientation: "from-image",
+    });
+    expect(encodes).toEqual([{ width: 2048, height: 1536, type: "image/jpeg", quality: 0.9 }]);
+
+    const sent = FakeXhr.last.body?.get("file");
+    expect(sent).toBeInstanceOf(File);
+    expect(sent).not.toBe(original);
+    expect((sent as File).type).toBe("image/jpeg");
+    expect((sent as File).size).toBe(jpeg.size);
+    expect((sent as File).size).toBeLessThan(original.size);
+    expect(new Uint8Array(await (sent as File).arrayBuffer())).toEqual(
+      new Uint8Array(await jpeg.arrayBuffer()),
+    );
+  });
+
+  it("prepares a reference picture in the same way", async () => {
+    const { jpeg } = stubImageBrowser();
+    const original = imageFile("look.png", "image/png", 6 * 1024 * 1024);
+    stubFetch();
+    await openReady("style-transfer");
+
+    await pick("Add a reference picture", original);
+
+    const sent = FakeXhr.last.body?.get("file") as File;
+    expect(sent).not.toBe(original);
+    expect(sent.type).toBe("image/jpeg");
+    expect(sent.size).toBe(jpeg.size);
+  });
+
+  it("prepares a dropped photo in the same way", async () => {
+    const { jpeg } = stubImageBrowser();
+    const original = imageFile("IMG_0002.jpg", "image/jpeg", 8 * 1024 * 1024);
+    stubFetch();
+    await openReady();
+
+    fireEvent.drop(screen.getByText(labels.attachments.dropTitle).closest(".ws-drop-area")!, {
+      dataTransfer: { files: [original] },
+    });
+    await waitFor(() => expect(FakeXhr.instances).toHaveLength(1));
+
+    const sent = FakeXhr.last.body?.get("file") as File;
+    expect(sent).not.toBe(original);
+    expect(sent.size).toBe(jpeg.size);
+  });
+
+  it("says so, and uploads nothing, when the picture is over 4 MB even after it was made smaller", async () => {
+    const { encodes } = stubImageBrowser({ jpegBytes: 4 * 1024 * 1024 + 1 });
+    stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(labels.attachments.tooLarge);
+    expect(encodes.map((encode) => encode.quality)).toEqual([0.9, 0.8, 0.7, 0.6]);
+    expect(FakeXhr.instances).toHaveLength(0);
+  });
+
+  it("asks for a JPEG or PNG when a HEIC photo cannot be opened by the browser", async () => {
+    stubImageBrowser({ decodes: false });
     stubFetch();
     await openReady();
 
     fireEvent.change(screen.getByLabelText("Add a room photo"), {
-      target: { files: [imageFile("huge.jpg", "image/jpeg", 12 * 1024 * 1024 + 1)] },
+      target: { files: [imageFile("IMG_0042.HEIC", "image/heic", 3 * 1024 * 1024)] },
     });
 
-    expect(screen.getByRole("alert")).toHaveTextContent(labels.attachments.tooLarge);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(labels.attachments.heic);
+    expect(labels.attachments.heic).toMatch(/HEIC/);
+    expect(labels.attachments.heic).toMatch(/JPEG or PNG/);
     expect(FakeXhr.instances).toHaveLength(0);
   });
 
   it("turns away a file that is plainly not an image without uploading it", async () => {
+    const { createImageBitmap } = stubImageBrowser();
     stubFetch();
     await openReady();
 
@@ -721,20 +812,35 @@ describe("Workspace: uploads", () => {
       target: { files: [imageFile("notes.pdf", "application/pdf")] },
     });
 
-    expect(screen.getByRole("alert")).toHaveTextContent(labels.attachments.notImage);
+    expect(await screen.findByRole("alert")).toHaveTextContent(labels.attachments.notImage);
+    expect(createImageBitmap).not.toHaveBeenCalled();
     expect(FakeXhr.instances).toHaveLength(0);
+  });
+
+  it("uploads nothing when the picture is removed while it is made ready", async () => {
+    stubFetch();
+    await openReady();
+
+    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove the room photo" }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(FakeXhr.instances).toHaveLength(0);
+    expect(screen.getByLabelText("Add a room photo")).toBeInTheDocument();
   });
 
   it("uploads again on Try again", async () => {
     stubFetch();
     await openReady();
-    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await pick("Add a room photo");
     await act(async () => FakeXhr.last.fail());
     expect(screen.getByRole("alert")).toHaveTextContent(labels.attachments.failed);
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(FakeXhr.instances).toHaveLength(2);
+    await waitFor(() => expect(FakeXhr.instances).toHaveLength(2));
     await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
     expect(screen.getByText("Uploaded")).toBeInTheDocument();
   });
@@ -743,7 +849,7 @@ describe("Workspace: uploads", () => {
     stubFetch();
     await openReady();
 
-    fireEvent.change(screen.getByLabelText("Add a room photo"), { target: { files: [imageFile()] } });
+    await pick("Add a room photo");
     await act(async () => FakeXhr.last.respond(401, { error: "A valid access code is required." }));
 
     expect(await screen.findByLabelText("Access code")).toBeInTheDocument();

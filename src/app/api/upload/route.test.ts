@@ -10,7 +10,7 @@ vi.mock("@/agent/storage", () => ({ uploadImage: vi.fn() }));
 const CODE = "let-me-in-please";
 const FAL = "fal-test-key-id:fal-test-key-secret";
 const STORED_URL = "https://files.example/uploads/room.jpg";
-const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 
 const jpegBytes = new Uint8Array(
   readFileSync(path.join(process.cwd(), "public/designs/box-room-home-office/before.jpg")),
@@ -89,21 +89,34 @@ describe("POST /api/upload", () => {
   });
 
   // Review Focus 7
-  it("answers 400 with a readable message for a file over 12 MB", async () => {
+  it("answers 400 with a readable message for a file over 4 MB", async () => {
     const big = new Uint8Array(MAX_BYTES + 1);
     big.set(jpegBytes);
     const response = await POST(post(new File([big], "huge.jpg", { type: "image/jpeg" })));
 
     expect(response.status).toBe(400);
-    expect((await response.json()).error).toMatch(/12 MB/);
+    expect((await response.json()).error).toMatch(/4 MB/);
     expect(uploadImage).not.toHaveBeenCalled();
   });
 
-  it("accepts a file of exactly 12 MB", async () => {
+  it("accepts a file of exactly 4 MB", async () => {
     const big = new Uint8Array(MAX_BYTES);
     big.set(jpegBytes);
     const response = await POST(post(new File([big], "large.jpg", { type: "image/jpeg" })));
     expect(response.status).toBe(200);
+  });
+
+  it("never takes a request body that a Vercel function would refuse", async () => {
+    // Vercel turns away request bodies over about 4.5 MB before the function
+    // runs. The largest file plus its multipart wrapping stays under that.
+    const VERCEL_BODY_LIMIT = 4.5 * 1000 * 1000;
+    const big = new Uint8Array(MAX_BYTES);
+    big.set(jpegBytes);
+    const request = post(new File([big], "large.jpg", { type: "image/jpeg" }));
+    const sent = (await request.clone().arrayBuffer()).byteLength;
+
+    expect(sent).toBeLessThan(VERCEL_BODY_LIMIT);
+    expect((await POST(request)).status).toBe(200);
   });
 
   it("refuses a body that announces more than the limit without reading it", async () => {
@@ -118,7 +131,7 @@ describe("POST /api/upload", () => {
     });
     const response = await POST(request);
     expect(response.status).toBe(400);
-    expect((await response.json()).error).toMatch(/12 MB/);
+    expect((await response.json()).error).toMatch(/4 MB/);
   });
 
   it("answers 400 when there is no file", async () => {

@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { type AgentEvent, encodeAgentEvent } from "@/agent/events";
 
 // Helpers shared by the workspace tests. Nothing here talks to a real service.
@@ -113,4 +114,104 @@ export function jsonResponse(status: number, body: unknown): Response {
 
 export function imageFile(name = "room.jpg", type = "image/jpeg", size = 2048): File {
   return new File([new Uint8Array(size)], name, { type });
+}
+
+/**
+ * Stands in for the browser's <img> element, which in jsdom never loads
+ * anything: it "loads" or fails as `FakeImage.decodes` says, a moment after
+ * its `src` is set.
+ */
+export class FakeImage {
+  static decodes = true;
+  static size = { width: 4032, height: 3024 };
+  static instances: FakeImage[] = [];
+  static reset(): void {
+    FakeImage.decodes = true;
+    FakeImage.size = { width: 4032, height: 3024 };
+    FakeImage.instances = [];
+  }
+
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  naturalWidth = 0;
+  naturalHeight = 0;
+  private address = "";
+
+  constructor() {
+    FakeImage.instances.push(this);
+  }
+
+  get src(): string {
+    return this.address;
+  }
+
+  set src(value: string) {
+    this.address = value;
+    queueMicrotask(() => {
+      if (FakeImage.decodes) {
+        this.naturalWidth = FakeImage.size.width;
+        this.naturalHeight = FakeImage.size.height;
+        this.onload?.();
+      } else {
+        this.onerror?.();
+      }
+    });
+  }
+}
+
+/**
+ * Stands in for what jsdom lacks of the browser's image handling: decoding
+ * (createImageBitmap and <img>) and the canvas. Every picture decodes to the
+ * given size, or not at all, and every canvas encodes to the same JPEG, whose
+ * size in bytes the test chooses. Undone by `vi.unstubAllGlobals()` and
+ * `vi.restoreAllMocks()`.
+ */
+export function stubImageBrowser(
+  options: {
+    width?: number;
+    height?: number;
+    /** False for a browser that cannot decode the file, as most cannot decode HEIC. */
+    decodes?: boolean;
+    /** The size of the JPEG the canvas makes, whatever the quality. */
+    jpegBytes?: number;
+  } = {},
+): {
+  /** The JPEG every canvas makes. */
+  jpeg: Blob;
+  /** The size of the canvas at each encoding, with the quality asked for. */
+  encodes: { width: number; height: number; type: string | undefined; quality: unknown }[];
+  createImageBitmap: ReturnType<typeof vi.fn>;
+} {
+  const size = { width: options.width ?? 4000, height: options.height ?? 3000 };
+  const decodes = options.decodes ?? true;
+  const jpeg = new Blob([new Uint8Array(options.jpegBytes ?? 1234)], { type: "image/jpeg" });
+  const encodes: { width: number; height: number; type: string | undefined; quality: unknown }[] = [];
+
+  const createImageBitmap = vi.fn(async () => {
+    if (!decodes) {
+      throw new DOMException("The source image could not be decoded.", "InvalidStateError");
+    }
+    return { ...size, close() {} };
+  });
+  vi.stubGlobal("createImageBitmap", createImageBitmap);
+
+  FakeImage.reset();
+  FakeImage.decodes = decodes;
+  FakeImage.size = size;
+  vi.stubGlobal("Image", FakeImage);
+
+  const context = { fillStyle: "", fillRect() {}, drawImage() {} };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() =>
+    context) as unknown as typeof HTMLCanvasElement.prototype.getContext);
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (
+    this: HTMLCanvasElement,
+    callback: BlobCallback,
+    type?: string,
+    quality?: unknown,
+  ) {
+    encodes.push({ width: this.width, height: this.height, type, quality });
+    queueMicrotask(() => callback(jpeg));
+  });
+
+  return { jpeg, encodes, createImageBitmap };
 }

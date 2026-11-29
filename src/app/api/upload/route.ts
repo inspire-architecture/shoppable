@@ -6,11 +6,17 @@ import { uploadImage } from "@/agent/storage";
 
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 12 * 1024 * 1024;
+/**
+ * The largest file taken: 4 MB. A function on Vercel is not given a request
+ * body over about 4.5 MB, so a larger limit could not be kept there. The
+ * workspace makes every picture smaller than this before it sends it
+ * (src/components/workspace/prepare-image.ts).
+ */
+const MAX_BYTES = 4 * 1024 * 1024;
 /** Room for the multipart boundaries and headers around a file of the largest size. */
 const MAX_BODY_BYTES = MAX_BYTES + 64 * 1024;
 
-const tooLarge = "The file is too large. Upload an image of at most 12 MB.";
+const tooLarge = "The file is too large. Upload an image of at most 4 MB.";
 const notAnImage = "The file is not an image we can use. Upload a JPEG, PNG or WebP image.";
 const noFile = "No file was sent. Send the image as the form field “file”.";
 

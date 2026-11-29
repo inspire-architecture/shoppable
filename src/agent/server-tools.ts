@@ -1,0 +1,385 @@
+import "server-only";
+import type Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { type Catalog, type CatalogQuery, type Product, productCategories } from "@/catalog/types";
+import { siteConfig } from "@/config/site";
+import { formatPrice } from "@/lib/format";
+import { currencyForMarket } from "@/tools/prompt";
+import { styles } from "@/tools/styles";
+import type { ToolDefinition, ToolSettings } from "@/tools/types";
+import type { AgentEvent, Attachments, RenderedItem } from "./events";
+import { describeFailure } from "./log";
+import type { RenderFn } from "./render";
+
+// The two tools the model can call. Both run here, on the server. What the
+// model asks for is checked before anything happens: the market always comes
+// from the settings, products must exist in the catalogue, and a picture whose
+// products cost more than the budget is refused before any image is requested.
+
+export const SEARCH_CATALOG = "search_catalog";
+export const RENDER_ROOM = "render_room";
+
+/**
+ * The image model takes ten pictures at most: the photo, a reference picture
+ * and eight packshots.
+ */
+export const MAX_PRODUCTS_PER_RENDER = 8;
+const MAX_QUANTITY = 20;
+const MAX_INSTRUCTION_LENGTH = 2000;
+
+export type ToolCall = { name: string; input: unknown };
+
+export type ToolContext = {
+  tool: ToolDefinition;
+  settings: ToolSettings;
+  attachments: Attachments;
+  catalog: Catalog;
+  render: RenderFn;
+};
+
+/** What goes back to the model as the result of a tool call. */
+export type ToolResult = { content: string; isError: boolean };
+
+const styleSlugs = styles.map((style) => style.slug);
+
+// The model sometimes sends null for a field it means to leave out.
+const searchInput = z.strictObject({
+  category: z.enum(productCategories).nullish(),
+  maxPrice: z.number().nonnegative().nullish(),
+  style: z.enum(styleSlugs).nullish(),
+  text: z.string().trim().max(200).nullish(),
+});
+
+const renderInput = z.strictObject({
+  instruction: z.string().trim().min(1).max(MAX_INSTRUCTION_LENGTH),
+  products: z
+    .array(
+      z.strictObject({
+        id: z.string().trim().min(1).max(100),
+        quantity: z.number().int().min(1).max(MAX_QUANTITY).nullish(),
+      }),
+    )
+    .nullish(),
+});
+
+/** The tool definitions sent to the model for one tool's agent. */
+export function toolDefinitions(tool: ToolDefinition): Anthropic.Tool[] {
+  const instruction = {
+    type: "string",
+    description: `What to change in the photo and what must stay exactly as it is, in plain English, at most ${MAX_INSTRUCTION_LENGTH} characters. Describe only the change this tool makes.`,
+  };
+
+  if (!tool.usesCatalog) {
+    return [
+      {
+        name: RENDER_ROOM,
+        description:
+          "Edit the user's room photo and show the result to the user. Call this when you know what the user wants and it is within your job. It fails when no photo has been uploaded.",
+        eager_input_streaming: true,
+        input_schema: {
+          type: "object",
+          properties: { instruction },
+          required: ["instruction"],
+          additionalProperties: false,
+        },
+      },
+    ];
+  }
+
+  return [
+    {
+      name: SEARCH_CATALOG,
+      description:
+        "Search the product catalogue of the user's market. Call this before you propose or place any product; you may only place products it returned. Results are sorted by price, lowest first, at most 8 per call. Leave out every filter you do not need; with none it returns the cheapest products. If nothing matches, search again with fewer filters.",
+      eager_input_streaming: true,
+      input_schema: {
+        type: "object",
+        properties: {
+          category: {
+            type: "string",
+            enum: [...productCategories],
+            description: "The kind of product.",
+          },
+          maxPrice: {
+            type: "number",
+            description: "The highest price of one piece, in the market's currency.",
+          },
+          style: {
+            type: "string",
+            enum: styleSlugs,
+            description: "A style the product suits.",
+          },
+          text: {
+            type: "string",
+            description:
+              "Words that must all appear in the product's name, for example \"oak\" or \"floor lamp\".",
+          },
+        },
+        additionalProperties: false,
+      },
+    },
+    {
+      name: RENDER_ROOM,
+      description: `Edit the user's room photo and show the result to the user, with a shopping list of the products placed. Call this when you know what the user wants and it is within your job. It fails when no photo has been uploaded, when a product id did not come from search_catalog, and when the products cost more than the budget. At most ${MAX_PRODUCTS_PER_RENDER} different products per picture.`,
+      eager_input_streaming: true,
+      input_schema: {
+        type: "object",
+        properties: {
+          instruction,
+          products: {
+            type: "array",
+            description:
+              "The catalogue products to place in the picture. Leave it out when the change needs none.",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string", description: "A product id returned by search_catalog." },
+                quantity: {
+                  type: "integer",
+                  description: `How many of this product to place, 1 to ${MAX_QUANTITY}. 1 when left out.`,
+                },
+              },
+              required: ["id"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["instruction"],
+        additionalProperties: false,
+      },
+    },
+  ];
+}
+
+function failure(content: string): ToolResult {
+  return { content, isError: true };
+}
+
+function invalidInput(name: string, error: z.ZodError, expected: string): ToolResult {
+  const problems = error.issues
+    .map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`)
+    .join("; ");
+  return failure(`Invalid input for ${name} (${problems}). Expected ${expected}.`);
+}
+
+async function* searchCatalog(
+  input: unknown,
+  ctx: ToolContext,
+): AsyncGenerator<AgentEvent, ToolResult> {
+  const parsed = searchInput.safeParse(input);
+  if (!parsed.success) {
+    return invalidInput(
+      SEARCH_CATALOG,
+      parsed.error,
+      "an object with any of: category, maxPrice, style, text",
+    );
+  }
+
+  // The market is the user's setting. The model cannot choose it.
+  const query: CatalogQuery = { market: ctx.settings.market };
+  const { category, maxPrice, style, text } = parsed.data;
+  if (category != null) {
+    query.category = category;
+  }
+  if (maxPrice != null) {
+    query.maxPrice = maxPrice;
+  }
+  if (style != null) {
+    query.style = style;
+  }
+  if (text != null && text !== "") {
+    query.text = text;
+  }
+
+  yield { type: "status", message: "Searching the catalogue" };
+
+  const products = ctx.catalog.search(query).map((product) => ({
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    price: product.price,
+    widthCm: product.widthCm,
+    styles: product.styles,
+    illustrative: product.illustrative,
+  }));
+  return {
+    content: JSON.stringify({
+      market: ctx.settings.market,
+      currency: currencyForMarket(ctx.settings.market),
+      products,
+      ...(products.length === 0
+        ? { note: "No products match. Search again with fewer filters." }
+        : {}),
+    }),
+    isError: false,
+  };
+}
+
+type Line = { product: Product; quantity: number };
+
+/** price × quantity summed in pence or cents, so the total has no rounding error. */
+function totalOf(lines: Line[]): number {
+  const cents = lines.reduce(
+    (sum, line) => sum + Math.round(line.product.price * 100) * line.quantity,
+    0,
+  );
+  return cents / 100;
+}
+
+/**
+ * The text given to the image model: the agent's instruction, then which
+ * picture is which. The pictures are passed by position, photo first.
+ */
+function composeInstruction(instruction: string, hasReference: boolean, lines: Line[]): string {
+  const parts = [
+    instruction,
+    "",
+    "Image 1 is the photo of the room. Edit this photo. Keep its camera angle, framing and proportions, and leave everything the instruction does not change exactly as it is.",
+  ];
+  let position = 2;
+  if (hasReference) {
+    parts.push(`Image ${position} is the reference picture the user attached.`);
+    position += 1;
+  }
+  for (const { product, quantity } of lines) {
+    const width = product.widthCm === null ? "" : `, ${product.widthCm} cm wide`;
+    parts.push(
+      `Image ${position}: ${product.name}${width}. Place ${quantity} of it in the room. It must look exactly like the product in this picture.`,
+    );
+    position += 1;
+  }
+  return parts.join("\n");
+}
+
+async function* renderRoom(
+  input: unknown,
+  ctx: ToolContext,
+): AsyncGenerator<AgentEvent, ToolResult> {
+  const parsed = renderInput.safeParse(input);
+  if (!parsed.success) {
+    return invalidInput(
+      RENDER_ROOM,
+      parsed.error,
+      ctx.tool.usesCatalog
+        ? "an object with instruction (text) and, optionally, products: [{ id, quantity }]"
+        : "an object with instruction (text)",
+    );
+  }
+  const requested = parsed.data.products ?? [];
+
+  const { photoUrl, photoSize } = ctx.attachments;
+  if (photoUrl === null || photoSize === null) {
+    return failure(
+      "No photo of the room has been uploaded, so nothing can be rendered. Ask the user to upload a photo of the room, then call render_room again.",
+    );
+  }
+
+  if (!ctx.tool.usesCatalog && requested.length > 0) {
+    return failure(
+      `${ctx.tool.name} does not place catalogue products. Nothing was rendered. Call render_room with the instruction only.`,
+    );
+  }
+
+  // One line per product; a repeated id adds to its quantity.
+  const quantities = new Map<string, number>();
+  for (const { id, quantity } of requested) {
+    quantities.set(id, (quantities.get(id) ?? 0) + (quantity ?? 1));
+  }
+
+  const lines: Line[] = [];
+  const unknown: string[] = [];
+  for (const [id, quantity] of quantities) {
+    const product = ctx.catalog.get(id);
+    // A product of the other market is not on offer to this user.
+    if (!product || product.market !== ctx.settings.market) {
+      unknown.push(id);
+    } else {
+      lines.push({ product, quantity });
+    }
+  }
+  if (unknown.length > 0) {
+    return failure(
+      `Unknown product id: ${unknown.join(", ")}. Nothing was rendered. Use only ids that search_catalog returned in this conversation.`,
+    );
+  }
+  if (lines.length > MAX_PRODUCTS_PER_RENDER) {
+    return failure(
+      `A picture can hold at most ${MAX_PRODUCTS_PER_RENDER} different products, and ${lines.length} were given. Nothing was rendered. Choose the most important ones.`,
+    );
+  }
+
+  const currency = currencyForMarket(ctx.settings.market);
+  const total = totalOf(lines);
+  const budget = ctx.settings.budget.max;
+  if (budget !== null && total > budget) {
+    return failure(
+      `The products cost ${formatPrice(total, currency, "en")} in total, which is over the budget of ${formatPrice(budget, currency, "en")}. Nothing was rendered. Choose cheaper products or fewer pieces and call render_room again, or tell the user what the budget allows.`,
+    );
+  }
+
+  const referenceUrl = ctx.tool.acceptsReference ? ctx.attachments.referenceUrl : null;
+
+  yield { type: "status", message: "Rendering the room" };
+
+  let imageUrl: string;
+  try {
+    const rendered = await ctx.render({
+      photoUrl,
+      referenceUrls: [
+        ...(referenceUrl === null ? [] : [referenceUrl]),
+        // The image service fetches the packshots, so their URLs are absolute.
+        ...lines.map((line) => `${siteConfig.url}${line.product.image}`),
+      ],
+      instruction: composeInstruction(parsed.data.instruction, referenceUrl !== null, lines),
+      aspect: photoSize,
+    });
+    imageUrl = rendered.imageUrl;
+  } catch (error) {
+    console.error(`[agent] render failed: ${describeFailure(error)}`);
+    return failure(
+      "The picture could not be generated: the image service failed. Nothing was shown to the user. Tell the user it did not work and offer to try again.",
+    );
+  }
+
+  const items: RenderedItem[] = lines.map(({ product, quantity }) => ({
+    productId: product.id,
+    name: product.name,
+    price: product.price,
+    quantity,
+    illustrative: product.illustrative,
+  }));
+  yield { type: "render", imageUrl, items, total, currency };
+
+  const list =
+    items.length === 0
+      ? ""
+      : ` with a shopping list of ${items.length === 1 ? "1 product" : `${items.length} products`}, ${formatPrice(total, currency, "en")} in total`;
+  return {
+    content: `The picture is now shown to the user${list}. Say briefly what changed. Do not repeat the list unless asked.`,
+    isError: false,
+  };
+}
+
+/**
+ * Runs one tool call of the model. Yields the events the user should see
+ * while it runs and returns the result for the model. A problem with the call
+ * is a result with `isError`, so the model can correct it; it is never thrown.
+ */
+export async function* executeServerTool(
+  call: ToolCall,
+  ctx: ToolContext,
+): AsyncGenerator<AgentEvent, ToolResult> {
+  // The model now and then writes a tool's name in another letter case.
+  const name = call.name.toLowerCase();
+
+  if (name === SEARCH_CATALOG && ctx.tool.usesCatalog) {
+    return yield* searchCatalog(call.input, ctx);
+  }
+  if (name === RENDER_ROOM) {
+    return yield* renderRoom(call.input, ctx);
+  }
+  const available = toolDefinitions(ctx.tool)
+    .map((definition) => definition.name)
+    .join(", ");
+  return failure(`There is no tool named ${call.name}. The tools are: ${available}.`);
+}

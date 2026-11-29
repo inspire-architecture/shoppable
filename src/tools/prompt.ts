@@ -16,6 +16,8 @@ const currencySymbols: Record<Currency, string> = { GBP: "£", EUR: "€" };
 
 const PREFERENCES_TAG = "user_preferences";
 
+const MAX_ROOM_TYPE_LENGTH = 60;
+
 /** The currency prices are in for a market, as set in the site config. */
 export function currencyForMarket(market: Market): Currency {
   const found = siteConfig.markets.find((m) => m.country === market);
@@ -51,7 +53,12 @@ function preferencesBlock(requirements: string): string {
 function settingsLines(settings: ToolSettings): string[] {
   const currency = currencyForMarket(settings.market);
   const style = settings.style === null ? undefined : getStyle(settings.style);
-  const roomType = settings.roomType?.trim() ?? "";
+  // The room type is a short label. It is kept to one bounded line, so it
+  // cannot continue the prompt on a line of its own.
+  const roomType = (settings.roomType ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_ROOM_TYPE_LENGTH);
   const max = settings.budget.max;
 
   return [

@@ -16,11 +16,14 @@
     "check:launch": "tsx scripts/check-launch.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "@fal-ai/client": "1.11.0",
     "@fontsource-variable/instrument-sans": "5.3.0",
     "@fontsource-variable/newsreader": "5.3.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "0.0.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

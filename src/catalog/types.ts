@@ -1,5 +1,18 @@
 import type { DesignItem } from "@/content/designs";
 
+/** Every product category, in the order of the design schema. */
+export const productCategories = [
+  "sofa",
+  "armchair",
+  "chair",
+  "bed",
+  "table",
+  "lighting",
+  "rug",
+  "storage",
+  "decor",
+] as const satisfies readonly DesignItem["category"][];
+
 export type Product = {
   id: string;
   name: string;

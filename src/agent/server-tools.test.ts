@@ -1,0 +1,506 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { demoCatalog } from "@/catalog/demo";
+import { siteConfig } from "@/config/site";
+import { styles } from "@/tools/styles";
+import type { AgentEvent } from "./events";
+import {
+  MAX_PRODUCTS_PER_RENDER,
+  executeServerTool,
+  toolDefinitions,
+  type ToolContext,
+  type ToolResult,
+} from "./server-tools";
+import {
+  PHOTO_URL,
+  REFERENCE_URL,
+  RENDER_URL,
+  fakeRender,
+  noPhoto,
+  settings,
+  spyCatalog,
+  tool,
+  withPhoto,
+} from "./test-helpers";
+
+async function run(
+  name: string,
+  input: unknown,
+  ctx: ToolContext,
+): Promise<{ events: AgentEvent[]; result: ToolResult }> {
+  const events: AgentEvent[] = [];
+  const running = executeServerTool({ name, input }, ctx);
+  for (;;) {
+    const step = await running.next();
+    if (step.done) {
+      return { events, result: step.value };
+    }
+    events.push(step.value);
+  }
+}
+
+function context(patch: Partial<ToolContext> = {}): ToolContext {
+  return {
+    tool: tool("interior-design"),
+    settings: settings(),
+    attachments: withPhoto(),
+    catalog: demoCatalog,
+    render: fakeRender().render,
+    ...patch,
+  };
+}
+
+let logged: MockInstance<typeof console.error>;
+
+beforeEach(() => {
+  logged = vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  logged.mockRestore();
+});
+
+describe("toolDefinitions", () => {
+  it("describes search_catalog and render_room for a catalogue tool", () => {
+    const [search, render] = toolDefinitions(tool("interior-design"));
+    expect(search.name).toBe("search_catalog");
+    expect(Object.keys(search.input_schema.properties ?? {}).sort()).toEqual([
+      "category",
+      "maxPrice",
+      "style",
+      "text",
+    ]);
+    expect(render.name).toBe("render_room");
+    expect(Object.keys(render.input_schema.properties ?? {}).sort()).toEqual([
+      "instruction",
+      "products",
+    ]);
+    expect(render.input_schema.required).toEqual(["instruction"]);
+  });
+
+  it("does not let the model choose the market", () => {
+    for (const definition of toolDefinitions(tool("interior-design"))) {
+      expect(Object.keys(definition.input_schema.properties ?? {})).not.toContain("market");
+      expect(definition.input_schema.additionalProperties).toBe(false);
+    }
+  });
+
+  it("offers only render_room, without products, to a tool that has no catalogue", () => {
+    const definitions = toolDefinitions(tool("wall-texture"));
+    expect(definitions.map((definition) => definition.name)).toEqual(["render_room"]);
+    expect(Object.keys(definitions[0].input_schema.properties ?? {})).toEqual(["instruction"]);
+  });
+
+  it("lists the style slugs the search accepts", () => {
+    const [search] = toolDefinitions(tool("interior-design"));
+    const properties = search.input_schema.properties as Record<string, { enum?: string[] }>;
+    expect(properties.style.enum).toEqual(styles.map((style) => style.slug));
+  });
+});
+
+describe("search_catalog", () => {
+  it("searches the market from the settings with the filters given", async () => {
+    const { catalog, searches } = spyCatalog();
+    const { events, result } = await run(
+      "search_catalog",
+      { category: "lighting", maxPrice: 200, style: "mid-century", text: "pendant" },
+      context({ catalog, settings: settings({ market: "DE" }) }),
+    );
+
+    expect(searches).toEqual([
+      { market: "DE", category: "lighting", maxPrice: 200, style: "mid-century", text: "pendant" },
+    ]);
+    expect(events).toEqual([{ type: "status", message: "Searching the catalogue" }]);
+    expect(result.isError).toBe(false);
+    const found = JSON.parse(result.content);
+    expect(found.market).toBe("DE");
+    expect(found.currency).toBe("EUR");
+    expect(found.products).toEqual([
+      {
+        id: "terracotta-dome-pendant-de",
+        name: "Terracotta dome pendant light with brass interior",
+        category: "lighting",
+        price: 119,
+        widthCm: 45,
+        styles: ["mid-century", "bohemian"],
+        illustrative: true,
+      },
+    ]);
+  });
+
+  it("refuses a call that tries to set the market", async () => {
+    const { catalog, searches } = spyCatalog();
+    const { result } = await run(
+      "search_catalog",
+      { market: "DE", category: "sofa" },
+      context({ catalog, settings: settings({ market: "GB" }) }),
+    );
+    expect(result.isError).toBe(true);
+    expect(searches).toEqual([]);
+  });
+
+  it("says so when nothing matches, so the model can widen the search", async () => {
+    const { result } = await run("search_catalog", { category: "decor" }, context());
+    expect(result.isError).toBe(false);
+    const found = JSON.parse(result.content);
+    expect(found.products).toEqual([]);
+    expect(found.note).toMatch(/no products match/i);
+  });
+
+  it("returns an error for an unknown category, style or price below 0", async () => {
+    for (const input of [{ category: "piano" }, { style: "Japandi" }, { maxPrice: -1 }, "sofa", null]) {
+      const { result } = await run("search_catalog", input, context());
+      expect(result.isError, JSON.stringify(input)).toBe(true);
+    }
+  });
+
+  it("is refused for a tool that does not use the catalogue", async () => {
+    const { catalog, searches } = spyCatalog();
+    const { events, result } = await run(
+      "search_catalog",
+      { category: "sofa" },
+      context({ tool: tool("wall-texture"), catalog }),
+    );
+    expect(result.isError).toBe(true);
+    expect(searches).toEqual([]);
+    expect(events).toEqual([]);
+  });
+});
+
+describe("render_room", () => {
+  // Review Focus 3
+  it("returns a tool error telling the model to ask for the photo when none is uploaded", async () => {
+    const { render, calls } = fakeRender();
+    const { events, result } = await run(
+      "render_room",
+      { instruction: "Paint the walls sage green." },
+      context({ tool: tool("wall-texture"), attachments: noPhoto, render }),
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toMatch(/no photo/i);
+    expect(result.content).toMatch(/ask the user to upload/i);
+    expect(calls).toHaveLength(0);
+    expect(events).toEqual([]);
+  });
+
+  // Review Focus 2
+  it("rejects products over budget, naming the total and the budget, before any image request", async () => {
+    const { render, calls } = fakeRender();
+    const { events, result } = await run(
+      "render_room",
+      {
+        instruction: "Seat four at the table.",
+        products: [
+          { id: "oval-walnut-dining-table-de", quantity: 1 },
+          { id: "rust-velvet-dining-chair-de", quantity: 4 },
+        ],
+      },
+      context({ settings: settings({ market: "DE", budget: { max: 1000 } }), render }),
+    );
+
+    // 599 + 149 × 4 = 1195
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain("€1,195");
+    expect(result.content).toContain("€1,000");
+    expect(calls).toHaveLength(0);
+    expect(events).toEqual([]);
+  });
+
+  it("accepts products that cost exactly the budget", async () => {
+    const { render, calls } = fakeRender();
+    const { result } = await run(
+      "render_room",
+      {
+        instruction: "Seat four at the table.",
+        products: [
+          { id: "oval-walnut-dining-table-de", quantity: 1 },
+          { id: "rust-velvet-dining-chair-de", quantity: 4 },
+        ],
+      },
+      context({ settings: settings({ market: "DE", budget: { max: 1195 } }), render }),
+    );
+    expect(result.isError).toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("treats a budget of 0 as a budget: any product is over it", async () => {
+    const { render, calls } = fakeRender();
+    const { result } = await run(
+      "render_room",
+      { instruction: "Add a lamp.", products: [{ id: "black-desk-lamp-gb", quantity: 1 }] },
+      context({ settings: settings({ budget: { max: 0 } }), render }),
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain("£39");
+    expect(result.content).toContain("£0");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("sets no limit when no budget is set", async () => {
+    const { render, calls } = fakeRender();
+    const { result } = await run(
+      "render_room",
+      { instruction: "Add ten sofas.", products: [{ id: "mustard-velvet-sofa-gb", quantity: 10 }] },
+      context({ render }),
+    );
+    expect(result.isError).toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+
+  // Review Focus 6
+  it("returns a tool error for an unknown product id and does not render", async () => {
+    const { render, calls } = fakeRender();
+    const { events, result } = await run(
+      "render_room",
+      { instruction: "Add a sofa.", products: [{ id: "pink-cloud-sofa-gb", quantity: 1 }] },
+      context({ render }),
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toMatch(/unknown product id/i);
+    expect(result.content).toContain("pink-cloud-sofa-gb");
+    expect(calls).toHaveLength(0);
+    expect(events).toEqual([]);
+  });
+
+  it("treats a product of the other market as unknown", async () => {
+    const { render, calls } = fakeRender();
+    const { result } = await run(
+      "render_room",
+      { instruction: "Add a sofa.", products: [{ id: "navy-velvet-sofa-de", quantity: 1 }] },
+      context({ settings: settings({ market: "GB" }), render }),
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain("navy-velvet-sofa-de");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("renders with the photo first and the packshots as absolute reference URLs", async () => {
+    const { render, calls } = fakeRender();
+    const { events, result } = await run(
+      "render_room",
+      {
+        instruction: "Replace the sofa with the navy one and add the lamp beside it.",
+        products: [
+          { id: "navy-velvet-sofa-gb", quantity: 1 },
+          { id: "chrome-arc-floor-lamp-gb", quantity: 1 },
+        ],
+      },
+      context({ attachments: withPhoto({ photoSize: { width: 3024, height: 4032 } }), render }),
+    );
+
+    expect(calls).toEqual([
+      {
+        photoUrl: PHOTO_URL,
+        referenceUrls: [
+          `${siteConfig.url}/catalog-demo/navy-velvet-sofa.jpg`,
+          `${siteConfig.url}/catalog-demo/chrome-arc-floor-lamp.jpg`,
+        ],
+        instruction: expect.stringContaining(
+          "Replace the sofa with the navy one and add the lamp beside it.",
+        ),
+        aspect: { width: 3024, height: 4032 },
+      },
+    ]);
+    // The image model is told which picture is which, by position.
+    expect(calls[0].instruction).toContain("Image 1 is the photo of the room");
+    expect(calls[0].instruction).toContain(
+      "Image 2: Navy velvet three-seater sofa with chrome sled legs",
+    );
+    expect(calls[0].instruction).toContain(
+      "Image 3: Chrome arc floor lamp with navy dome shade and marble base",
+    );
+
+    expect(events).toEqual([
+      { type: "status", message: "Rendering the room" },
+      {
+        type: "render",
+        imageUrl: RENDER_URL,
+        items: [
+          {
+            productId: "navy-velvet-sofa-gb",
+            name: "Navy velvet three-seater sofa with chrome sled legs",
+            price: 683,
+            quantity: 1,
+            illustrative: true,
+          },
+          {
+            productId: "chrome-arc-floor-lamp-gb",
+            name: "Chrome arc floor lamp with navy dome shade and marble base",
+            price: 170,
+            quantity: 1,
+            illustrative: true,
+          },
+        ],
+        total: 853,
+        currency: "GBP",
+      },
+    ]);
+    expect(result.isError).toBe(false);
+    expect(result.content).toContain("£853");
+  });
+
+  it("multiplies price by quantity, defaults the quantity to 1 and merges a repeated id", async () => {
+    const { render, calls } = fakeRender();
+    const { events } = await run(
+      "render_room",
+      {
+        instruction: "Six chairs round the table.",
+        products: [
+          { id: "rust-velvet-dining-chair-de", quantity: 4 },
+          { id: "oval-walnut-dining-table-de" },
+          { id: "rust-velvet-dining-chair-de", quantity: 2 },
+        ],
+      },
+      context({ settings: settings({ market: "DE" }), render }),
+    );
+
+    const rendered = events.find((event) => event.type === "render");
+    expect(rendered).toMatchObject({
+      items: [
+        { productId: "rust-velvet-dining-chair-de", price: 149, quantity: 6 },
+        { productId: "oval-walnut-dining-table-de", price: 599, quantity: 1 },
+      ],
+      // 149 × 6 + 599
+      total: 1493,
+      currency: "EUR",
+    });
+    expect(calls[0].referenceUrls).toHaveLength(2);
+  });
+
+  it("renders without products: an empty list and a total of 0", async () => {
+    const { render, calls } = fakeRender();
+    const { events, result } = await run(
+      "render_room",
+      { instruction: "Paint the wall behind the sofa sage green." },
+      context({ tool: tool("wall-texture"), render }),
+    );
+
+    expect(calls).toEqual([
+      {
+        photoUrl: PHOTO_URL,
+        referenceUrls: [],
+        instruction: expect.stringContaining("Paint the wall behind the sofa sage green."),
+        aspect: { width: 4032, height: 3024 },
+      },
+    ]);
+    expect(events[1]).toEqual({
+      type: "render",
+      imageUrl: RENDER_URL,
+      items: [],
+      total: 0,
+      currency: "GBP",
+    });
+    expect(result.isError).toBe(false);
+  });
+
+  it("refuses products from a tool that does not place catalogue products", async () => {
+    const { render, calls } = fakeRender();
+    const { result } = await run(
+      "render_room",
+      {
+        instruction: "Paint the walls and add a sofa.",
+        products: [{ id: "navy-velvet-sofa-gb", quantity: 1 }],
+      },
+      context({ tool: tool("wall-texture"), render }),
+    );
+    expect(result.isError).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("passes the reference picture first, before the packshots, when the tool accepts one", async () => {
+    const { render, calls } = fakeRender();
+    await run(
+      "render_room",
+      { instruction: "Restyle the room like the reference." },
+      context({
+        tool: tool("style-transfer"),
+        attachments: withPhoto({ referenceUrl: REFERENCE_URL }),
+        render,
+      }),
+    );
+    expect(calls[0].photoUrl).toBe(PHOTO_URL);
+    expect(calls[0].referenceUrls).toEqual([REFERENCE_URL]);
+    expect(calls[0].instruction).toContain("Image 2 is the reference picture");
+  });
+
+  it("ignores a reference picture for a tool that does not accept one", async () => {
+    const { render, calls } = fakeRender();
+    await run(
+      "render_room",
+      { instruction: "Paint the walls." },
+      context({
+        tool: tool("wall-texture"),
+        attachments: withPhoto({ referenceUrl: REFERENCE_URL }),
+        render,
+      }),
+    );
+    expect(calls[0].referenceUrls).toEqual([]);
+    expect(calls[0].instruction).not.toContain("reference picture");
+  });
+
+  it("returns an error for input that is not valid, without rendering", async () => {
+    const { render, calls } = fakeRender();
+    const invalid: unknown[] = [
+      {},
+      { instruction: "   " },
+      { instruction: "x".repeat(2001) },
+      { instruction: "Add a lamp.", products: [{ id: "black-desk-lamp-gb", quantity: 0 }] },
+      { instruction: "Add a lamp.", products: [{ id: "black-desk-lamp-gb", quantity: 1.5 }] },
+      { instruction: "Add a lamp.", products: [{ quantity: 1 }] },
+      { instruction: "Add a lamp.", products: "black-desk-lamp-gb" },
+      { instruction: "Add a lamp.", extra: true },
+      "Add a lamp.",
+    ];
+    for (const input of invalid) {
+      const { result } = await run("render_room", input, context({ render }));
+      expect(result.isError, JSON.stringify(input)).toBe(true);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it(`refuses more than ${MAX_PRODUCTS_PER_RENDER} different products in one picture`, async () => {
+    const { render, calls } = fakeRender();
+    const ids = demoCatalog
+      .search({ market: "GB", limit: MAX_PRODUCTS_PER_RENDER + 1 })
+      .map((product) => ({ id: product.id, quantity: 1 }));
+    const { result } = await run(
+      "render_room",
+      { instruction: "Add everything.", products: ids },
+      context({ render }),
+    );
+    expect(result.isError).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("reports a failed render to the model as a tool error, with no picture and no detail", async () => {
+    const { render } = fakeRender(new Error("fal 502 upstream at render.ts:40 key=fal-secret"));
+    const { events, result } = await run(
+      "render_room",
+      { instruction: "Paint the walls." },
+      context({ tool: tool("wall-texture"), render }),
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content).not.toContain("fal-secret");
+    expect(result.content).not.toContain("render.ts");
+    expect(events).toEqual([{ type: "status", message: "Rendering the room" }]);
+    const logLines = logged.mock.calls.map((call) => call.join(" ")).join("\n");
+    expect(logLines).not.toContain("fal-secret");
+  });
+});
+
+describe("executeServerTool", () => {
+  it("returns an error for a tool it does not have", async () => {
+    const { events, result } = await run("delete_everything", {}, context());
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain("delete_everything");
+    expect(events).toEqual([]);
+  });
+
+  it("accepts a tool name that differs only in letter case", async () => {
+    const { result } = await run("Search_Catalog", { category: "sofa" }, context());
+    expect(result.isError).toBe(false);
+  });
+});

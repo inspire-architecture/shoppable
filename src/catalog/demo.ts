@@ -2,7 +2,7 @@ import { z } from "zod";
 import { siteConfig } from "@/config/site";
 import { getStyle } from "@/tools/styles";
 import rawProducts from "./data/demo.json";
-import type { Catalog, CatalogQuery, Product } from "./types";
+import { type Catalog, type CatalogQuery, type Product, productCategories } from "./types";
 
 // The demo catalogue: the illustrative products of the example designs, each
 // offered in both markets. It stands in until the first retailer feed exists.
@@ -13,24 +13,12 @@ const EUR_PER_GBP = 1.17;
 
 const DEFAULT_LIMIT = 8;
 
-const categories = [
-  "sofa",
-  "armchair",
-  "chair",
-  "bed",
-  "table",
-  "lighting",
-  "rug",
-  "storage",
-  "decor",
-] as const satisfies readonly Product["category"][];
-
 const price = z.number().int("must be a whole number").positive("must be greater than 0");
 
 const rowSchema = z.strictObject({
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be kebab-case"),
   name: z.string().trim().min(1, "must not be empty"),
-  category: z.enum(categories),
+  category: z.enum(productCategories),
   widthCm: z.number().positive("must be greater than 0").nullable(),
   styles: z
     .array(z.string().refine((slug) => getStyle(slug) !== undefined, "must be a style slug"))

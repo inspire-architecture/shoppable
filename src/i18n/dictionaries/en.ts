@@ -1,5 +1,196 @@
+import { siteConfig } from "@/config/site";
+import type { LegalDocSlug } from "@/content/legal";
+
+// The brand name is only written in src/config/site.ts.
+const brand = siteConfig.name;
+
+type Question = {
+  question: string;
+  answer: string;
+  /** A legal page to link to after the answer. */
+  legalLink: LegalDocSlug | null;
+};
+
+const questions: Question[] = [
+  {
+    question: "Can I use it now?",
+    answer:
+      "Not yet. The design tool is still being built. This site explains the idea and shows example designs. There is no sign-up or waiting list at the moment.",
+    legalLink: null,
+  },
+  {
+    question: "How do you make money?",
+    answer:
+      "Through affiliate links. When you follow a link from a shopping list to a retailer and buy something, the retailer may pay us a commission. You pay the same price as you would by going to the retailer yourself.",
+    legalLink: "affiliate-disclosure",
+  },
+  {
+    question: "Are the products in the pictures real?",
+    answer:
+      "In the example designs on this site they are illustrative: the items, prices and widths show the format and are not offers from any retailer. In the tool, the large pieces in a picture will be actual products sold by retailers, each labelled exact or similar.",
+    legalLink: null,
+  },
+  {
+    question: "Do I buy the furniture from you?",
+    answer:
+      "No. Each link in a shopping list will go to the retailer's own product page. You order from the retailer, who is the seller and handles payment, delivery and returns.",
+    legalLink: null,
+  },
+  {
+    question: "Which countries will it cover?",
+    answer:
+      "The United Kingdom and Germany, with prices in pounds and euros. We have not announced any retailers and have no partnerships to name yet.",
+    legalLink: null,
+  },
+  {
+    question: "What happens to a photo I upload?",
+    answer:
+      "Nothing can be uploaded yet. This site has no upload form, no accounts and sets no cookies. Before the tool opens, the privacy policy will set out how room photos are stored and processed.",
+    legalLink: "privacy",
+  },
+];
+
 export const en = {
+  meta: {
+    title: `${brand}: room designs with furniture you can buy`,
+    description:
+      "Upload a photo of your room, see it furnished with real furniture from UK and German retailers, and buy the pieces from the shopping list. In development; example designs are online now.",
+  },
   nav: {
+    label: "Main",
+    home: `${brand} home page`,
     explore: "Explore",
+    howItWorks: "How it works",
+    faq: "Questions",
+    skipToContent: "Skip to content",
+  },
+  countries: {
+    GB: "United Kingdom",
+    DE: "Germany",
+  },
+  landing: {
+    hero: {
+      eyebrow: "In development · example designs only",
+      title: "Your own room, furnished with pieces you can buy.",
+      promise: `${brand} is a room design tool for homes in the UK and Germany, and it is still being built. You will upload a photo of your room and get back a photorealistic picture of it furnished, with a shopping list of the pieces in the picture: real products from retailers, with prices and links. Until it opens, the example designs show what a result looks like.`,
+      cta: "See example designs",
+      secondary: "How it works",
+      captionPrefix: "Example design",
+      captionHint: "Drag the handle to compare the room before and after.",
+    },
+    howItWorks: {
+      eyebrow: "The idea",
+      title: "How it works",
+      intro:
+        "Three steps, from a phone photo to a shopping list. This is how the tool will work when it opens.",
+      steps: [
+        {
+          title: "Upload a photo of your room",
+          body: "Take a picture on your phone from a corner or the doorway, so most of the room is in the frame. It can be empty or furnished. The render keeps your walls, windows and floor as they are.",
+        },
+        {
+          title: "See it furnished with real furniture",
+          body: "You choose a style and a budget. The render places furniture into your photo, and each large piece is a product that a UK or German retailer sells, not an invented one.",
+        },
+        {
+          title: "Shop the list",
+          body: "Next to the picture is a list of every piece with its retailer, price and width. Each line links to the retailer's product page, and you buy from the retailer directly.",
+        },
+      ],
+    },
+    different: {
+      eyebrow: "At launch",
+      title: "What the shopping list will tell you",
+      intro:
+        "A picture of a furnished room is easy to come by. It is harder to find out what the things in it are, whether they fit, and what they cost together. At launch, every design will answer those three questions.",
+      points: [
+        {
+          title: "Exact or similar, on every line",
+          body: "Each piece will carry a label. Exact means the link goes to the same product you see in the picture. Similar means it is the closest match we could find, and the label says so.",
+        },
+        {
+          title: "A size check",
+          body: "Every large piece will be listed with its width. Give the length of one wall, and the list will tell you whether the piece fits along it before you order.",
+        },
+        {
+          title: "One total for the room",
+          body: "Prices will be added up, so you can hold a design to a budget. If a price is missing, that line says so and the total is shown as a minimum, marked “from”.",
+        },
+      ],
+      specimenLabel: "Part of a shopping list",
+      specimenCaption:
+        "From an example design. The products and prices are illustrative.",
+    },
+    examples: {
+      eyebrow: "Gallery",
+      title: "Example designs",
+      intro:
+        "Each example shows a room before and after, with the list of pieces next to it. The rooms and products in the examples are illustrative.",
+      all: "See all example designs",
+    },
+    faq: {
+      eyebrow: "Before you ask",
+      title: "Questions",
+      items: questions,
+    },
+    closing: {
+      title: "See what a finished design looks like.",
+      body: "Each example has the room before, the render after and the full list of pieces with prices.",
+      cta: "See example designs",
+    },
+  },
+  design: {
+    exampleLabel: "Example design",
+    exampleShort: "Example",
+    before: "Before",
+    after: "After",
+    beforeAlt: "before: the room as it was",
+    afterAlt: "after: the same room furnished",
+    slider: "Show more of the furnished room or more of the original room",
+    pieces: (count: number) => (count === 1 ? "1 piece" : `${count} pieces`),
+    view: "View the design",
+  },
+  shoppingList: {
+    title: "Shopping list",
+    match: {
+      exact: "Exact",
+      similar: "Similar",
+    },
+    categories: {
+      sofa: "Sofa",
+      armchair: "Armchair",
+      table: "Table",
+      lighting: "Lighting",
+      rug: "Rug",
+      storage: "Storage",
+      decor: "Decor",
+    },
+    width: (cm: number) => `${cm} cm wide`,
+    illustrative: "Illustrative product",
+    priceMissing: "See price at retailer",
+    total: "Total",
+    from: "from",
+    incompleteNote:
+      "At least one price is missing, so the total is a minimum.",
+    linkLabel: "View at retailer",
+    newTab: "opens in a new tab",
+    linkComingSoon: "Link coming soon",
+    exampleNote:
+      "This is an example. The products and prices are illustrative and are not offers from a retailer.",
+  },
+  footer: {
+    tagline:
+      "Room designs with furniture you can buy. In development; the designs on this site are examples.",
+    affiliateNote: `Links to retailers on this site are affiliate links. ${brand} earns a commission on qualifying purchases made through them. This does not change the price you pay.`,
+    legalHeading: "Legal",
+    legal: {
+      privacy: "Privacy policy",
+      terms: "Terms of use",
+      "affiliate-disclosure": "Affiliate disclosure",
+      imprint: "Imprint",
+    },
+    siteHeading: "Site",
+    companyHeading: "Operator",
+    operatedBy: "Operated by",
   },
 };

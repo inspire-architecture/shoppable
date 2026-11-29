@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/instrument-sans/wght.css";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
@@ -7,6 +9,8 @@ export const metadata: Metadata = {
   title: siteConfig.name,
 };
 
+// Stage 1 has one locale, so the root layout owns <html lang>. When German is
+// added this moves to per-locale root layouts.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang={siteConfig.defaultLocale} className="h-full antialiased">

@@ -1,24 +1,300 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Roles and values are documented in DESIGN.md; components use
+ * the role names (bg-paper, text-muted, border-line, …), never raw colours.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  color-scheme: light dark;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --paper: #f5f0e6;
+  --surface: #fbf8f1;
+  --sunken: #ebe3d4;
+  --ink: #231e18;
+  --muted: #5f574c;
+  --line: #d8cebc;
+  --primary: #2d4a3a;
+  --primary-hover: #223a2d;
+  --on-primary: #f5f0e6;
+  --accent: #b57a1e;
+  --accent-ink: #85560f;
+  --band: #24392e;
+  --on-band: #f5f0e6;
+  --on-band-muted: #c9d3c6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: #181510;
+    --surface: #221e17;
+    --sunken: #110f0b;
+    --ink: #eee7d9;
+    --muted: #b4aa97;
+    --line: #3b342a;
+    --primary: #a9c5af;
+    --primary-hover: #bdd4c2;
+    --on-primary: #15120e;
+    --accent: #d7a340;
+    --accent-ink: #dfb25e;
+    --band: #223329;
+    --on-band: #eee7d9;
+    --on-band-muted: #b9c4b6;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --color-on-band-muted: var(--on-band-muted);
+
+  --font-display:
+    "Newsreader Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans:
+    "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --radius-xs: 2px;
+  --container-prose-text: 41rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 2rem;
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+}
+
+@layer components {
+  /* Page container: 16px gutters on phones, wider from 640px and 1024px. */
+  .container-page {
+    width: 100%;
+    max-width: 82.5rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .container-page {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .container-page {
+      padding-inline: 3rem;
+    }
+  }
+
+  /* Vertical rhythm between sections. */
+  .section {
+    padding-block: 4.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .section {
+      padding-block: 8rem;
+    }
+  }
+
+  /* Type scale. */
+  .t-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 1.55rem + 4.2vw, 4.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+
+  .t-h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.875rem, 1.45rem + 1.9vw, 2.875rem);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .t-h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.375rem;
+    line-height: 1.25;
+    letter-spacing: -0.005em;
+  }
+
+  .t-lead {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  @media (min-width: 64rem) {
+    .t-lead {
+      font-size: 1.1875rem;
+    }
+  }
+
+  .t-small {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .t-eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .t-numeral {
+    font-family: var(--font-display);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  /* Buttons and links. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.625rem 1.5rem;
+    border-radius: var(--radius-xs);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+
+  .btn-primary {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--primary-hover);
+  }
+
+  .btn-on-band {
+    background-color: var(--on-band);
+    color: var(--band);
+  }
+
+  .btn-on-band:hover {
+    background-color: var(--on-band-muted);
+  }
+
+  .btn-on-band:focus-visible {
+    outline-color: var(--on-band);
+  }
+
+  .link {
+    color: var(--primary);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 150ms;
+  }
+
+  .link:hover {
+    color: var(--primary-hover);
+    text-decoration-thickness: 2px;
+  }
+
+  /* Small circled letter tying a paragraph to a part of a figure. */
+  .callout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 1px solid var(--accent-ink);
+    border-radius: 999px;
+    color: var(--accent-ink);
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  /* Badges on shopping list rows and example labels. */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    color: var(--muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .badge-exact {
+    border-color: var(--primary);
+    background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+  }
+
+  .badge-on-photo {
+    border-color: transparent;
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

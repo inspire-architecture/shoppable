@@ -64,6 +64,8 @@ src/styles/                   component stylesheets, imported by src/app/globals
 src/auth/                     sign-in: environment, session, admin check, server actions, return paths
 src/proxy.ts                  refreshes a signed-in visitor's session before a page renders
 src/components/auth/          sign-in forms, notices and the header's account menu
+src/designs/                  a user's design history: store, data sources, pictures, actions
+src/components/account/       the account pages' parts: shell, history card, settings forms
 src/lib/format.ts             price and date formatting
 src/lib/routes.ts             whether the tools routes exist (header link, tool cards)
 src/lib/media.ts              which stored pictures may be shown, and their address on this site

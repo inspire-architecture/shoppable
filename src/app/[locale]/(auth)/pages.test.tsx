@@ -58,6 +58,8 @@ describe("sign-in page", () => {
     expect(precedes(google, email)).toBe(true);
     expect(precedes(email, password)).toBe(true);
     expect(precedes(password, submit)).toBe(true);
+    // Tab goes from the email to the password; the link for a forgotten one follows.
+    expect(precedes(password, screen.getByRole("link", { name: t.signIn.forgot }))).toBe(true);
     expect(email).toHaveAttribute("type", "email");
     expect(email).toHaveAttribute("autocomplete", "email");
     expect(password).toHaveAttribute("type", "password");

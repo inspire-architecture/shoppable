@@ -245,6 +245,28 @@ Composite parts:
   chip. Once a form is sent, a confirmation replaces it in the card: a round
   outlined pictogram, an `h2` and muted text. The Google button is text only,
   because the site shows no third-party logos.
+- **Account pages** (`components/account/`): the label, an `h1` with one
+  emphasised phrase and a lead, then a row of three outlined pills (Overview,
+  My designs, Settings) over a hairline, the current one in ink
+  (`.account-tab`). The overview has two cards on the left (the month's
+  designs as a large `.t-figure` over a thin ink meter on a `raised` track;
+  the profile as a definition list) and the latest designs on the right.
+  - *History card* (`history-card.tsx`): a photo tile like the design card,
+    4:3, with the title, the tool and the date over the shade and the total
+    in accent. A design whose pictures were not kept is a hatched `surface`
+    tile with an outline chip that says so.
+  - *Empty state* (`.empty`): a dashed `line-strong` outline at card radius,
+    like a planned tool, with a heading, a line of muted text and the way on.
+  - *A design*: the layout of an example design's page (breadcrumb, `h1`,
+    facts on the right, before/after beside the shopping list) without the
+    "Example" chip. Illustrative products carry an outline "Illustrative"
+    chip in place of Exact or Similar and have no link.
+  - *Settings*: the profile form in a card (a field, and the market as a
+    two-segment pill whose chosen segment is ink, `.segments`), a card with
+    the sign-in details, and "Delete the account" in a dashed outline with a
+    field to type the email address and a ghost button. Nothing is red.
+  - *Deleting a design*: a quiet ghost pill that opens a notice with the
+    question and a second ghost pill that really deletes.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

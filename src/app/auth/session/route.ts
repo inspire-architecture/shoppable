@@ -1,6 +1,7 @@
 import "server-only";
 import { type AccountSummary, accountInitial } from "@/auth/display";
 import { getSession } from "@/auth/session";
+import { getProfile } from "@/designs/store";
 
 export const dynamic = "force-dynamic";
 
@@ -11,10 +12,16 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(): Promise<Response> {
   const session = await getSession();
-  const body: AccountSummary =
-    session === null
-      ? { signedIn: false }
-      : { signedIn: true, name: session.name, initial: accountInitial(session.name, session.email) };
+  let body: AccountSummary = { signedIn: false };
+  if (session !== null) {
+    // The name the user set in their settings comes before the provider's.
+    const name =
+      (await getProfile(session.userId).then(
+        (profile) => profile.displayName,
+        () => null,
+      )) ?? session.name;
+    body = { signedIn: true, name, initial: accountInitial(name, session.email) };
+  }
 
   return Response.json(body, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -103,6 +103,59 @@ user's own rights cannot do: copying pictures into the private bucket and
 removing them, and deleting an account. Every such call uses the user id of
 the server session. Never give this key a `NEXT_PUBLIC_` name.
 
+## What is stored where
+
+- `profiles`: one row per user (name, market), created by a trigger when the
+  user is created.
+- `designs` and `design_items`: a user's history. The site reads and writes
+  them with the anon key and the user's session, so row-level security
+  applies; every query also names the user's id, taken from the session.
+- Bucket `designs` (private): the room photo and the render of each design,
+  at `<user id>/<design id>/photo.jpg` and `render.jpg`. The image service
+  deletes its own copies after a day, so they are copied here when a design
+  is saved. A user may read the objects under their own folder; only the
+  server, with the service role, writes and removes them. Pictures reach the
+  browser through `/api/designs/<id>/picture`, which checks the session,
+  has the storage sign the path for a minute and passes the bytes on. The
+  browser never sees a Supabase address.
+- `usage_events`, `page_views`, `link_clicks`, `subscriptions`, `payments`,
+  `affiliate_orders` and the three `admin_*` views: created now, used by later
+  work, closed to everyone but the service role.
+
+Deleting an account (Settings → Delete the account) removes the user's
+pictures from the bucket, then the user; the database removes the profile,
+the designs and their items with it. Event rows stay, with the user set to
+null.
+
+## Tests of the schema
+
+`tests/rls.sql` checks, as two users and as a visitor who is not signed in,
+that nobody reads or writes another user's profile, designs, items or
+pictures, that the event and billing tables and the admin views are closed,
+that the trigger creates profiles, and that deleting a user removes their
+rows. It runs in one transaction and rolls it back.
+
+Against a local Supabase stack (`supabase start`, then apply the migration):
+
+```
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+```
+
+Against plain Postgres 15 or later, with a small stand-in for Supabase's
+roles, `auth.users`, `auth.uid()` and storage tables:
+
+```
+createdb roomlinq_rls
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/local-stub.sql
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0001_accounts.sql
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
+```
+
+The stand-in is not Supabase. A pass there shows that the SQL is valid and
+the policies behave as the tests say; run the tests against the real schema
+(a local stack or a spare project) before relying on them. Never run
+`local-stub.sql` on a Supabase database.
+
 ## Session cookies
 
 The session lives in cookies named `sb-<project-ref>-auth-token` (split into

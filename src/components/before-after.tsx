@@ -27,6 +27,7 @@ export function BeforeAfter({
   initial = 70,
   priority = false,
   sizes = "100vw",
+  unoptimized = false,
 }: {
   before: string;
   after: string;
@@ -36,6 +37,12 @@ export function BeforeAfter({
   initial?: number;
   priority?: boolean;
   sizes?: string;
+  /**
+   * Load the pictures from their own address instead of through the image
+   * optimiser. Needed for a user's own pictures, which only their session
+   * may read.
+   */
+  unoptimized?: boolean;
 }) {
   const [position, setPosition] = useState(initial);
 
@@ -55,6 +62,7 @@ export function BeforeAfter({
           height={1200}
           sizes={sizes}
           priority={priority}
+          unoptimized={unoptimized}
         />
         <span className="chip ba-tag ba-tag-before">
           {labels.before}
@@ -68,6 +76,7 @@ export function BeforeAfter({
           height={1200}
           sizes={sizes}
           priority={priority}
+          unoptimized={unoptimized}
         />
         <span className="chip ba-tag ba-tag-after">
           {labels.after}

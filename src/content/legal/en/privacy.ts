@@ -24,8 +24,10 @@ export const privacy: LegalDoc = {
       body: [
         "An account is optional. You can create one with an email address and a password, or with a Google account.",
         "For an account we store your email address, your name if Google passes one on or you enter one, the market you choose (United Kingdom or Germany) and the date the account was created. If you use a password, the sign-in service stores it as a salted hash, which we cannot read. If you use Google, Google tells us your name, your email address and the address of your profile picture; the picture address is kept with the sign-in record and is not used.",
+        "When you make a design while signed in, it is kept in your account so that you can come back to it: the room photo you uploaded, the picture that was made from it, the settings you chose, the list of products with their prices, and the date. The pictures are kept in private storage that only your own session can read.",
         "We use these details to sign you in and to show you your own account. We send emails about the account itself only: a link to confirm your address and, when you ask for one, a link to choose a new password.",
         "When you sign in, the site sets cookies that hold your session. They are strictly necessary for signing in, cannot be read by scripts in the page and are removed when you sign out. While you are signing in, one more short-lived cookie remembers which page to bring you back to. None of them is used for analytics or advertising, which is why there is no cookie banner.",
+        "You can delete a single design on its page, and the whole account under Settings. Deleting the account deletes your profile, every design in your history and their pictures. Records of how the tools were used are kept without anything that identifies you.",
         "Account data is kept by an external database and sign-in service that works on our behalf. It is not named here yet; its name, its location and how long it keeps data will be added before accounts are offered to the public.",
       ],
     },

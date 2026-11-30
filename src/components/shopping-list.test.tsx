@@ -191,4 +191,56 @@ describe("ShoppingList", () => {
 
     expect(screen.getByText("1 piece")).toBeInTheDocument();
   });
+
+  describe("with illustrative products in a user's own design", () => {
+    const own = {
+      ...design,
+      items: [
+        {
+          name: "Navy velvet three-seater sofa with chrome sled legs",
+          category: "sofa" as const,
+          retailer: null,
+          price: 683,
+          url: null,
+          match: "exact" as const,
+          widthCm: null,
+          quantity: 1,
+          illustrative: true,
+        },
+        design.items[0],
+      ],
+    };
+
+    it("labels the product as illustrative instead of exact or similar", () => {
+      render(<ShoppingList design={own} locale="en" />);
+
+      const [illustrative, real] = screen.getAllByRole("listitem");
+      expect(within(illustrative).getByText("Illustrative")).toBeInTheDocument();
+      expect(within(illustrative).queryByText("Exact")).toBeNull();
+      expect(within(real).getByText("Exact")).toBeInTheDocument();
+    });
+
+    it("shows its packshot and offers no link, not even a coming one", () => {
+      const { container } = render(<ShoppingList design={own} locale="en" />);
+
+      const [illustrative] = screen.getAllByRole("listitem");
+      expect(illustrative.querySelector("img")).not.toBeNull();
+      expect(within(illustrative).queryByRole("link")).toBeNull();
+      expect(within(illustrative).queryByText("Link coming soon")).toBeNull();
+      expect(container.querySelectorAll("a")).toHaveLength(1);
+    });
+
+    it("says under the total that these products are not sold by a retailer", () => {
+      render(<ShoppingList design={own} locale="en" />);
+
+      expect(screen.getByText(/illustrative products from a demo catalogue/)).toBeInTheDocument();
+      expect(screen.queryByText(/This is an example/)).toBeNull();
+    });
+
+    it("says nothing of the kind when no product is illustrative", () => {
+      render(<ShoppingList design={design} locale="en" />);
+
+      expect(screen.queryByText(/demo catalogue/)).toBeNull();
+    });
+  });
 });

@@ -60,4 +60,25 @@ describe("BeforeAfter", () => {
     expect(screen.getByRole("img", { name: "The room before" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "The room after" })).toBeInTheDocument();
   });
+
+  it("loads a private picture from its own address when told not to optimise it", () => {
+    render(
+      <BeforeAfter
+        before="/api/designs/abc/picture?kind=photo"
+        after="/api/designs/abc/picture?kind=render"
+        alt={{ before: "Before", after: "After" }}
+        labels={{ before: "Before", after: "After", slider: "Compare" }}
+        unoptimized
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "After" })).toHaveAttribute(
+      "src",
+      "/api/designs/abc/picture?kind=render",
+    );
+    expect(screen.getByRole("img", { name: "Before" })).toHaveAttribute(
+      "src",
+      "/api/designs/abc/picture?kind=photo",
+    );
+  });
 });

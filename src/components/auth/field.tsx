@@ -9,7 +9,7 @@ type Props = {
   hint?: string;
   /** The problem with this field. It replaces the hint and is announced with the input. */
   error?: string;
-  /** Sits opposite the label, for example a "Forgot your password?" link. */
+  /** Shown opposite the label, for example a "Forgot your password?" link. */
   aside?: ReactNode;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "id" | "className">;
 
@@ -25,12 +25,9 @@ export function Field({ name, label, hint, error, aside, ...input }: Props) {
 
   return (
     <div className="field">
-      <div className="field-head">
-        <label htmlFor={name} className="field-label">
-          {label}
-        </label>
-        {aside}
-      </div>
+      <label htmlFor={name} className="field-label">
+        {label}
+      </label>
       <input
         id={name}
         name={name}
@@ -49,6 +46,9 @@ export function Field({ name, label, hint, error, aside, ...input }: Props) {
           {hint}
         </p>
       ) : null}
+      {/* After the input in the document, so that Tab goes from one field to
+          the next; the stylesheet sets it opposite the label. */}
+      {aside ? <div className="field-aside">{aside}</div> : null}
     </div>
   );
 }

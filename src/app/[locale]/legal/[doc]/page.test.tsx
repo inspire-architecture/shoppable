@@ -100,6 +100,9 @@ describe("legal page", () => {
     expect(text).toMatch(/your email address/);
     expect(text).toMatch(/your name/);
     expect(text).toMatch(/salted hash/);
+    expect(text).toMatch(/the room photo you uploaded/);
+    expect(text).toMatch(/the picture that was made from it/);
+    expect(text).toMatch(/Deleting the account deletes your profile, every design/);
     expect(text).toMatch(/draft/);
     expect(text).toMatch(/has not been reviewed by a lawyer/);
   });

@@ -1,0 +1,151 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isAuthAvailable } from "@/auth/env";
+import { requireUser } from "@/auth/session";
+import { DeleteDesign } from "@/components/account/delete-design";
+import { AccountNotConfigured } from "@/components/account/not-configured";
+import { Notice } from "@/components/auth/notice";
+import { BeforeAfter } from "@/components/before-after";
+import { ShoppingList } from "@/components/shopping-list";
+import { pictureSrc } from "@/designs/pictures";
+import { getDesign } from "@/designs/store";
+import { designDate, designTitle, toolName, toShoppingListDesign } from "@/designs/view";
+import { getDictionary } from "@/i18n/get-dictionary";
+import { isLocale } from "@/i18n/locales";
+
+type Props = { params: Promise<{ locale: string; id: string }> };
+
+// Rendered for each request, for any design id: the page shows the signed-in
+// user's own data. The locale is still checked, as on every page.
+export const dynamic = "force-dynamic";
+export const dynamicParams = true;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) {
+    return {};
+  }
+  // The title does not name the design: metadata is built before the visitor
+  // is known to be its owner.
+  const { designs } = getDictionary(locale).account;
+  return { title: designs.title, robots: { index: false } };
+}
+
+/**
+ * One design of the user's history: before and after, the shopping list with
+ * its total, when and with which tool it was made, and a way to delete it.
+ * Another user's design, like one that does not exist, is the 404 page.
+ */
+export default async function AccountDesignPage({ params }: Props) {
+  const { locale, id } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
+  if (!isAuthAvailable()) {
+    return <AccountNotConfigured locale={locale} />;
+  }
+  const history = `/${locale}/account/designs`;
+  const session = await requireUser(`${history}/${id}`);
+  const design = await getDesign(session.userId, id);
+  if (design === null) {
+    notFound();
+  }
+
+  const dictionary = getDictionary(locale);
+  const { account: t, design: designText } = dictionary;
+  const title = designTitle(design, locale);
+  const view = toShoppingListDesign(design, locale);
+  const hasRender = design.stored && design.renderPath !== null;
+  const hasPhoto = design.stored && design.photoPath !== null;
+
+  return (
+    <div className="container-page pt-8 pb-20 lg:pt-12 lg:pb-28">
+      <nav aria-label={t.design.breadcrumb} className="t-small text-muted">
+        <ol className="flex flex-wrap items-center gap-x-2.5">
+          <li>
+            <Link href={history} className="transition-colors duration-200 hover:text-ink">
+              {t.designs.title}
+            </Link>
+          </li>
+          <li aria-hidden="true" className="text-faint">
+            /
+          </li>
+          <li aria-current="page" className="text-ink">
+            {title}
+          </li>
+        </ol>
+      </nav>
+
+      <header className="mt-8 grid gap-x-8 gap-y-8 lg:mt-12 lg:grid-cols-12 lg:items-end">
+        <div className="lg:col-span-7">
+          <h1 className="t-title">{title}</h1>
+        </div>
+        <dl className="t-small flex flex-wrap gap-x-10 gap-y-4 lg:col-span-5 lg:justify-end">
+          <div>
+            <dt className="t-label">{t.design.made}</dt>
+            <dd className="mt-1.5 font-semibold">{designDate(design, locale)}</dd>
+          </div>
+          <div>
+            <dt className="t-label">{t.design.tool}</dt>
+            <dd className="mt-1.5 font-semibold">{toolName(design)}</dd>
+          </div>
+          <div>
+            <dt className="t-label">{t.design.market}</dt>
+            <dd className="mt-1.5 font-semibold">
+              {dictionary.countries[view.country]} ({view.currency})
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <div className="mt-10 grid gap-x-6 gap-y-6 lg:mt-12 lg:grid-cols-12 lg:items-start">
+        <div className="lg:sticky lg:top-24 lg:col-span-7">
+          {hasRender && hasPhoto ? (
+            <figure className="card p-2">
+              <BeforeAfter
+                before={view.beforeImage}
+                after={view.afterImage}
+                alt={{
+                  before: `${title}, ${t.design.beforeAlt}`,
+                  after: `${title}, ${t.design.afterAlt}`,
+                }}
+                labels={{ before: designText.before, after: designText.after, slider: designText.slider }}
+                sizes="(min-width: 1024px) 56vw, 100vw"
+                priority
+                unoptimized
+              />
+              <figcaption className="t-small px-3 pt-3 pb-2 text-faint">{designText.sliderHint}</figcaption>
+            </figure>
+          ) : hasRender ? (
+            <figure className="card p-2">
+              <Image
+                src={pictureSrc(design.id, "render")}
+                alt={`${title}, ${t.design.afterAlt}`}
+                width={1600}
+                height={1200}
+                sizes="(min-width: 1024px) 56vw, 100vw"
+                priority
+                unoptimized
+                className="aspect-[4/3] w-full rounded-panel object-cover"
+              />
+              <figcaption className="t-small px-3 pt-3 pb-2 text-faint">{t.design.renderOnly}</figcaption>
+            </figure>
+          ) : (
+            <Notice plain title={t.design.missingTitle}>
+              {t.design.missingBody}
+            </Notice>
+          )}
+        </div>
+        <div className="lg:col-span-5">
+          <ShoppingList design={view} locale={locale} />
+        </div>
+      </div>
+
+      <div className="mt-10 border-t border-line pt-6 lg:mt-14">
+        <DeleteDesign locale={locale} id={design.id} />
+      </div>
+    </div>
+  );
+}

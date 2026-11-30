@@ -24,6 +24,7 @@ const copy = [
   ...strings(en.footer, "footer"),
   ...strings(en.tools, "tools"),
   ...strings(en.auth, "auth"),
+  ...strings(en.account, "account"),
 ];
 
 describe("English copy", () => {

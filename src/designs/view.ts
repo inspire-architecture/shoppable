@@ -1,0 +1,72 @@
+import "server-only";
+import { demoCatalog } from "@/catalog/demo";
+import { productCategories } from "@/catalog/types";
+import type { ShoppingListDesign, ShoppingListItem } from "@/components/shopping-list";
+import { getDictionary } from "@/i18n/get-dictionary";
+import type { Locale } from "@/i18n/locales";
+import { formatDate } from "@/lib/format";
+import { getTool } from "@/tools/registry";
+import { getStyle } from "@/tools/styles";
+import { pictureSrc } from "./pictures";
+import type { Currency, StoredDesign, StoredDesignWithItems, StoredItem } from "./types";
+
+// How a saved design is shown: its title, its date, the name of its tool, and
+// its items in the shape the shopping list takes.
+
+export function designTitle(design: StoredDesign, locale: Locale): string {
+  return design.title?.trim() || getDictionary(locale).account.design.untitled;
+}
+
+/** The tool's name, or its slug when the tool no longer exists. */
+export function toolName(design: StoredDesign): string {
+  return getTool(design.toolSlug)?.name ?? design.toolSlug;
+}
+
+/** "29 November 2026", from the day (UTC) the design was made. */
+export function designDate(design: StoredDesign, locale: Locale): string {
+  return formatDate(design.createdAt.slice(0, 10), locale);
+}
+
+export function designCurrency(design: StoredDesign): Currency {
+  return design.currency ?? "GBP";
+}
+
+function isHttps(url: string | null): url is string {
+  return url !== null && URL.canParse(url) && new URL(url).protocol === "https:";
+}
+
+function toListItem(item: StoredItem): ShoppingListItem {
+  const category = (productCategories as readonly string[]).includes(item.category ?? "")
+    ? (item.category as ShoppingListItem["category"])
+    : "decor";
+  return {
+    name: item.name,
+    category,
+    retailer: item.retailer,
+    price: item.price !== null && item.price > 0 ? item.price : null,
+    // A stored link is only ever shown when it is an https address.
+    url: isHttps(item.url) ? item.url : null,
+    match: "exact",
+    widthCm: item.productId === null ? null : (demoCatalog.get(item.productId)?.widthCm ?? null),
+    quantity: Math.max(1, Math.floor(item.quantity)),
+    illustrative: item.illustrative,
+  };
+}
+
+/** A saved design in the shape `ShoppingList` takes. */
+export function toShoppingListDesign(design: StoredDesignWithItems, locale: Locale): ShoppingListDesign {
+  const currency = designCurrency(design);
+  const style = design.settings?.style ? getStyle(design.settings.style)?.name : undefined;
+  return {
+    slug: design.id,
+    title: designTitle(design, locale),
+    roomType: design.settings?.roomType ?? "",
+    style: style ?? "",
+    country: currency === "EUR" ? "DE" : "GB",
+    currency,
+    beforeImage: pictureSrc(design.id, "photo"),
+    afterImage: pictureSrc(design.id, "render"),
+    isExample: false,
+    items: design.items.map(toListItem),
+  };
+}

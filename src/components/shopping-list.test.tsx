@@ -1,9 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Design } from "@/content/designs";
-import { ShoppingList } from "./shopping-list";
+import { ShoppingList, type ShoppingListDesign } from "./shopping-list";
 
-const design: Design = {
+const SOFA_LINK = "cccccccc-cccc-4ccc-8ccc-cccccccccc01";
+const RUG_LINK = "cccccccc-cccc-4ccc-8ccc-cccccccccc03";
+
+// A saved design: each item with a URL carries the id its link goes by.
+const design: ShoppingListDesign = {
   slug: "test-room",
   title: "Test room",
   roomType: "Living room",
@@ -23,6 +27,7 @@ const design: Design = {
       match: "exact",
       widthCm: 210,
       quantity: 1,
+      linkId: SOFA_LINK,
     },
     {
       name: "Floor lamp",
@@ -43,17 +48,18 @@ const design: Design = {
       match: "similar",
       widthCm: 160,
       quantity: 1,
+      linkId: RUG_LINK,
     },
   ],
 };
 
-const complete: Design = {
+const complete: ShoppingListDesign = {
   ...design,
   items: design.items.filter((item) => item.price !== null),
 };
 
 // Four chairs at £149 and two lamps at £150.50, next to a single sofa.
-const withQuantities: Design = {
+const withQuantities: ShoppingListDesign = {
   ...design,
   items: [
     design.items[0],
@@ -126,6 +132,35 @@ describe("ShoppingList", () => {
     );
     expect(within(rows[1]).queryByRole("link")).toBeNull();
     expect(within(rows[1]).getByText("Link coming soon")).toBeInTheDocument();
+  });
+
+  it("sends every retailer link through /go on this site, by the item's id", () => {
+    const { container } = render(<ShoppingList design={design} locale="en" />);
+
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([`/go/${SOFA_LINK}`, `/go/${RUG_LINK}`]);
+    for (const link of links) {
+      expect(link).toHaveAttribute("rel", "sponsored nofollow noopener");
+    }
+    expect(container.innerHTML).not.toContain("retailer.example");
+  });
+
+  it("offers no link for an item of a saved design that has a URL but no link id", () => {
+    const withoutId = { ...design, items: [{ ...design.items[0], linkId: null }] };
+    const { container } = render(<ShoppingList design={withoutId} locale="en" />);
+
+    expect(container.querySelector("a")).toBeNull();
+  });
+
+  it("links an example design's item by the design's slug and the item's place", () => {
+    const example: Design = { ...(design as Design), isExample: true };
+    const { container } = render(<ShoppingList design={example} locale="en" />);
+
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/go/example.test-room.0",
+      "/go/example.test-room.2",
+    ]);
+    expect(container.innerHTML).not.toContain("retailer.example");
   });
 
   it("shows the quantity next to the name when there is more than one", () => {

@@ -127,6 +127,28 @@ describe("parseAgentEvent", () => {
     expect(parseAgentEvent(render)).toEqual(render);
   });
 
+  it("keeps the saved design's id of a render only when it is an id", () => {
+    const base = { type: "render", imageUrl: "https://v3.fal.media/x.jpg", items: [], total: 0, currency: "GBP" };
+    const id = "99999999-9999-4999-8999-999999999999";
+
+    expect(parseAgentEvent({ ...base, designId: id })).toEqual({ ...base, designId: id });
+    for (const designId of ["../../admin", "", 7, null, "javascript:alert(1)"]) {
+      expect(parseAgentEvent({ ...base, designId })).toEqual(base);
+    }
+  });
+
+  it("accepts a limit event with a known reason and nothing else", () => {
+    for (const reason of ["quota", "paused", "unavailable"]) {
+      expect(parseAgentEvent({ type: "limit", reason, message: "No picture was made." })).toEqual({
+        type: "limit",
+        reason,
+        message: "No picture was made.",
+      });
+    }
+    expect(parseAgentEvent({ type: "limit", reason: "because", message: "x" })).toBeNull();
+    expect(parseAgentEvent({ type: "limit", reason: "quota" })).toBeNull();
+  });
+
   it("rejects a render event with a malformed list", () => {
     expect(parseAgentEvent({ ...render, items: [{ name: "x" }] })).toBeNull();
     expect(parseAgentEvent({ ...render, currency: "USD" })).toBeNull();

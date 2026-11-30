@@ -64,6 +64,7 @@ export function design(patch: Partial<StoredDesignWithItems> = {}): StoredDesign
     createdAt: "2026-11-20T10:00:00.000Z",
     items: [
       {
+        id: `${id.slice(0, -1)}a`,
         position: 0,
         productId: "navy-velvet-sofa-gb",
         name: "Navy velvet three-seater sofa with chrome sled legs",
@@ -76,6 +77,7 @@ export function design(patch: Partial<StoredDesignWithItems> = {}): StoredDesign
         url: null,
       },
       {
+        id: `${id.slice(0, -1)}b`,
         position: 1,
         productId: "white-marble-coffee-table-gb",
         name: "Round white marble coffee table with chrome frame",

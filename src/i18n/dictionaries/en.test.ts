@@ -63,10 +63,16 @@ describe("English copy", () => {
     expect(JSON.parse(JSON.stringify(en.tools.workspace))).toEqual(en.tools.workspace);
   });
 
-  it("says on the tools pages that the tools are in development and need an access code", () => {
-    expect(en.tools.intro).toMatch(/in development and need an access code for now/);
-    expect(en.tools.page.status).toMatch(/needs an access code for now/);
+  it("says on the tools pages that the tools are in development and need an account", () => {
+    expect(en.tools.intro).toMatch(/in development and need an account to use/);
+    expect(en.tools.page.status).toMatch(/needs an account to use/);
     expect(en.tools.description).toMatch(/in development/);
+  });
+
+  it("mentions no access code anywhere: the tools are behind sign-in now", () => {
+    for (const [path, text] of strings(en, "en")) {
+      expect(text, path).not.toMatch(/access code/i);
+    }
   });
 
   it("no longer says that the site has no accounts or cookies", () => {

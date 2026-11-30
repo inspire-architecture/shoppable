@@ -80,10 +80,10 @@ describe("tools directory", () => {
     }
   });
 
-  it("says that the tools are in development and need an access code for now", async () => {
+  it("says that the tools are in development and need an account to use", async () => {
     render(await ToolsPage(params("en")));
 
-    expect(screen.getByText(/in development and need an access code for now/)).toBeInTheDocument();
+    expect(screen.getByText(/in development and need an account to use/)).toBeInTheDocument();
   });
 
   it("has a title and a description that says the tools are in development", async () => {

@@ -167,6 +167,12 @@ function Part({
           />
         </div>
       );
+    case "notice":
+      return (
+        <div data-part="notice" className="ws-error">
+          <p>{part.message}</p>
+        </div>
+      );
     case "error":
       return (
         <div data-part="error" className="ws-error">

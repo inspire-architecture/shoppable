@@ -7,7 +7,7 @@ import type { AgentEvent, Attachments, ChatTurn } from "./events";
 import { describeFailure } from "./log";
 import type { StoreProductImage } from "./product-images";
 import type { RenderFn } from "./render";
-import { executeServerTool, toolDefinitions } from "./server-tools";
+import { type AfterRender, type BeforeRender, executeServerTool, toolDefinitions } from "./server-tools";
 
 export type { AgentEvent, Attachments, ChatTurn, RenderedItem } from "./events";
 export type { RenderFn } from "./render";
@@ -20,7 +20,16 @@ export type ModelRequest = {
 };
 
 /** The part of the model's finished message the loop reads. */
-export type ModelReply = Pick<Anthropic.Message, "content" | "stop_reason">;
+export type ModelReply = Pick<Anthropic.Message, "content" | "stop_reason"> & {
+  /** The tokens the turn used, as the API counts them. */
+  usage?: Pick<
+    Anthropic.Usage,
+    "input_tokens" | "output_tokens" | "cache_creation_input_tokens" | "cache_read_input_tokens"
+  >;
+};
+
+/** The tokens of one model turn. Cached input counts as input. */
+export type ModelTurnUsage = { inputTokens: number; outputTokens: number };
 
 export type ModelEvent =
   /** A piece of the reply's text, as it is written. */
@@ -113,6 +122,16 @@ export async function* runAgent(input: {
     catalog: Catalog;
     render: RenderFn;
     storeProductImage: StoreProductImage;
+    /**
+     * Told the tokens of every model turn, once its message is complete. It
+     * only listens: what it returns is ignored, and if it fails the reply goes
+     * on exactly as it would have.
+     */
+    onUsage?: (usage: ModelTurnUsage) => unknown;
+    /** Asked right before every image request; see `ToolContext`. */
+    beforeRender?: BeforeRender;
+    /** Given every finished render before it is shown; see `ToolContext`. */
+    afterRender?: AfterRender;
   };
 }): AsyncGenerator<AgentEvent> {
   const { tool, settings, attachments, deps } = input;
@@ -141,6 +160,19 @@ export async function* runAgent(input: {
       }
       if (reply === null) {
         throw new Error("The model stream ended without a message");
+      }
+      if (reply.usage && deps.onUsage) {
+        try {
+          await deps.onUsage({
+            inputTokens:
+              reply.usage.input_tokens +
+              (reply.usage.cache_creation_input_tokens ?? 0) +
+              (reply.usage.cache_read_input_tokens ?? 0),
+            outputTokens: reply.usage.output_tokens,
+          });
+        } catch (error) {
+          console.error(`[agent] usage was not recorded: ${describeFailure(error)}`);
+        }
       }
 
       // A refusal or the output limit can cut a tool call off mid-input, so
@@ -176,8 +208,16 @@ export async function* runAgent(input: {
             catalog: deps.catalog,
             render: deps.render,
             storeProductImage: deps.storeProductImage,
+            beforeRender: deps.beforeRender,
+            afterRender: deps.afterRender,
           },
         );
+        if (result.stop) {
+          // A limit was reached: the user has been told, and the model is not
+          // asked again.
+          yield { type: "done" };
+          return;
+        }
         results.push({
           type: "tool_result",
           tool_use_id: call.id,

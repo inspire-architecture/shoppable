@@ -89,8 +89,30 @@ describe("legal page", () => {
     expect(container.textContent).not.toMatch(/sets no cookies|no accounts|No account is created/);
     expect(container.textContent).toMatch(/only cookies .* keep you signed in/);
     expect(container.textContent).toMatch(/strictly necessary/);
-    expect(container.textContent).toMatch(/no analytics, advertising or tracking/);
+    expect(container.textContent).toMatch(/no third-party analytics, no advertising and no tracking scripts/);
     expect(container.textContent).toMatch(/server logs/);
+  });
+
+  it("says how the site counts page views, and that the IP address is not stored", async () => {
+    const { container } = render(await LegalPage(params("privacy")));
+    const text = container.textContent ?? "";
+
+    expect(text).toMatch(/counts page views itself/);
+    expect(text).toMatch(/no cookie or other identifier is stored in your browser/);
+    expect(text).toMatch(/only its host name/);
+    expect(text).toMatch(/changes every day/);
+    expect(text).toMatch(/The IP address itself is not stored/);
+    expect(text).toMatch(/Do Not Track or Global Privacy Control/);
+  });
+
+  it("says that the tools need an account, what is recorded when they are used, and that link clicks are recorded", async () => {
+    const { container } = render(await LegalPage(params("privacy")));
+    const text = container.textContent ?? "";
+
+    expect(text).not.toMatch(/access code/i);
+    expect(text).toMatch(/work only for a signed-in account/);
+    expect(text).toMatch(/what the use cost us/);
+    expect(text).toMatch(/records that the link was followed/);
   });
 
   it("says what an account stores and that the text is a draft", async () => {

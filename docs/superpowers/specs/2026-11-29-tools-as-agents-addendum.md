@@ -1,5 +1,7 @@
 # Addendum: every tool is a chat agent (2026-11-29)
 
+> **Superseded in part (2026-11-30).** The access code described below (`TOOLS_ACCESS_CODE`, the `x-access-code` header, the access-code form) no longer exists. The tools are behind sign-in, with a monthly allowance and a daily spending cap; see `docs/superpowers/plans/2026-11-30-accounts-and-admin.md`, Task 3. The mentions below are kept as the record of what was built at the time.
+
 Owner's direction, given after stage 1: add the interior tools shown on the competitor's "Explore AI tools" page, plus controls such as budget control, a requirements window and a style picker. Interior tools first; outdoor tools (exterior, fence, garden) later. **Each tool is its own chatbot with an agent that does exactly what that tool is for.**
 
 This replaces the "core plus five light tools" scope in the main spec. Everything else in the main spec stands (markets, affiliate model, hybrid rendering, image-rights rule, example labelling).

@@ -15,8 +15,8 @@ export const privacy: LegalDoc = {
     {
       heading: "What this site collects today",
       body: [
-        "The public pages of this site ask you for no personal data and can be read without an account. You can create an account; what an account stores is set out in the next section. The tool pages have a chat and a photo upload that work only with an access code; they are described in the section after that.",
-        "The site uses no analytics, advertising or tracking scripts. Fonts and images are served from this site, not from third parties. The only cookies the site sets are the ones that keep you signed in to an account. A visitor who does not sign in gets no cookie at all.",
+        "The public pages of this site ask you for no personal data and can be read without an account. You can create an account; what an account stores is set out in the next section. The tool pages have a chat and a photo upload that work only when you are signed in; they are described in the section after that.",
+        "The site uses no third-party analytics, no advertising and no tracking scripts from other companies. It keeps its own count of page views, described below, which sets no cookie. Fonts and images are served from this site, not from third parties. The only cookies the site sets are the ones that keep you signed in to an account. A visitor who does not sign in gets no cookie at all.",
       ],
     },
     {
@@ -32,25 +32,35 @@ export const privacy: LegalDoc = {
       ],
     },
     {
-      heading: "Testing the tools with an access code",
+      heading: "Using the tools",
       body: [
-        "The tools are in development. Their chat and their photo upload work only with an access code, which is given to people who test them. Without the code nothing can be sent.",
-        "If you test a tool, the photos you upload are sent to an external image service, which stores them for one day and produces the edited picture. Your messages, the settings beside the chat and the photos are sent to an external AI service, which writes the replies. The pictures are shown to you through this site.",
-        "The conversation is kept in your browser only and is gone when you reload or close the page. The access code is kept in your browser's session storage until you close the tab or choose to forget it. Testing a tool with a code needs no account and sets no cookie.",
-        "The services are not named here yet. This section will be completed, with the names of the services and how long each keeps data, before anyone outside the team is given a code.",
+        "The tools are in development. Their chat and their photo upload work only for a signed-in account whose email address is confirmed. A visitor who is not signed in can read the tool pages, and nothing can be sent from them.",
+        "When you use a tool, the photos you upload are sent to an external image service, which stores them for one day and produces the edited picture. Your messages, the settings beside the chat and the photos are sent to an external AI service, which writes the replies. The pictures are shown to you through this site. When a picture has been made, the photo and the picture are copied into your account, as described above.",
+        "The conversation itself is kept in your browser only and is gone when you reload or close the page.",
+        "For every use of a tool we record, with your account, which tool it was, when, how much text the AI service processed, whether a picture was made and what the use cost us. We use this to count the free designs of a month, to limit what the tools cost in a day and to see what the tools cost to run. If you delete your account these records stay, without anything that identifies you.",
+        "The services are not named here yet. This section will be completed, with the names of the services and how long each keeps data, before the tools are offered to the public.",
+      ],
+    },
+    {
+      heading: "The site's own count of page views",
+      body: [
+        "To see which pages are read, the site counts page views itself. No other company is involved, and no cookie or other identifier is stored in your browser.",
+        "For each page view we store the path of the page (without anything after a question mark), the name of the website you came from if there was one (only its host name, never the full address), the country your request came from as our host reports it, and the date.",
+        "To tell one visitor from another within a single day we also store a code computed from your IP address, your browser type and a secret value that changes every day. The code cannot be turned back into an IP address, and because the secret changes, the same visitor gets a different code the next day, so visits on different days cannot be linked. The IP address itself is not stored.",
+        "Nothing is counted when your browser sends a Do Not Track or Global Privacy Control signal.",
       ],
     },
     {
       heading: "Server logs",
       body: [
         "The company that hosts this site keeps standard server logs. These can include your IP address, the page you requested, the time of the request and your browser type. The host keeps them to run and secure the service.",
-        "Beyond these server logs kept by the host and what an account stores, the site collects no personal data. We do not combine the logs with other data or use them to identify visitors.",
+        "Beyond these server logs kept by the host, the count of page views and what an account stores, the site collects no personal data. We do not combine the logs with other data or use them to identify visitors.",
       ],
     },
     {
       heading: "Links to retailers",
       body: [
-        "Shopping lists can link to retailers' websites. When you follow such a link you leave this site, and the retailer's own privacy policy applies from then on.",
+        "Shopping lists can link to retailers' websites. Such a link first passes through this site, which records that the link was followed: which product and retailer, when, and, if you are signed in, your account. The retailer may pay us a commission, as the affiliate disclosure explains. When you follow the link you leave this site, and the retailer's own privacy policy applies from then on.",
       ],
     },
     {

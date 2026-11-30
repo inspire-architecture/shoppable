@@ -117,6 +117,7 @@ export async function saveDesign(
   const items: StoredItem[] = input.items.map((item, position) => {
     const product = demoCatalog.get(item.productId);
     return {
+      id: randomUUID(),
       position,
       productId: item.productId,
       name: item.name,
@@ -288,10 +289,4 @@ export async function updateProfile(
     console.error(`A profile could not be saved: ${describeFailure(error)}`);
     return "failed";
   }
-}
-
-/** The free allowance of designs a month. Enforced where designs are made. */
-export function freeDesignsPerMonth(env: Record<string, string | undefined> = process.env): number {
-  const raw = env.FREE_DESIGNS_PER_MONTH?.trim() ?? "";
-  return /^\d{1,6}$/.test(raw) ? Number(raw) : 3;
 }

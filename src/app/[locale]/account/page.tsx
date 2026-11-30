@@ -8,10 +8,11 @@ import { HistoryCard } from "@/components/account/history-card";
 import { AccountNotConfigured } from "@/components/account/not-configured";
 import { Notice } from "@/components/auth/notice";
 import { PillButton } from "@/components/ui/pill-button";
-import { designsThisMonth, freeDesignsPerMonth, getProfile, listDesigns } from "@/designs/store";
+import { designsThisMonth, getProfile, listDesigns } from "@/designs/store";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 import { formatDate } from "@/lib/format";
+import { freeDesignsPerMonth, rendersThisMonth } from "@/usage/limits";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -43,7 +44,9 @@ export default async function AccountPage({ params }: Props) {
   const { account: t } = dictionary;
   const [profile, used, latest] = await Promise.all([
     getProfile(session.userId),
-    designsThisMonth(session.userId),
+    // The figure the tools count against the allowance: pictures made this
+    // month. If it cannot be read, the designs kept this month stand in.
+    rendersThisMonth(session.userId).catch(() => designsThisMonth(session.userId)),
     listDesigns(session.userId, { limit: 4, before: null }),
   ]);
   const limit = freeDesignsPerMonth();

@@ -210,8 +210,14 @@ Composite parts:
   in view; below that it is a sheet opened from the message area. While the
   agent can be used the frame is as tall as the screen allows under the
   navigation, the conversation scrolls inside its box and the message box
-  stays in view. Until then the notice or the access-code form comes first,
-  above the conversation.
+  stays in view. Until then a notice comes first, above the conversation:
+  that the agent is not connected, a "Sign in to use this tool" panel (a
+  semibold line, muted text, a primary "Sign in" pill and a ghost "Create an
+  account" pill), or what stops new designs for now (the month's free
+  designs used up, with the thin ink meter of the account page, full; or the
+  tools paused for the day). Nothing in these notices is coloured. For a
+  signed-in user the bar ends with the free designs that are left, the
+  figure in ink and the rest muted.
   - *Messages*: the agent's are `raised` bubbles on the left, the user's are
     outlined `surface` bubbles on the right; 15px text, the author above in
     `faint`. A step ("Rendering the room") is a small outlined pill with a
@@ -221,7 +227,8 @@ Composite parts:
     "Before" / "After" as chips that can be chosen (`.chip-select`) over its
     top left corner, and beside it (below it when narrow) the shopping list as
     a small surface card: packshot, name, an outline "Illustrative" chip, line
-    price, and the total in `.t-figure` in accent.
+    price, and the total in `.t-figure` in accent. Under the picture, a text
+    link with a tick says "Saved to My designs" once the design is kept.
   - *Brief controls*: 12px muted labels with the current value on the right.
     Market is a two-segment pill whose chosen segment is ink. Style is a list
     in a `surface` box, one row per style with its name and a one-line

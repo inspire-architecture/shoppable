@@ -1,5 +1,7 @@
 # Tools Workspace Implementation Plan
 
+> **Superseded in part (2026-11-30).** The access code described below (`TOOLS_ACCESS_CODE`, the `x-access-code` header, the access-code form) no longer exists. The tools are behind sign-in, with a monthly allowance and a daily spending cap; see `docs/superpowers/plans/2026-11-30-accounts-and-admin.md`, Task 3. The mentions below are kept as the record of what was built at the time.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add the tools directory and a chat workspace in which every wave 1 interior tool is its own scope-locked agent with budget, requirements and style controls.

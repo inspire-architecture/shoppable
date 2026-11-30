@@ -1,14 +1,15 @@
 # Supabase for accounts
 
-Sign-in, profiles and the design history use one Supabase project: its auth
-service (Google and email with password), its Postgres database with
+Sign-in, profiles, the design history, the usage records behind the tools'
+limits, the page-view count and the admin panel use one Supabase project: its
+auth service (Google and email with password), its Postgres database with
 row-level security, and one private storage bucket. This folder holds the
 schema and its tests. Nothing here is applied automatically; the steps below
 are done once by the owner.
 
 Without the variables in step 6 the site still builds and runs. The account
-pages then say that sign-in is not set up, and the public pages are
-unaffected.
+pages and the tools then say that sign-in is not set up, no page view is
+counted, and the public pages are unaffected.
 
 ## 1. Create the project
 
@@ -92,6 +93,9 @@ two public ones are also needed at build time.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | the project's anon (publishable) key                    |
 | `SUPABASE_SERVICE_ROLE_KEY`     | secret | the project's service-role (secret) key                 |
 | `ADMIN_EMAILS`                  | secret | comma-separated addresses of the administrators         |
+| `VISITOR_SALT_SECRET`           | secret | a long random string, for the daily visitor hash        |
+| `FREE_DESIGNS_PER_MONTH`        | plain  | free designs per user and calendar month (default 3)    |
+| `DAILY_SPEND_CAP_USD`           | plain  | the day's ceiling on recorded cost in US dollars (default 20) |
 
 `NEXT_PUBLIC_SITE_URL` already exists; it must be the public address of the
 deployment, because the callback address is built from it.
@@ -100,8 +104,21 @@ The service-role key bypasses row-level security. It is read in
 `src/auth/env.ts`, used only through `createServiceSupabase` in
 `src/auth/server.ts` (both are `server-only` modules), and only for what a
 user's own rights cannot do: copying pictures into the private bucket and
-removing them, and deleting an account. Every such call uses the user id of
-the server session. Never give this key a `NEXT_PUBLIC_` name.
+removing them, deleting an account, writing and counting the event rows
+(usage, page views, link clicks; `src/usage/supabase-source.ts`), and
+reading for the admin panel after the admin check. Every call that concerns
+a user takes the user id of the server session. Never give this key a
+`NEXT_PUBLIC_` name. Without it designs cannot be saved with their pictures,
+the tools refuse everyone but administrators (the limits cannot be read),
+and no page view or click is recorded.
+
+`ADMIN_EMAILS` also exempts those accounts from the monthly allowance and
+the daily cap. `VISITOR_SALT_SECRET` is hashed with the UTC date into the
+salt of the day's visitor hash; changing it only makes one day's visitors
+count twice. Without it page views are stored without a visitor hash.
+
+The tools replaced their access code with sign-in: `TOOLS_ACCESS_CODE` is no
+longer read and can be deleted from the host's settings.
 
 ## What is stored where
 
@@ -118,9 +135,23 @@ the server session. Never give this key a `NEXT_PUBLIC_` name.
   browser through `/api/designs/<id>/picture`, which checks the session,
   has the storage sign the path for a minute and passes the bytes on. The
   browser never sees a Supabase address.
-- `usage_events`, `page_views`, `link_clicks`, `subscriptions`, `payments`,
-  `affiliate_orders` and the three `admin_*` views: created now, used by later
-  work, closed to everyone but the service role.
+- `usage_events`: one row per model turn of a tool (user, tool, model, input
+  and output tokens, cost in US dollars) and one per picture made (the fixed
+  price of a render). The monthly allowance counts a user's `render` rows of
+  the calendar month; the daily cap adds up the day's `cost_usd`. A model
+  without a price in `src/usage/prices.ts` is stored with a null cost.
+- `page_views`: one row per page view (path without query string, referrer
+  host, country, UTC day, a visitor hash that changes daily). No IP address,
+  no user id.
+- `link_clicks`: one row per followed retailer link (`/go/<id>`): the stored
+  address, the design and product it belongs to, the retailer, and the user
+  when signed in.
+- `design_items.id` doubles as the id of the item's outbound link.
+- `subscriptions`, `payments`, `affiliate_orders`: created now and read by the
+  admin panel, which shows them empty; nothing writes to them until payments
+  and an affiliate network are connected.
+- All of these and the `admin_*` views are closed to everyone but the service
+  role.
 
 Deleting an account (Settings → Delete the account) removes the user's
 pictures from the bucket, then the user; the database removes the profile,
@@ -166,8 +197,10 @@ The session lives in cookies named `sb-<project-ref>-auth-token` (split into
 necessary for signing in; there are no other cookies.
 
 `src/proxy.ts` refreshes an expired session before a page renders. It only
-runs on the account pages, the sign-in pages, the tool pages and the routes
-under `/api` and `/auth`.
+runs on the account pages, the sign-in pages, the tool pages, the admin
+pages and the routes under `/api`, `/auth` and `/go`.
+
+The page-view count sets no cookie and stores nothing in the browser.
 
 ## Rate limiting
 
@@ -182,13 +215,19 @@ and consider turning on CAPTCHA protection there if sign-up is abused.
 For development only, a fake data source can stand in for Supabase:
 
 ```
-ACCOUNTS_DEV_FAKE=designs npm run dev      # signed in, six designs
+ACCOUNTS_DEV_FAKE=designs npm run dev      # signed in, six designs, one free design left
 ACCOUNTS_DEV_FAKE=empty npm run dev        # signed in, no designs yet
 ACCOUNTS_DEV_FAKE=signed-out npm run dev   # forms work, nobody is signed in
+ACCOUNTS_DEV_FAKE=quota npm run dev        # signed in, this month's free designs used up
+ACCOUNTS_DEV_FAKE=admin npm run dev        # signed in as the administrator
 ```
 
-It shows a made-up person, and in the `designs` mode six designs built from
-the example pictures in `public/designs`. Nothing is saved between restarts.
+It shows a made-up person, and in every mode but `empty` and `signed-out` six
+designs built from the example pictures in `public/designs`. A tool page only
+shows its sign-in panel, the designs that are left or the quota notice when
+the agent counts as connected, so set any non-empty `ANTHROPIC_API_KEY` and
+`FAL_KEY` as well; nothing is sent to either service unless a message is.
+Nothing is saved between restarts.
 The flag is only honoured when `NODE_ENV` is `development` (`npm run dev`).
 A production build (`npm run build`, `npm start`, any deployment) ignores it;
 `src/auth/env.test.ts` checks that.

@@ -6,7 +6,7 @@ import { formatPrice } from "@/lib/format";
 import { currencyForMarket } from "@/tools/prompt";
 import { styles } from "@/tools/styles";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
-import type { AgentEvent, Attachments, RenderedItem } from "./events";
+import type { AgentEvent, Attachments, LimitReason, RenderedItem } from "./events";
 import { describeFailure } from "./log";
 import { type ProductImageSource, productImageSource, type StoreProductImage } from "./product-images";
 import type { RenderFn } from "./render";
@@ -29,6 +29,30 @@ const MAX_INSTRUCTION_LENGTH = 2000;
 
 export type ToolCall = { name: string; input: unknown };
 
+/**
+ * Asked right before an image is requested, after every other check has
+ * passed. Null lets the render go ahead; a reason refuses it, and `message`
+ * is what the user is told.
+ */
+export type BeforeRender = () => Promise<{ reason: LimitReason; message: string } | null>;
+
+/** A picture that was made, as `AfterRender` receives it. */
+export type FinishedRender = {
+  imageUrl: string;
+  /** The room photo the picture was made from. */
+  photoUrl: string;
+  items: RenderedItem[];
+  total: number;
+  currency: "GBP" | "EUR";
+};
+
+/**
+ * Given every finished render before it is shown: the place to record it and
+ * to keep it in the user's history. `designId` is the saved design, or null.
+ * If it fails, the picture is shown all the same.
+ */
+export type AfterRender = (render: FinishedRender) => Promise<{ designId: string | null }>;
+
 export type ToolContext = {
   tool: ToolDefinition;
   settings: ToolSettings;
@@ -37,10 +61,15 @@ export type ToolContext = {
   render: RenderFn;
   /** Puts a catalogue picture kept on this server where the image service can fetch it. */
   storeProductImage: StoreProductImage;
+  beforeRender?: BeforeRender;
+  afterRender?: AfterRender;
 };
 
-/** What goes back to the model as the result of a tool call. */
-export type ToolResult = { content: string; isError: boolean };
+/**
+ * What goes back to the model as the result of a tool call. `stop` ends the
+ * reply instead: the user has been told why, and the model is not called again.
+ */
+export type ToolResult = { content: string; isError: boolean; stop?: true };
 
 const styleSlugs = styles.map((style) => style.slug);
 
@@ -341,6 +370,14 @@ async function* renderRoom(
 
   const referenceUrl = ctx.tool.acceptsReference ? ctx.attachments.referenceUrl : null;
 
+  // The last check before money is spent: a conversation that started within
+  // the limits must not run past them.
+  const refusal = (await ctx.beforeRender?.()) ?? null;
+  if (refusal !== null) {
+    yield { type: "limit", reason: refusal.reason, message: refusal.message };
+    return { content: "No picture was made: a usage limit was reached.", isError: true, stop: true };
+  }
+
   yield { type: "status", message: "Rendering the room" };
 
   let imageUrl: string;
@@ -373,7 +410,17 @@ async function* renderRoom(
     quantity,
     illustrative: product.illustrative,
   }));
-  yield { type: "render", imageUrl, items, total, currency };
+
+  let designId: string | null = null;
+  if (ctx.afterRender) {
+    try {
+      designId = (await ctx.afterRender({ imageUrl, photoUrl, items, total, currency })).designId;
+    } catch (error) {
+      // The picture exists and the user sees it; only the bookkeeping failed.
+      console.error(`[agent] a finished render was not recorded: ${describeFailure(error)}`);
+    }
+  }
+  yield { type: "render", imageUrl, items, total, currency, ...(designId === null ? {} : { designId }) };
 
   const list =
     items.length === 0

@@ -15,7 +15,7 @@ const questions: Question[] = [
   {
     question: "Can I use it now?",
     answer:
-      "Not yet. The design tool is still being built. This site explains the idea and shows example designs. You can create an account, but the tool pages still need an access code while the tools are being tested, and there is no waiting list at the moment.",
+      "Not yet. The design tool is still being built. This site explains the idea and shows example designs. You can create an account, and the tool pages will work for signed-in accounts once the tools are connected, with a small number of free designs a month. There is no waiting list at the moment.",
     legalLink: null,
   },
   {
@@ -45,7 +45,7 @@ const questions: Question[] = [
   {
     question: "What happens to a photo I upload?",
     answer:
-      "The upload on the tool pages works only with an access code, which is given to people testing the tools, so nobody else has anything to upload yet. A tester's photo is sent to an external image service, which keeps it for one day. The only cookies the site sets are the ones that keep you signed in to an account. Before the tool opens, the privacy policy will set out in full how room photos are stored and processed.",
+      "The upload on the tool pages works only when you are signed in. The photo is sent to an external image service, which keeps it for one day. When a design is made from it, the photo and the picture of the result are copied into your account, where only you can see them and where you can delete them. The only cookies the site sets are the ones that keep you signed in. The privacy policy sets out what is stored.",
     legalLink: "privacy",
   },
 ];
@@ -292,14 +292,14 @@ export const en = {
     title: "Tools",
     heading: "One agent for *each job*",
     intro:
-      "Each tool is a chat agent that does one job on a photo of a room and declines everything else. The tools are in development and need an access code for now.",
+      "Each tool is a chat agent that does one job on a photo of a room and declines everything else. The tools are in development and need an account to use.",
     description:
       "The room design tools that are in development, what each one will do, and the ones that are planned.",
     facts: {
       active: "In development",
       planned: "Planned",
       access: "Access",
-      accessValue: "By code, for now",
+      accessValue: "With an account",
     },
     toolCount: (count: number) => (count === 1 ? "1 tool" : `${count} tools`),
     plannedCount: (count: number) => `${count} planned`,
@@ -324,7 +324,7 @@ export const en = {
     page: {
       breadcrumb: "Breadcrumb",
       inDevelopment: "In development",
-      status: "This tool is in development and needs an access code for now.",
+      status: "This tool is in development and needs an account to use.",
       does: "What it does",
       never: "What it never does",
       scopeTitle: "One job *only*",
@@ -354,15 +354,37 @@ export const en = {
         checkAgain: "Check again",
         noScript: "The workspace needs JavaScript. Without it the chat cannot run.",
       },
-      access: {
-        title: "Enter the access code",
-        body: "The tools are in development and need an access code for now.",
-        label: "Access code",
-        submit: "Continue",
-        checking: "Checking the code",
-        rejected: "That code was not accepted. Check it and try again.",
-        failed: "The code could not be checked. Check your connection and try again.",
-        forget: "Forget the access code",
+      // What stands in for the message box until the tool can be used.
+      account: {
+        signInTitle: "Sign in to use this tool",
+        signInBody:
+          "The tools work with an account. It is free, and every design you make is kept in it with its shopping list. You will come back to this page once you are signed in.",
+        signIn: "Sign in",
+        create: "Create an account",
+        unconfirmedTitle: "Confirm your email address first",
+        unconfirmedBody:
+          "Open the link we sent you when the account was created. Until then the tools will not make designs for this account.",
+        toAccount: "Go to your account",
+        notConfiguredTitle: "Sign-in is not set up on this site yet",
+        notConfiguredBody:
+          "The tools work with an account, and this copy of the site has no connection for accounts, so there is no chat to use. Nothing here is simulated. The brief shows what you will be able to set.",
+        quotaTitle: "You have used this month's free designs",
+        quotaBody:
+          "The free allowance is {limit} designs in a calendar month, and the count starts again on the first of next month. The designs you have made are kept in your account.",
+        quotaBodyOne:
+          "The free allowance is 1 design in a calendar month, and the count starts again on the first of next month. The designs you have made are kept in your account.",
+        quotaBodyPlain:
+          "The count starts again on the first of next month. The designs you have made are kept in your account.",
+        meter: "{used} of {limit} designs made this month",
+        myDesigns: "See my designs",
+        pausedTitle: "The tools are paused for today",
+        pausedBody: "No new designs can be made today. Please come back tomorrow.",
+        unavailableTitle: "The tools cannot be used right now",
+        unavailableBody: "Please try again a little later.",
+        // After the figure: "2 of 3 free designs left this month".
+        left: "of {limit} free designs left this month",
+        // The same on a narrow screen.
+        leftShort: "of {limit} free designs left",
       },
       brief: {
         title: "Brief",
@@ -462,6 +484,7 @@ export const en = {
         each: "{price} each",
         total: "Total",
         note: "These are illustrative products from a demo catalogue. No retailer sells them and there are no links.",
+        saved: "Saved to My designs",
         announced: "A picture was rendered.",
         announcedWithList: "A picture was rendered, with a shopping list. Total {total}.",
       },
@@ -620,7 +643,7 @@ export const en = {
       listLabel: "Your designs",
       emptyTitle: "No designs yet",
       emptyBody:
-        "A design you make with one of the tools will be kept here with its shopping list. The tools are in development and need an access code for now.",
+        "A design you make with one of the tools will be kept here with its shopping list. The tools are in development.",
       emptyCta: "See the tools",
       emptyExamples: "See example designs",
       older: "Older designs",

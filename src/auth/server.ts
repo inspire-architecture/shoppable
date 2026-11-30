@@ -39,9 +39,10 @@ export async function createServerSupabase(env: AuthEnv): Promise<SupabaseClient
  * A Supabase client with the service-role key, which bypasses row-level
  * security. It never leaves the server and holds no session. Only the code
  * that must act outside a user's own rows may use it: copying and removing
- * pictures in the private bucket, deleting an account, and (in later work)
- * writing event rows and reading for the admin panel. Every caller passes a
- * user id taken from the server session, never one sent by the browser.
+ * pictures in the private bucket, deleting an account, writing and counting
+ * event rows (usage, page views, link clicks), and reading for the admin
+ * panel after the admin check. Every caller passes a user id taken from the
+ * server session, never one sent by the browser.
  */
 export function createServiceSupabase(env: AuthEnv): SupabaseClient | null {
   if (env.serviceRoleKey === null) {

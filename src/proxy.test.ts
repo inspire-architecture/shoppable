@@ -110,8 +110,10 @@ describe("proxy", () => {
       "/:locale/forgot-password",
       "/:locale/reset-password",
       "/:locale/tools/:path*",
+      "/:locale/admin/:path*",
       "/api/:path*",
       "/auth/:path*",
+      "/go/:path*",
     ]);
   });
 });

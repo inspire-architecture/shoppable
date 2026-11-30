@@ -18,7 +18,9 @@ export type ReplyPart =
       /** The size of that photo; the render keeps its proportions. */
       aspect: PhotoSize | null;
     }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string }
+  /** Why no picture was made: a limit was reached. There is nothing to try again. */
+  | { kind: "notice"; message: string };
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }

@@ -3,11 +3,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { uploadImage } from "@/agent/storage";
+import { getSession, type Session } from "@/auth/session";
 import { POST } from "./route";
 
 vi.mock("@/agent/storage", () => ({ uploadImage: vi.fn() }));
+vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
 
-const CODE = "let-me-in-please";
+const SAM: Session = { userId: "user-sam", email: "sam@example.com", emailConfirmed: true, name: "Sam" };
+const ORIGIN = { origin: "http://localhost" };
 const FAL = "fal-test-key-id:fal-test-key-secret";
 const STORED_URL = "https://files.example/uploads/room.jpg";
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -16,16 +19,12 @@ const jpegBytes = new Uint8Array(
   readFileSync(path.join(process.cwd(), "public/designs/box-room-home-office/before.jpg")),
 );
 
-function post(file: File | string | null, code: string | null = CODE): Request {
+function post(file: File | string | null, headers: Record<string, string> = ORIGIN): Request {
   const form = new FormData();
   if (file !== null) {
     form.set("file", file);
   }
-  return new Request("http://localhost/api/upload", {
-    method: "POST",
-    body: form,
-    headers: code === null ? {} : { "x-access-code": code },
-  });
+  return new Request("http://localhost/api/upload", { method: "POST", body: form, headers });
 }
 
 function jpegFile(name = "room.jpg"): File {
@@ -35,7 +34,7 @@ function jpegFile(name = "room.jpg"): File {
 let logged: MockInstance<typeof console.error>;
 
 beforeEach(() => {
-  vi.stubEnv("TOOLS_ACCESS_CODE", CODE);
+  vi.mocked(getSession).mockReset().mockResolvedValue(SAM);
   vi.stubEnv("FAL_KEY", FAL);
   vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-test-0123456789");
   vi.mocked(uploadImage).mockReset().mockResolvedValue(STORED_URL);
@@ -60,11 +59,31 @@ describe("POST /api/upload", () => {
     expect(key).toBe(FAL);
   });
 
-  it("requires the access code before doing any work", async () => {
-    for (const code of [null, "", "wrong"]) {
-      const response = await POST(post(jpegFile(), code));
+  it("requires a signed-in user with a confirmed email address before doing any work", async () => {
+    for (const session of [null, { ...SAM, emailConfirmed: false }]) {
+      vi.mocked(getSession).mockResolvedValue(session);
+      const response = await POST(post(jpegFile()));
       expect(response.status).toBe(401);
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect((await response.json()).reason).toBe(session === null ? "signed-out" : "unconfirmed");
     }
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it("is not opened by the access code of earlier versions", async () => {
+    vi.stubEnv("TOOLS_ACCESS_CODE", "let-me-in-please");
+    vi.mocked(getSession).mockResolvedValue(null);
+
+    const response = await POST(post(jpegFile(), { ...ORIGIN, "x-access-code": "let-me-in-please" }));
+
+    expect(response.status).toBe(401);
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it("refuses an upload that another site sent", async () => {
+    const response = await POST(post(jpegFile(), { origin: "https://evil.example" }));
+
+    expect(response.status).toBe(403);
     expect(uploadImage).not.toHaveBeenCalled();
   });
 
@@ -123,7 +142,7 @@ describe("POST /api/upload", () => {
     const request = new Request("http://localhost/api/upload", {
       method: "POST",
       headers: {
-        "x-access-code": CODE,
+        ...ORIGIN,
         "content-type": "multipart/form-data; boundary=x",
         "content-length": String(MAX_BYTES * 2),
       },
@@ -140,7 +159,7 @@ describe("POST /api/upload", () => {
       post("a string, not a file"),
       new Request("http://localhost/api/upload", {
         method: "POST",
-        headers: { "x-access-code": CODE, "content-type": "application/json" },
+        headers: { ...ORIGIN, "content-type": "application/json" },
         body: JSON.stringify({ file: "nope" }),
       }),
     ]) {

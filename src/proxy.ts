@@ -50,8 +50,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
-// Only the pages and routes that read a session. The public pages stay
-// prerendered and are served without running this.
+// Only the pages and routes that read a session (the outbound-link redirect
+// reads it to note who followed a link). The public pages stay prerendered
+// and are served without running this.
 export const config = {
   matcher: [
     "/:locale/account/:path*",
@@ -60,7 +61,9 @@ export const config = {
     "/:locale/forgot-password",
     "/:locale/reset-password",
     "/:locale/tools/:path*",
+    "/:locale/admin/:path*",
     "/api/:path*",
     "/auth/:path*",
+    "/go/:path*",
   ],
 };

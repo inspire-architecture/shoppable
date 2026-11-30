@@ -60,14 +60,15 @@ describe("devFakeMode", () => {
   });
 
   it("is the named mode in development", () => {
-    for (const mode of ["designs", "empty", "signed-out"] as const) {
+    for (const mode of ["designs", "empty", "signed-out", "quota", "admin"] as const) {
       expect(devFakeMode({ NODE_ENV: "development", ACCOUNTS_DEV_FAKE: mode })).toBe(mode);
     }
   });
 
   it("is refused in production, whatever the flag says", () => {
-    for (const mode of ["designs", "empty", "signed-out"]) {
+    for (const mode of ["designs", "empty", "signed-out", "quota", "admin"]) {
       expect(devFakeMode({ NODE_ENV: "production", ACCOUNTS_DEV_FAKE: mode })).toBeNull();
+      expect(devFakeMode({ NODE_ENV: "test", ACCOUNTS_DEV_FAKE: mode })).toBeNull();
     }
   });
 

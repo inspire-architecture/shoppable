@@ -6,7 +6,11 @@ accounts and legal pages. It is a Next.js App Router site. The public pages
 are prerendered; accounts (sign-in with Google or email, a profile and a
 history of designs) use a Supabase project, described in `supabase/README.md`.
 Without its variables the site still builds and runs, and the account pages
-say that sign-in is not set up. There are no payments and no tracking.
+and the tools say that sign-in is not set up. The tools work for signed-in
+accounts only, within a monthly allowance of free designs and a daily
+spending cap, and what they cost is recorded. There are no payments yet. The
+site keeps its own cookieless count of page views; nothing is sent to a
+third-party analytics service.
 
 Design and planning documents live in `docs/superpowers/`.
 
@@ -46,6 +50,28 @@ The site URL defaults to `https://roomlinq.com` in a production build and to
 slashes are removed, and a value that is not an `http://` or `https://` URL
 fails the build.
 
+## Environment variables
+
+All are read on the server at request time unless marked public. None is
+needed to build or to serve the public pages.
+
+| Variable                        | Needed for                         | Notes |
+| ------------------------------- | ---------------------------------- | ----- |
+| `NEXT_PUBLIC_SITE_URL`          | everything (optional)              | public; defaults as described above |
+| `NEXT_PUBLIC_SUPABASE_URL`      | accounts, tools, page views, admin | public |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | accounts, tools, page views, admin | public |
+| `SUPABASE_SERVICE_ROLE_KEY`     | saving pictures, deleting accounts, usage rows and limits, page views, clicks, admin | secret |
+| `ADMIN_EMAILS`                  | the admin panel; exemption from the limits | secret, comma-separated |
+| `VISITOR_SALT_SECRET`           | the visitor count of the page views | secret, a long random string |
+| `ANTHROPIC_API_KEY`             | the tools                          | secret |
+| `FAL_KEY`                       | the tools and photo upload         | secret |
+| `AGENT_MODEL`                   | the tools (optional)               | model id; must have a price in `src/usage/prices.ts` |
+| `FREE_DESIGNS_PER_MONTH`        | the tools (optional)               | default 3 |
+| `DAILY_SPEND_CAP_USD`           | the tools (optional)               | default 20 |
+| `ACCOUNTS_DEV_FAKE`             | development only                   | ignored outside `npm run dev`; see `supabase/README.md` |
+
+`TOOLS_ACCESS_CODE` is no longer read; remove it from the host's settings.
+
 ## Layout
 
 ```
@@ -69,6 +95,10 @@ src/components/account/       the account pages' parts: shell, history card, set
 src/lib/format.ts             price and date formatting
 src/lib/routes.ts             whether the tools routes exist (header link, tool cards)
 src/lib/media.ts              which stored pictures may be shown, and their address on this site
+src/usage/                    price table, usage rows, the two spending limits, page-view rules
+src/lib/go-link.ts            ids of outbound links and the rule for where they may lead
+src/app/go/[id]/              the outbound-link redirect
+src/app/api/track/            the page-view count
 src/tools/                    tool definitions, styles and the agent's prompt
 src/agent/                    the agent loop, its tools and the render (server only)
 src/catalog/                  the catalogue interface and the demo catalogue
@@ -100,12 +130,60 @@ tool's page is static. Its workspace (`src/components/workspace/`) asks
 `GET /api/agent/status` whether the agent is connected and shows a notice
 when it is not: nothing is simulated.
 
-The agent runs only when `ANTHROPIC_API_KEY`, `FAL_KEY` and
-`TOOLS_ACCESS_CODE` are set in the server's environment (`AGENT_MODEL` picks
-the model). They are read on the server at request time and never reach the
-browser. The visitor types the access code into the workspace, which keeps it
-in session storage and sends it as the `x-access-code` header to
-`POST /api/agent/<slug>` (a server-sent event stream) and `POST /api/upload`.
+The agent runs only when `ANTHROPIC_API_KEY` and `FAL_KEY` are set in the
+server's environment and sign-in is configured (`AGENT_MODEL` picks the
+model). The keys are read on the server at request time and never reach the
+browser. There is no access code any more: `POST /api/agent/<slug>` (a
+server-sent event stream) and `POST /api/upload` need the session cookie of a
+signed-in user whose email address is confirmed, and answer 401 as JSON
+otherwise. A tool's page stays public; a signed-out visitor sees a "Sign in
+to use this tool" panel where the message box would be, and is brought back
+to the tool after signing in.
+
+Two limits keep an open URL from spending money (`src/usage/limits.ts`):
+
+- `FREE_DESIGNS_PER_MONTH` (default 3): the pictures made for one user in a
+  calendar month (UTC). The next request is refused before the model is
+  called.
+- `DAILY_SPEND_CAP_USD` (default 20): once the recorded cost of everyone's
+  use today (UTC) reaches it, the tools are paused until midnight UTC. The
+  notice gives no figure.
+
+Both are checked before the model is called and again right before every
+image request, so a conversation cannot run past them. Administrators
+(`ADMIN_EMAILS`) are exempt. If the usage cannot be read, everyone else is
+refused with a neutral message: nothing is spent without the figures.
+
+Every model turn is written to `usage_events` with its token counts and a cost
+computed from the price table in `src/usage/prices.ts`; every picture is
+written at the fixed price of a render. The table says where each price was
+read and when. A model that is not in the table (for example one named in
+`AGENT_MODEL`) is recorded with its tokens and no cost, the admin panel says
+"price not set", and its turns do not count towards the daily cap, so add its
+price before using it. After a picture is made the design is saved to the
+user's history and the picture's `render` event carries the design's id.
+
+## Page views and outbound links
+
+`src/components/track-page-view.tsx`, mounted in the root layout, sends one
+`POST /api/track` per page view with the path and, for the first page, the
+referrer. The route stores the path, the referrer's host only, the country
+from the `x-vercel-ip-country` header, the UTC day and a visitor hash:
+SHA-256 of the IP address, the user agent and a salt derived from
+`VISITOR_SALT_SECRET` and the UTC date, so it changes every day. The IP
+address is never stored. Robots are ignored by user agent, requests from
+other sites are refused, `/admin` and `/api` paths are not counted, and
+nothing is sent at all when the browser sets Do Not Track or Global Privacy
+Control. Without `VISITOR_SALT_SECRET` views are counted without a visitor
+hash; without sign-in nothing is stored.
+
+A link from a shopping list to a retailer is never the retailer's address. It
+is `/go/<id>`, where the id is the server's own id of the list item
+(`src/lib/go-link.ts`). `GET /go/<id>` looks the address up on the server,
+records the click in `link_clicks` and redirects to it, and only if it is an
+`https` URL; anything else is a 404. The links keep
+`rel="sponsored nofollow noopener"`. Products of the demo catalogue have no
+address and no link.
 
 Uploaded photos and rendered pictures are stored on the image service's own
 host. The browser never loads them from there: `GET /api/media?url=` fetches

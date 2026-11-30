@@ -8,6 +8,8 @@ import { getAccountSource } from "@/designs/current-source";
 import { type MemoryState, memorySource } from "@/designs/memory-source";
 import { ANNA, BEN, design, stateWith } from "@/designs/test-helpers";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { getUsageSource } from "@/usage/current-source";
+import { emptyUsageMemory, memoryUsageSource } from "@/usage/memory-source";
 import DesignPage from "./designs/[id]/page";
 import DesignsPage from "./designs/page";
 import AccountPage, { generateMetadata } from "./page";
@@ -24,6 +26,8 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/auth/env", () => ({ isAuthAvailable: vi.fn() }));
 vi.mock("@/auth/server", () => ({ getAuthGateway: vi.fn() }));
 vi.mock("@/designs/current-source", () => ({ getAccountSource: vi.fn() }));
+// No usage store unless a test provides one: the overview then counts designs.
+vi.mock("@/usage/current-source", () => ({ getUsageSource: vi.fn(async () => null) }));
 vi.mock("@/designs/actions", () => ({
   updateProfileAction: vi.fn(),
   deleteDesignAction: vi.fn(),
@@ -129,6 +133,30 @@ describe("account overview", () => {
     const month = screen.getByRole("region", { name: t.overview.month });
     expect(within(month).getByText("1 of 3")).toBeInTheDocument();
     expect(within(month).getByRole("img", { name: "1 of 3 designs made this month" })).toBeInTheDocument();
+  });
+
+  it("counts the pictures made this month, as the tools do, when usage is recorded", async () => {
+    // Two pictures were made this month; one of the designs was deleted since.
+    const usage = emptyUsageMemory();
+    const thisMonth = new Date().toISOString();
+    for (const userId of [ANNA, ANNA, BEN]) {
+      usage.usage.push({
+        userId,
+        toolSlug: "interior-design",
+        kind: "render",
+        model: null,
+        inputTokens: null,
+        outputTokens: null,
+        costUsd: 0.03,
+        createdAt: thisMonth,
+      });
+    }
+    vi.mocked(getUsageSource).mockResolvedValueOnce(memoryUsageSource(usage));
+
+    render(await AccountPage(props()));
+
+    const month = screen.getByRole("region", { name: t.overview.month });
+    expect(within(month).getByText("2 of 3")).toBeInTheDocument();
   });
 
   it("links the three pages and marks the current one", async () => {

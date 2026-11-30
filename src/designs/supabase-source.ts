@@ -19,7 +19,7 @@ const SIGNED_URL_SECONDS = 60;
 const DESIGN_COLUMNS =
   "id, user_id, tool_slug, settings, title, photo_path, render_path, stored, total, currency, created_at";
 const ITEM_COLUMNS =
-  "position, product_id, name, category, price, quantity, currency, illustrative, retailer, url";
+  "id, position, product_id, name, category, price, quantity, currency, illustrative, retailer, url";
 
 const currency = z.enum(["GBP", "EUR"]).nullable().catch(null);
 
@@ -49,6 +49,7 @@ const designRow = z.object({
 });
 
 const itemRow = z.object({
+  id: z.string().optional(),
   position: z.number(),
   product_id: z.string().nullable(),
   name: z.string(),
@@ -94,6 +95,7 @@ function toItems(raw: unknown): StoredItem[] {
   }
   return parsed.data
     .map((row) => ({
+      id: row.id ?? "",
       position: row.position,
       productId: row.product_id,
       name: row.name,
@@ -168,6 +170,7 @@ export function supabaseSource(user: SupabaseClient, service: SupabaseClient | n
       }
       const { error: itemsError } = await user.from("design_items").insert(
         items.map((item) => ({
+          id: item.id,
           design_id: design.id,
           position: item.position,
           product_id: item.productId,

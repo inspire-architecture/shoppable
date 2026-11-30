@@ -4,7 +4,6 @@ import type { AgentEvent } from "@/agent/events";
 import { agentRequestSchema } from "@/agent/request";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getTool } from "@/tools/registry";
-import { ACCESS_STORAGE_KEY } from "./access-code";
 import {
   controlledStream,
   FakeXhr,
@@ -16,39 +15,40 @@ import {
 import { Workspace } from "./workspace";
 
 const labels = getDictionary("en").tools.workspace;
-const CODE = "let-me-in-please";
 const PHOTO_URL = "https://v3.fal.media/files/b/room.jpg";
 const RENDER_URL = "https://v3.fal.media/files/b/render.jpg";
 
-type AgentCall = { url: string; headers: Headers; body: unknown };
+type AgentCall = { url: string; headers: Headers; body: unknown; init: RequestInit | undefined };
 type AgentHandler = (call: AgentCall) => Response | Promise<Response>;
+type Standing = {
+  connected?: boolean;
+  account?: string;
+  designs?: { used: number; limit: number } | null;
+};
 
 /**
- * A fetch that answers the status endpoint and the access-code check, and
- * hands every real agent request to `agent`.
+ * A fetch that answers the status endpoint and hands every agent request to
+ * `agent`. By default the agent is connected and the visitor is signed in
+ * with one of three free designs used.
  */
-function stubFetch(options: { connected?: boolean | "fail"; agent?: AgentHandler } = {}) {
+function stubFetch(options: { status?: Standing | "fail"; agent?: AgentHandler } = {}) {
   const calls: AgentCall[] = [];
   const state = { agent: options.agent ?? (() => streamResponse([{ type: "done" }])) };
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url === "/api/agent/status") {
-      if (options.connected === "fail") {
+      if (options.status === "fail") {
         throw new TypeError("Failed to fetch");
       }
-      return jsonResponse(200, { connected: options.connected ?? true });
+      return jsonResponse(200, {
+        connected: true,
+        account: "ok",
+        designs: { used: 1, limit: 3 },
+        ...options.status,
+      });
     }
     if (url.startsWith("/api/agent/")) {
-      const headers = new Headers(init?.headers);
-      if (headers.get("x-access-code") !== CODE) {
-        return jsonResponse(401, { error: "A valid access code is required." });
-      }
-      const body: unknown = JSON.parse(String(init?.body));
-      // The access-code check posts an empty body on purpose.
-      if (typeof body === "object" && body !== null && Object.keys(body).length === 0) {
-        return jsonResponse(400, { error: "The request is not valid." });
-      }
-      const call = { url, headers, body };
+      const call = { url, headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) as unknown, init };
       calls.push(call);
       return state.agent(call);
     }
@@ -58,13 +58,14 @@ function stubFetch(options: { connected?: boolean | "fail"; agent?: AgentHandler
   return { calls, fetchMock, setAgent: (agent: AgentHandler) => (state.agent = agent) };
 }
 
+const notConnected: Standing = { connected: false, account: "signed-out", designs: null };
+
 function open(slug = "interior-design") {
   return render(<Workspace tool={getTool(slug)!} locale="en" labels={labels} />);
 }
 
-/** Opens a workspace that is connected and already has the access code. */
+/** Opens a workspace whose agent is connected, for a signed-in user. */
 async function openReady(slug = "interior-design") {
-  sessionStorage.setItem(ACCESS_STORAGE_KEY, CODE);
   const view = open(slug);
   await screen.findByRole("textbox", { name: "Message" });
   return view;
@@ -129,7 +130,7 @@ afterEach(() => {
 
 describe("Workspace: opening", () => {
   it("is a region named after the tool and opens with the tool's first message from the agent", async () => {
-    stubFetch({ connected: false });
+    stubFetch({ status: notConnected });
     open("wall-texture");
 
     const region = screen.getByRole("region", { name: "Wall Texture workspace" });
@@ -139,20 +140,20 @@ describe("Workspace: opening", () => {
   });
 
   it("shows the not-connected notice instead of the composer when the agent is not connected", async () => {
-    const { fetchMock } = stubFetch({ connected: false });
+    const { fetchMock } = stubFetch({ status: notConnected });
     open();
 
     expect(await screen.findByText(labels.connection.notConnectedTitle)).toBeInTheDocument();
     expect(screen.getByText(labels.connection.notConnectedBody)).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
-    expect(screen.queryByLabelText("Access code")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.queryByLabelText("Add a room photo")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/agent/status");
   });
 
   it("still shows the controls of the brief when the agent is not connected", async () => {
-    stubFetch({ connected: false });
+    stubFetch({ status: notConnected });
     open();
     await screen.findByText(labels.connection.notConnectedTitle);
 
@@ -162,67 +163,128 @@ describe("Workspace: opening", () => {
   });
 
   it("says so, and offers to check again, when the status cannot be read", async () => {
-    stubFetch({ connected: "fail" });
+    stubFetch({ status: "fail" });
     open();
 
     expect(await screen.findByText(labels.connection.unreachableTitle)).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
 
-    stubFetch({ connected: false });
+    stubFetch({ status: notConnected });
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(await screen.findByText(labels.connection.notConnectedTitle)).toBeInTheDocument();
   });
 
-  it("asks for the access code when it is connected and has no stored code", async () => {
-    stubFetch();
-    open();
+  it("shows a “Sign in to use this tool” panel to a signed-out visitor, with the way back to this tool", async () => {
+    const { fetchMock } = stubFetch({ status: { account: "signed-out", designs: null } });
+    open("wall-texture");
 
-    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
-    expect(screen.getByText(labels.access.body)).toBeInTheDocument();
+    expect(await screen.findByText("Sign in to use this tool")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/en/sign-in?returnTo=%2Fen%2Ftools%2Fwall-texture",
+    );
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+      "href",
+      "/en/sign-up?returnTo=%2Fen%2Ftools%2Fwall-texture",
+    );
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    expect(screen.queryByLabelText("Add a room photo")).toBeNull();
     expect(screen.queryByText(labels.connection.notConnectedTitle)).toBeNull();
+    // Nothing but the status was asked of the server.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("turns a wrong access code away and keeps asking", async () => {
-    stubFetch();
+  it("keeps the page readable for a signed-out visitor: the first message and the brief are there", async () => {
+    stubFetch({ status: { account: "signed-out", designs: null } });
+    open();
+    await screen.findByText("Sign in to use this tool");
+
+    expect(screen.getByText(getTool("interior-design")!.brief.firstMessage)).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Style" })).toBeInTheDocument();
+  });
+
+  it("has no access-code field, in any state", async () => {
+    for (const status of [{}, notConnected, { account: "signed-out" }, { account: "quota" }] as Standing[]) {
+      stubFetch({ status });
+      const view = open();
+      await waitFor(() => expect(screen.queryByText(labels.connection.checking)).toBeNull());
+      expect(screen.queryByLabelText(/access code/i)).toBeNull();
+      expect(view.container.querySelector('input[type="password"]')).toBeNull();
+      expect(view.container.textContent).not.toMatch(/access code/i);
+      view.unmount();
+    }
+  });
+
+  it("asks a user whose email is not confirmed to confirm it", async () => {
+    stubFetch({ status: { account: "unconfirmed", designs: null } });
     open();
 
-    fireEvent.change(await screen.findByLabelText("Access code"), { target: { value: "wrong" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(await screen.findByText(labels.access.rejected)).toBeInTheDocument();
+    expect(await screen.findByText(labels.account.unconfirmedTitle)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: labels.account.toAccount })).toHaveAttribute("href", "/en/account");
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
-    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
   });
 
-  it("shows the composer once the right access code is given, and keeps the code for the session", async () => {
-    stubFetch();
+  it("says that sign-in is not set up when this copy of the site has none", async () => {
+    stubFetch({ status: { connected: false, account: "not-configured", designs: null } });
     open();
 
-    fireEvent.change(await screen.findByLabelText("Access code"), { target: { value: ` ${CODE} ` } });
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(await screen.findByRole("textbox", { name: "Message" })).toBeInTheDocument();
-    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBe(CODE);
-    expect(screen.queryByLabelText("Access code")).toBeNull();
+    expect(await screen.findByText(labels.account.notConfiguredTitle)).toBeInTheDocument();
+    expect(screen.queryByText(labels.connection.notConnectedTitle)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
   });
 
-  it("goes straight to the composer when a code is stored", async () => {
-    stubFetch();
+  it("goes straight to the composer for a signed-in user and shows the free designs that are left", async () => {
+    stubFetch({ status: { designs: { used: 1, limit: 3 } } });
     await openReady();
 
-    expect(screen.queryByLabelText("Access code")).toBeNull();
     expect(screen.getByLabelText("Add a room photo")).toBeInTheDocument();
+    expect(screen.getByTestId("designs-left")).toHaveTextContent("2 of 3 free designs left this month");
+    expect(screen.queryByText("Sign in to use this tool")).toBeNull();
   });
 
-  it("forgets the access code on request", async () => {
-    stubFetch();
+  it("shows no allowance to a user who has none, such as an admin", async () => {
+    stubFetch({ status: { designs: null } });
     await openReady();
 
-    fireEvent.click(screen.getByRole("button", { name: labels.access.forget }));
+    expect(screen.queryByTestId("designs-left")).toBeNull();
+  });
 
-    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
-    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
+  it("shows the quota notice instead of the composer when the month's free designs are used up", async () => {
+    const { fetchMock } = stubFetch({ status: { account: "quota", designs: { used: 3, limit: 3 } } });
+    open();
+
+    expect(await screen.findByText(labels.account.quotaTitle)).toBeInTheDocument();
+    expect(screen.getByText(/The free allowance is 3 designs in a calendar month/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "3 of 3 designs made this month" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: labels.account.myDesigns })).toHaveAttribute(
+      "href",
+      "/en/account/designs",
+    );
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    expect(screen.queryByLabelText("Add a room photo")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the tools are paused for today, without any figure", async () => {
+    stubFetch({ status: { account: "paused", designs: { used: 0, limit: 3 } } });
+    const view = open();
+
+    expect(await screen.findByText(labels.account.pausedTitle)).toBeInTheDocument();
+    const notice = view.container.querySelector('[data-gate="paused"]');
+    expect(notice?.textContent).not.toMatch(/\d|\$|cost|spend/i);
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+  });
+
+  it("says the tools cannot be used right now when usage cannot be read, and offers to check again", async () => {
+    stubFetch({ status: { account: "unavailable", designs: null } });
+    open();
+
+    expect(await screen.findByText(labels.account.unavailableTitle)).toBeInTheDocument();
+
+    stubFetch();
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByRole("textbox", { name: "Message" })).toBeInTheDocument();
   });
 
   it("offers a reference picture only for a tool that accepts one", async () => {
@@ -237,7 +299,7 @@ describe("Workspace: opening", () => {
 });
 
 describe("Workspace: sending", () => {
-  it("posts the turns, the settings and the attachments to the tool's endpoint with the access code", async () => {
+  it("posts the turns, the settings and the attachments to the tool's endpoint, with the session cookie and no access code", async () => {
     const { calls } = stubFetch();
     await openReady();
 
@@ -245,7 +307,8 @@ describe("Workspace: sending", () => {
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].url).toBe("/api/agent/interior-design");
-    expect(calls[0].headers.get("x-access-code")).toBe(CODE);
+    expect(calls[0].headers.has("x-access-code")).toBe(false);
+    expect(calls[0].init?.credentials).toBe("same-origin");
     expect(calls[0].headers.get("content-type")).toBe("application/json");
     expect(calls[0].body).toEqual({
       settings: {
@@ -306,7 +369,7 @@ describe("Workspace: sending", () => {
 
     await pick("Add a room photo");
     expect(FakeXhr.last.url).toBe("/api/upload");
-    expect(FakeXhr.last.headers["x-access-code"]).toBe(CODE);
+    expect(FakeXhr.last.headers["x-access-code"]).toBeUndefined();
     await act(async () => FakeXhr.last.respond(200, { url: PHOTO_URL, width: 4032, height: 3024 }));
     await pick("Add a reference picture", imageFile("look.png", "image/png"));
     await act(async () =>
@@ -399,6 +462,32 @@ describe("Workspace: sending", () => {
     for (const img of screen.getAllByRole("img")) {
       expect(img.getAttribute("src")).not.toMatch(/^https?:/);
     }
+  });
+
+  it("links a render to the saved design in the user's history, and counts one free design as used", async () => {
+    const designId = "99999999-9999-4999-8999-999999999999";
+    stubFetch({
+      status: { designs: { used: 1, limit: 3 } },
+      agent: () => streamResponse([{ ...renderEvent, designId } as AgentEvent, { type: "done" }]),
+    });
+    await openReady();
+    expect(screen.getByTestId("designs-left")).toHaveTextContent("2 of 3 free designs left this month");
+
+    say("Furnish it.");
+
+    const saved = await screen.findByRole("link", { name: "Saved to My designs" });
+    expect(saved).toHaveAttribute("href", `/en/account/designs/${designId}`);
+    expect(screen.getByTestId("designs-left")).toHaveTextContent("1 of 3 free designs left this month");
+  });
+
+  it("shows no link to a saved design when the render was not saved", async () => {
+    stubFetch({ agent: () => streamResponse([renderEvent, { type: "done" }]) });
+    await openReady();
+
+    say("Furnish it.");
+
+    await screen.findByRole("img", { name: "The room after AI Interior Design" });
+    expect(screen.queryByRole("link", { name: "Saved to My designs" })).toBeNull();
   });
 
   it("offers before and after for a render when a photo was uploaded", async () => {
@@ -535,21 +624,67 @@ describe("Workspace: sending", () => {
 });
 
 describe("Workspace: when a request fails", () => {
-  it("asks for the access code again when the server no longer accepts it, and keeps the conversation", async () => {
-    stubFetch({ agent: () => jsonResponse(401, { error: "A valid access code is required." }) });
+  it("shows the sign-in panel when the server says the visitor is no longer signed in, and keeps the conversation", async () => {
+    stubFetch({ agent: () => jsonResponse(401, { error: "Sign in to use the tools.", reason: "signed-out" }) });
     await openReady();
 
     say("Make it calmer.");
 
-    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
-    expect(screen.getByText(labels.access.rejected)).toBeInTheDocument();
-    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
+    expect(await screen.findByText("Sign in to use this tool")).toBeInTheDocument();
     expect(screen.getByText("Make it calmer.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    // The refusal is not shown as a reply.
+    expect(document.querySelectorAll('[data-part="error"]')).toHaveLength(0);
+  });
+
+  it("shows the quota notice when the server refuses a message because the free designs are used up", async () => {
+    stubFetch({
+      agent: () => jsonResponse(429, { error: "You have used this month's free designs.", reason: "quota" }),
+    });
+    await openReady();
+
+    say("One more, please.");
+
+    expect(await screen.findByText(labels.account.quotaTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    expect(screen.getByText("One more, please.")).toBeInTheDocument();
+  });
+
+  it("shows the paused notice when the server says the tools are paused for today", async () => {
+    stubFetch({ agent: () => jsonResponse(503, { error: "The tools are paused for today.", reason: "paused" }) });
+    await openReady();
+
+    say("Make it calmer.");
+
+    expect(await screen.findByText(labels.account.pausedTitle)).toBeInTheDocument();
+    expect(screen.queryByText(labels.connection.notConnectedTitle)).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+  });
+
+  it("says why no picture was made when a limit stops a render mid-conversation, and closes the message box", async () => {
+    stubFetch({
+      agent: () =>
+        streamResponse([
+          { type: "limit", reason: "quota", message: "You have used this month's free designs, so no new picture was made." },
+          { type: "done" },
+        ]),
+    });
+    await openReady();
+
+    say("Render it again in blue.");
+
+    expect(await screen.findByText(labels.account.quotaTitle)).toBeInTheDocument();
+    expect(partsOf(lastReply())).toEqual(["notice"]);
+    expect(lastReply()).toHaveTextContent("so no new picture was made");
+    // There is nothing to try again.
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
   });
 
   it("shows the not-connected notice when the server says the agent is not connected", async () => {
-    stubFetch({ agent: () => jsonResponse(503, { error: "The agent is not connected." }) });
+    stubFetch({
+      agent: () => jsonResponse(503, { error: "The agent is not connected.", reason: "not-connected" }),
+    });
     await openReady();
 
     say("Make it calmer.");
@@ -845,15 +980,17 @@ describe("Workspace: uploads", () => {
     expect(screen.getByText("Uploaded")).toBeInTheDocument();
   });
 
-  it("asks for the access code again when an upload is refused for the code", async () => {
+  it("shows the sign-in panel when an upload is refused because the visitor is no longer signed in", async () => {
     stubFetch();
     await openReady();
 
     await pick("Add a room photo");
-    await act(async () => FakeXhr.last.respond(401, { error: "A valid access code is required." }));
+    await act(async () =>
+      FakeXhr.last.respond(401, { error: "Sign in to use the tools.", reason: "signed-out" }),
+    );
 
-    expect(await screen.findByLabelText("Access code")).toBeInTheDocument();
-    expect(sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
+    expect(await screen.findByText("Sign in to use this tool")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Add a room photo")).toBeNull();
   });
 });
 

@@ -57,14 +57,15 @@ export function readAuthEnv(env: Env = process.env): AuthEnv | null {
   };
 }
 
-export const DEV_FAKE_MODES = ["designs", "empty", "signed-out"] as const;
+export const DEV_FAKE_MODES = ["designs", "empty", "signed-out", "quota", "admin"] as const;
 export type DevFakeMode = (typeof DEV_FAKE_MODES)[number];
 
 /**
  * The development-only fake data source (see supabase/README.md): a made-up
- * user and made-up designs, so the signed-in screens can be looked at without
- * a Supabase project. It needs ACCOUNTS_DEV_FAKE set to one of the modes, and
- * it is refused in a production build and whenever NODE_ENV is not set.
+ * user, made-up designs and, in the "admin" mode, made-up figures for the
+ * admin panel, so the signed-in screens can be looked at without a Supabase
+ * project. It needs ACCOUNTS_DEV_FAKE set to one of the modes, and it is
+ * refused in a production build and whenever NODE_ENV is not set.
  */
 export function devFakeMode(env: Env = process.env): DevFakeMode | null {
   if (env.NODE_ENV !== "development") {

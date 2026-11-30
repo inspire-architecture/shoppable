@@ -734,6 +734,122 @@ describe("render_room", () => {
   });
 });
 
+// Accounts plan, Task 3: the quota and the spend cap are asked again right
+// before the image call, and a finished render is handed to the caller.
+describe("render_room hooks", () => {
+  const input = { instruction: "Add a sofa.", products: [{ id: "navy-velvet-sofa-gb" }] };
+
+  it("asks beforeRender after its own checks and right before the image call", async () => {
+    const order: string[] = [];
+    const { render } = fakeRender();
+    const ctx = context({
+      render: async (request) => {
+        order.push("render");
+        return render(request);
+      },
+      beforeRender: async () => {
+        order.push("before");
+        return null;
+      },
+    });
+
+    const { result } = await run("render_room", input, ctx);
+
+    expect(result.isError).toBe(false);
+    expect(order).toEqual(["before", "render"]);
+  });
+
+  it("does not ask beforeRender for a call it refuses itself", async () => {
+    const beforeRender = vi.fn(async () => null);
+
+    await run("render_room", input, context({ attachments: noPhoto, beforeRender }));
+    await run("render_room", { instruction: "x", products: [{ id: "nope" }] }, context({ beforeRender }));
+
+    expect(beforeRender).not.toHaveBeenCalled();
+  });
+
+  it("makes no image request when beforeRender refuses, tells the user why and asks the loop to stop", async () => {
+    const { render, calls } = fakeRender();
+    const { storeProductImage, stored } = fakeProductImageStore();
+    const ctx = context({
+      render,
+      storeProductImage,
+      beforeRender: async () => ({ reason: "paused", message: "The tools are paused for today." }),
+    });
+
+    const { events, result } = await run("render_room", input, ctx);
+
+    expect(calls).toHaveLength(0);
+    expect(stored).toHaveLength(0);
+    expect(events).toEqual([{ type: "limit", reason: "paused", message: "The tools are paused for today." }]);
+    expect(result.isError).toBe(true);
+    expect(result.stop).toBe(true);
+  });
+
+  it("hands a finished render to afterRender before it is shown, and shows the saved design's id", async () => {
+    const seen: unknown[] = [];
+    const ctx = context({
+      afterRender: async (rendered) => {
+        seen.push(rendered);
+        return { designId: "11111111-2222-4333-8444-555555555555" };
+      },
+    });
+
+    const { events, result } = await run("render_room", input, ctx);
+
+    expect(result.isError).toBe(false);
+    expect(seen).toEqual([
+      {
+        imageUrl: RENDER_URL,
+        photoUrl: PHOTO_URL,
+        items: [expect.objectContaining({ productId: "navy-velvet-sofa-gb", quantity: 1 })],
+        total: demoCatalog.get("navy-velvet-sofa-gb")!.price,
+        currency: "GBP",
+      },
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      type: "render",
+      imageUrl: RENDER_URL,
+      designId: "11111111-2222-4333-8444-555555555555",
+    });
+  });
+
+  it("still shows the picture when afterRender fails or saves nothing", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = await run(
+      "render_room",
+      input,
+      context({
+        afterRender: async () => {
+          throw new Error("https://v3.fal.media/files/secret/render.jpg could not be stored");
+        },
+      }),
+    );
+    const nothing = await run("render_room", input, context({ afterRender: async () => ({ designId: null }) }));
+
+    for (const { events, result } of [failing, nothing]) {
+      expect(result.isError).toBe(false);
+      const shown = events.at(-1);
+      expect(shown).toMatchObject({ type: "render", imageUrl: RENDER_URL });
+      expect(shown).not.toHaveProperty("designId");
+    }
+    // The failure is logged by its kind, never with the picture's address.
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("fal.media");
+    logged.mockRestore();
+  });
+
+  it("does not call afterRender when the render failed", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const afterRender = vi.fn(async () => ({ designId: null }));
+
+    await run("render_room", input, context({ render: fakeRender(new Error("down")).render, afterRender }));
+
+    expect(afterRender).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+});
+
 describe("executeServerTool", () => {
   it("returns an error for a tool it does not have", async () => {
     const { events, result } = await run("delete_everything", {}, context());

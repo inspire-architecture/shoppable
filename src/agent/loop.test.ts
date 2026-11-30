@@ -545,4 +545,135 @@ describe("runAgent", () => {
     expect(types(events)).toEqual(["status", "error", "done"]);
     expect(JSON.stringify(events)).not.toContain("feed offline");
   });
+
+  // Accounts plan, Task 3: usage per model turn, through a callback.
+  describe("usage reporting", () => {
+    const usage = (input: number, output: number) => ({
+      input_tokens: input,
+      output_tokens: output,
+      cache_creation_input_tokens: null,
+      cache_read_input_tokens: null,
+    });
+
+    function run(onUsage: ((usage: { inputTokens: number; outputTokens: number }) => unknown) | undefined) {
+      const { model } = fakeModel([
+        { ...reply([toolUse("render_room", { instruction: "Paint the wall sage green." })]), usage: usage(1200, 80) },
+        { ...reply([text("Done: the wall is sage green.")]), usage: usage(1500, 40) },
+      ]);
+      return collect(
+        runAgent({
+          tool: tool("wall-texture"),
+          settings: settings(),
+          turns: hello,
+          attachments: withPhoto(),
+          deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage, onUsage },
+        }),
+      );
+    }
+
+    it("reports the tokens of every model turn, in order", async () => {
+      const seen: { inputTokens: number; outputTokens: number }[] = [];
+
+      await run((turn) => void seen.push(turn));
+
+      expect(seen).toEqual([
+        { inputTokens: 1200, outputTokens: 80 },
+        { inputTokens: 1500, outputTokens: 40 },
+      ]);
+    });
+
+    it("counts tokens written to and read from the cache as input tokens", async () => {
+      const seen: { inputTokens: number; outputTokens: number }[] = [];
+      const { model } = fakeModel([
+        {
+          ...reply([text("Hello")]),
+          usage: { input_tokens: 100, output_tokens: 7, cache_creation_input_tokens: 30, cache_read_input_tokens: 900 },
+        },
+      ]);
+
+      await collect(
+        runAgent({
+          tool: tool("wall-texture"),
+          settings: settings(),
+          turns: hello,
+          attachments: noPhoto,
+          deps: {
+            model,
+            catalog: demoCatalog,
+            render: fakeRender().render,
+            storeProductImage,
+            onUsage: (turn) => void seen.push(turn),
+          },
+        }),
+      );
+
+      expect(seen).toEqual([{ inputTokens: 1030, outputTokens: 7 }]);
+    });
+
+    it("yields exactly the same events with a callback, without one, and with one that fails", async () => {
+      const without = await run(undefined);
+      const withCallback = await run(() => {});
+      const failing = await run(() => Promise.reject(new Error("the usage store is down")));
+      const throwing = await run(() => {
+        throw new Error("the usage store is down");
+      });
+
+      expect(types(without)).toEqual(["status", "render", "text", "done"]);
+      expect(withCallback).toEqual(without);
+      expect(failing).toEqual(without);
+      expect(throwing).toEqual(without);
+    });
+
+    it("reports nothing for a turn whose reply carries no usage", async () => {
+      const onUsage = vi.fn();
+      const { model } = fakeModel([reply([text("Hello")])]);
+
+      await collect(
+        runAgent({
+          tool: tool("wall-texture"),
+          settings: settings(),
+          turns: hello,
+          attachments: noPhoto,
+          deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage, onUsage },
+        }),
+      );
+
+      expect(onUsage).not.toHaveBeenCalled();
+    });
+  });
+
+  // Review Focus 4 and 5: a render refused by a limit ends the reply.
+  it("stops without another model turn when a render is refused by a limit", async () => {
+    const { model, requests } = fakeModel([
+      reply([
+        toolUse("render_room", { instruction: "Paint the wall sage green." }),
+        toolUse("render_room", { instruction: "Paint the wall navy." }),
+      ]),
+      reply([text("This must never be asked for.")]),
+    ]);
+    const { render, calls } = fakeRender();
+
+    const events = await collect(
+      runAgent({
+        tool: tool("wall-texture"),
+        settings: settings(),
+        turns: hello,
+        attachments: withPhoto(),
+        deps: {
+          model,
+          catalog: demoCatalog,
+          render,
+          storeProductImage,
+          beforeRender: async () => ({ reason: "quota", message: "No free designs are left this month." }),
+        },
+      }),
+    );
+
+    expect(events).toEqual([
+      { type: "limit", reason: "quota", message: "No free designs are left this month." },
+      { type: "done" },
+    ]);
+    expect(calls).toHaveLength(0);
+    expect(requests).toHaveLength(1);
+  });
 });

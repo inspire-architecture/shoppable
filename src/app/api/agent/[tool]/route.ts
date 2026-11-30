@@ -1,13 +1,19 @@
 import { checkAccess } from "@/agent/access";
 import { isConnected, readAgentEnv } from "@/agent/config";
 import { type AgentEvent, encodeAgentEvent } from "@/agent/events";
+import { describeFailure } from "@/agent/log";
 import { runAgent } from "@/agent/loop";
 import { createModelClient } from "@/agent/model";
 import { createProductImageStore } from "@/agent/product-images";
 import { createRenderFn } from "@/agent/render";
 import { agentRequestSchema, describeIssues } from "@/agent/request";
 import { demoCatalog } from "@/catalog/demo";
+import { getAccountSource } from "@/designs/current-source";
+import { saveDesign } from "@/designs/store";
 import { getTool } from "@/tools/registry";
+import { getUsageSource } from "@/usage/current-source";
+import { checkLimits, limitMessage } from "@/usage/limits";
+import { usageRecorder } from "@/usage/record";
 
 export const dynamic = "force-dynamic";
 // A reply can wait on several model turns and a render.
@@ -16,8 +22,12 @@ export const maxDuration = 300;
 /** A conversation of the largest size allowed is far smaller than this. */
 const MAX_BODY_BYTES = 512 * 1024;
 
-function refuse(status: number, error: string): Response {
-  return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+/** `reason` lets the workspace tell the refusals apart without reading the text. */
+function refuse(status: number, error: string, reason?: string): Response {
+  return Response.json(
+    reason === undefined ? { error } : { error, reason },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 /** The agent's events as a server-sent event stream. */
@@ -45,21 +55,29 @@ function eventStream(events: AsyncGenerator<AgentEvent>): ReadableStream<Uint8Ar
  * Body: `{ settings, turns, attachments }`, see `agentRequestSchema`.
  * Response: `text/event-stream`, one `data: <AgentEvent as JSON>` frame per
  * event, ending with `{"type":"done"}`. Refusals before the stream starts are
- * JSON: `{ error }` with status 401, 503, 404 or 400.
+ * JSON, `{ error, reason? }`: 401 without a signed-in, confirmed user, 403 for
+ * another site's request, 503 while the agent is not connected, 404, 400, 429
+ * when the month's free designs are used up ("quota"), and 503 when the tools
+ * are paused for the day ("paused") or the usage cannot be read
+ * ("unavailable").
+ *
+ * The order matters: who is asking, then whether the limits allow it, and
+ * only then is a model or image client made.
  */
 export async function POST(
   request: Request,
   context: { params: Promise<{ tool: string }> },
 ): Promise<Response> {
-  // Access first: nothing else happens for a request without the code.
-  const denied = checkAccess(request);
-  if (denied) {
-    return denied;
+  // Access first: nothing else happens for a visitor who is not signed in.
+  const access = await checkAccess(request);
+  if ("denied" in access) {
+    return access.denied;
   }
+  const { session } = access;
 
   const env = readAgentEnv();
   if (!isConnected(env)) {
-    return refuse(503, "The agent is not connected.");
+    return refuse(503, "The agent is not connected.", "not-connected");
   }
 
   const { tool: slug } = await context.params;
@@ -83,12 +101,30 @@ export async function POST(
     return refuse(400, `The request is not valid. ${describeIssues(parsed.error)}`);
   }
 
+  // The quota and the day's spending cap, before anything is spent. Both the
+  // usage store and the account's data are taken hold of here, while the
+  // request's cookies can still be read; the stream runs after this returns.
+  const usage = await getUsageSource().catch(() => null);
+  const limits = { source: usage };
+  const verdict = await checkLimits(session, limits);
+  if (!verdict.allowed) {
+    return refuse(verdict.reason === "quota" ? 429 : 503, limitMessage(verdict.reason), verdict.reason);
+  }
+  const accounts = await getAccountSource().catch(() => null);
+  const record = usageRecorder({
+    source: usage,
+    userId: session.userId,
+    toolSlug: tool.slug,
+    model: env.model,
+  });
+  const { settings, attachments } = parsed.data;
+
   // Only now are the clients constructed, with keys that stay on the server.
   const events = runAgent({
     tool,
-    settings: parsed.data.settings,
+    settings,
     turns: parsed.data.turns,
-    attachments: parsed.data.attachments,
+    attachments,
     deps: {
       model: createModelClient({
         apiKey: env.anthropicApiKey,
@@ -98,6 +134,41 @@ export async function POST(
       catalog: demoCatalog,
       render: createRenderFn({ falKey: env.falKey, signal: request.signal }),
       storeProductImage: createProductImageStore({ falKey: env.falKey }),
+      onUsage: record.modelTurn,
+      // Asked again before every picture, so that one conversation cannot
+      // run past either limit.
+      async beforeRender() {
+        const again = await checkLimits(session, limits);
+        return again.allowed ? null : { reason: again.reason, message: limitMessage(again.reason) };
+      },
+      // A picture that was made is counted, then kept in the user's history.
+      // Neither step may cost the user the picture they are about to see.
+      async afterRender(rendered) {
+        await record.render();
+        if (accounts === null) {
+          return { designId: null };
+        }
+        try {
+          const saved = await saveDesign(
+            {
+              userId: session.userId,
+              toolSlug: tool.slug,
+              settings,
+              photoUrl: rendered.photoUrl,
+              renderUrl: rendered.imageUrl,
+              items: rendered.items,
+              total: rendered.total,
+              currency: rendered.currency,
+            },
+            { source: accounts },
+          );
+          return { designId: saved.id };
+        } catch (error) {
+          // Never the error's message: it can quote an address of a picture.
+          console.error(`[agent] a design was not saved to the history: ${describeFailure(error)}`);
+          return { designId: null };
+        }
+      },
     },
   });
 

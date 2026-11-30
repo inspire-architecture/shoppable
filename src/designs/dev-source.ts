@@ -9,8 +9,8 @@ import type { AccountSource } from "./source";
 import type { StoredDesignWithItems } from "./types";
 
 // The data half of the development-only fake data source: a made-up person
-// with, in the "designs" mode, six designs built from the example designs in
-// public/designs. It is reached only through devFakeMode() in src/auth/env.ts,
+// with, in every mode but "empty" and "signed-out", six designs built from the
+// example designs in public/designs. It is reached only through devFakeMode() in src/auth/env.ts,
 // which refuses it in a production build. Nothing is saved between restarts.
 
 /** The tool each made-up design is said to have been made with. */
@@ -37,7 +37,7 @@ function seed(mode: DevFakeMode): MemoryState {
     market: "GB",
     createdAt: new Date(Date.now() - 70 * 86_400_000).toISOString(),
   });
-  if (mode !== "designs") {
+  if (mode === "empty" || mode === "signed-out") {
     return state;
   }
   getAllDesigns().forEach((example, index) => {
@@ -62,6 +62,7 @@ function seed(mode: DevFakeMode): MemoryState {
       currency: example.currency,
       createdAt: made.toISOString(),
       items: example.items.map((item, position) => ({
+        id: uuid(1000 + index * 100 + position),
         position,
         productId: null,
         name: item.name,

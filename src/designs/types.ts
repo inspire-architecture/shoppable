@@ -20,6 +20,8 @@ export const DISPLAY_NAME_MAX = 80;
 
 /** One line of a saved design's shopping list. */
 export type StoredItem = {
+  /** The row's id, made on the server. A link to the retailer goes by it: /go/<id>. */
+  id: string;
   position: number;
   productId: string | null;
   name: string;

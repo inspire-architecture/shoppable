@@ -76,11 +76,11 @@ describe("tool page", () => {
     expect(screen.getByTestId("workspace")).toHaveAttribute("data-tool", "interior-design");
   });
 
-  it("says that the tool is in development and needs an access code for now", async () => {
+  it("says that the tool is in development and needs an account to use", async () => {
     render(await ToolPage(params("interior-design")));
 
     expect(screen.getAllByText(/in development/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/needs an access code for now/)).toBeInTheDocument();
+    expect(screen.getByText(/needs an account to use/)).toBeInTheDocument();
   });
 
   it("links back to the directory", async () => {

@@ -5,6 +5,7 @@ import type { ShoppingListDesign, ShoppingListItem } from "@/components/shopping
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { formatDate } from "@/lib/format";
+import { itemLinkId } from "@/lib/go-link";
 import { getTool } from "@/tools/registry";
 import { getStyle } from "@/tools/styles";
 import { pictureSrc } from "./pictures";
@@ -50,6 +51,8 @@ function toListItem(item: StoredItem): ShoppingListItem {
     widthCm: item.productId === null ? null : (demoCatalog.get(item.productId)?.widthCm ?? null),
     quantity: Math.max(1, Math.floor(item.quantity)),
     illustrative: item.illustrative,
+    // The link itself goes by the item's id, through /go on this site.
+    linkId: itemLinkId(item.id),
   };
 }
 

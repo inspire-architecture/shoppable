@@ -7,7 +7,6 @@ import {
   deleteAccount,
   deleteDesign,
   designsThisMonth,
-  freeDesignsPerMonth,
   getDesign,
   getProfile,
   listDesigns,
@@ -75,6 +74,7 @@ describe("saveDesign", () => {
 
     expect(state.designs[0].items).toEqual([
       {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         position: 0,
         productId: "navy-velvet-sofa-gb",
         name: "Navy velvet three-seater sofa with chrome sled legs",
@@ -87,6 +87,7 @@ describe("saveDesign", () => {
         url: null,
       },
       {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         position: 1,
         productId: "not-in-the-catalogue",
         name: "Round white marble coffee table with chrome frame",
@@ -99,6 +100,9 @@ describe("saveDesign", () => {
         url: null,
       },
     ]);
+    // Every item has an id of its own: a link to a retailer goes by it.
+    const ids = state.designs[0].items.map((item) => item.id);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it("names a design after the tool when the brief has no room type", async () => {
@@ -464,19 +468,5 @@ describe("openDesignPicture", () => {
     );
 
     expect(await openDesignPicture(ANNA, "00000000-0000-4000-8000-00000000000f", "render", { source })).toBeNull();
-  });
-});
-
-describe("freeDesignsPerMonth", () => {
-  it("is three unless FREE_DESIGNS_PER_MONTH says otherwise", () => {
-    expect(freeDesignsPerMonth({})).toBe(3);
-    expect(freeDesignsPerMonth({ FREE_DESIGNS_PER_MONTH: "5" })).toBe(5);
-    expect(freeDesignsPerMonth({ FREE_DESIGNS_PER_MONTH: "0" })).toBe(0);
-  });
-
-  it("falls back to three for a value that is not a whole number of designs", () => {
-    for (const value of ["", "many", "-1", "2.5"]) {
-      expect(freeDesignsPerMonth({ FREE_DESIGNS_PER_MONTH: value }), value).toBe(3);
-    }
   });
 });

@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import {
   type DragEvent,
-  type FormEvent,
   useCallback,
   useEffect,
   useId,
@@ -10,20 +10,15 @@ import {
   useRef,
   useState,
 } from "react";
-import type { AgentEvent, Attachments, ChatTurn } from "@/agent/events";
+import type { AgentEvent, Attachments, ChatTurn, LimitReason } from "@/agent/events";
+import { type AgentStatus, parseAgentStatus, type ToolAccount } from "@/agent/status";
+import { signInPath } from "@/auth/return-path";
 import { BrandMark, PlusIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
 import { mediaSrc } from "@/lib/media";
 import { getStyle } from "@/tools/styles";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
-import {
-  ACCESS_HEADER,
-  checkAccessCode,
-  forgetAccessCode,
-  readAccessCode,
-  storeAccessCode,
-} from "./access-code";
 import { currencyOf } from "./budget-control";
 import { AttachmentTray, ChatLog, Composer, FileButton } from "./chat";
 import { ControlsPanel } from "./controls-panel";
@@ -47,6 +42,9 @@ const MAX_TURNS = 40;
 const MAX_TURN_LENGTH = 4000;
 
 type Connection = "checking" | "connected" | "not-connected" | "unreachable";
+
+/** What the server said about the agent and about this visitor, once it has answered. */
+type Standing = "checking" | "unreachable" | AgentStatus;
 
 const initialSettings: ToolSettings = {
   market: "GB",
@@ -192,33 +190,42 @@ export function summarise(
 }
 
 /**
- * Asks the server whether the agent is connected. Null when the question was
- * withdrawn before it was answered.
+ * Asks the server whether the agent is connected and where this visitor
+ * stands with it. Null when the question was withdrawn before it was answered.
  */
-async function readConnection(signal?: AbortSignal): Promise<Connection | null> {
+async function readStanding(signal?: AbortSignal): Promise<Standing | null> {
   try {
-    const response = await fetch("/api/agent/status", { cache: "no-store", signal });
-    const body: unknown = response.ok ? await response.json() : null;
-    if (typeof body !== "object" || body === null || !("connected" in body)) {
-      return "unreachable";
-    }
-    return body.connected === true ? "connected" : "not-connected";
+    const response = await fetch("/api/agent/status", {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal,
+    });
+    const status = response.ok ? parseAgentStatus(await response.json()) : null;
+    return status ?? "unreachable";
   } catch {
     return signal?.aborted ? null : "unreachable";
   }
 }
 
-/** The server's readable message from a refusal, when it sent one. */
-async function refusalMessage(response: Response): Promise<string | null> {
+/** The server's readable message and its reason from a refusal, when it sent them. */
+async function readRefusal(response: Response): Promise<{ message: string | null; reason: string | null }> {
   try {
     const body: unknown = await response.json();
-    if (typeof body === "object" && body !== null && "error" in body) {
-      return typeof body.error === "string" && body.error !== "" ? body.error : null;
+    if (typeof body === "object" && body !== null) {
+      const { error, reason } = body as Record<string, unknown>;
+      return {
+        message: typeof error === "string" && error !== "" ? error : null,
+        reason: typeof reason === "string" ? reason : null,
+      };
     }
   } catch {
     // Not JSON: a proxy's error page, for example. Its text is not shown.
   }
-  return null;
+  return { message: null, reason: null };
+}
+
+function isLimit(reason: string | null): reason is LimitReason {
+  return reason === "quota" || reason === "paused" || reason === "unavailable";
 }
 
 function previewOf(file: File): string | null {
@@ -234,8 +241,12 @@ function previewOf(file: File): string | null {
  * brief, whose values go with every message. The conversation lives here, in
  * the browser, and nowhere else.
  *
- * Nothing is simulated. Whether the agent is connected is asked of the
- * server; while it is not, there is a notice where the message box would be.
+ * Nothing is simulated. Whether the agent is connected, and whether this
+ * visitor is signed in and has free designs left, is asked of the server.
+ * Until the chat can be used there is a notice where the message box would
+ * be: that the agent is not connected, a "Sign in to use this tool" panel,
+ * or what stops new designs for now. The page itself is public; only using
+ * the tool needs an account.
  */
 export function Workspace({
   tool,
@@ -247,9 +258,7 @@ export function Workspace({
   labels: WorkspaceLabels;
 }) {
   const briefId = useId();
-  const [connection, setConnection] = useState<Connection>("checking");
-  const [code, setCode] = useState<string | null>(null);
-  const [accessNotice, setAccessNotice] = useState<string | null>(null);
+  const [standing, setStanding] = useState<Standing>("checking");
   const [settings, setSettings] = useState(initialSettings);
   const [messages, dispatch] = useReducer(logReducer, tool, openingLog);
   const [busy, setBusy] = useState(false);
@@ -264,21 +273,28 @@ export function Workspace({
   const uploads = useRef<Partial<Record<AttachmentKind, { file: File; controller: AbortController }>>>({});
   const previews = useRef<string[]>([]);
 
-  const applyConnection = useCallback((result: Connection | null) => {
-    if (result === null) {
-      return;
+  const applyStanding = useCallback((result: Standing | null) => {
+    if (result !== null) {
+      setStanding(result);
     }
-    if (result === "connected") {
-      setCode(readAccessCode());
-    }
-    setConnection(result);
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
-    void readConnection(controller.signal).then(applyConnection);
+    void readStanding(controller.signal).then(applyStanding);
     return () => controller.abort();
-  }, [applyConnection]);
+  }, [applyStanding]);
+
+  const connection: Connection =
+    typeof standing === "string" ? standing : standing.connected ? "connected" : "not-connected";
+  const account: ToolAccount | null = typeof standing === "string" ? null : standing.account;
+  const designs = typeof standing === "string" ? null : standing.designs;
+  /** The chat can be used: connected, signed in, and no limit in the way. */
+  const ready = connection === "connected" && account === "ok";
+
+  /** The server said something new about this visitor: signed out, or at a limit. */
+  const setAccount = (next: ToolAccount) =>
+    setStanding((current) => (typeof current === "string" ? current : { ...current, account: next }));
 
   // Leaving the page ends whatever is under way and frees the previews.
   useEffect(() => {
@@ -300,11 +316,21 @@ export function Workspace({
     return `m${counter.current}`;
   };
 
-  /** The server turned the code away: ask for it again. */
-  const loseAccess = () => {
-    forgetAccessCode();
-    setCode(null);
-    setAccessNotice(labels.access.rejected);
+  /** A refusal that is about the visitor, not about the message: the workspace changes state. */
+  const applyRefusal = (status: number, reason: string | null): boolean => {
+    if (status === 401) {
+      setAccount(reason === "unconfirmed" ? "unconfirmed" : "signed-out");
+      return true;
+    }
+    if (isLimit(reason)) {
+      setAccount(reason);
+      return true;
+    }
+    if (status === 503) {
+      setStanding((current) => (typeof current === "string" ? current : { ...current, connected: false }));
+      return true;
+    }
+    return false;
   };
 
   const setAttachment = (
@@ -313,7 +339,7 @@ export function Workspace({
   ) => (kind === "photo" ? setPhoto(update) : setReference(update));
 
   const startUpload = (kind: AttachmentKind, file: File) => {
-    if (code === null) {
+    if (!ready) {
       return;
     }
     uploads.current[kind]?.controller.abort();
@@ -354,7 +380,7 @@ export function Workspace({
         return;
       }
 
-      const result = await uploadImage(prepared.file, code, {
+      const result = await uploadImage(prepared.file, {
         signal: controller.signal,
         onProgress: (share) => {
           if (current()) {
@@ -378,9 +404,10 @@ export function Workspace({
             : state,
         );
       } else if (result.status === 401) {
+        // No longer signed in: the sign-in panel takes the place of the chat.
         delete uploads.current[kind];
         setAttachment(kind, () => null);
-        loseAccess();
+        setAccount("signed-out");
       } else if (result.reason !== "aborted") {
         setAttachment(kind, (state) =>
           state
@@ -408,7 +435,7 @@ export function Workspace({
 
   /** Asks the agent for a reply to a conversation that ends with the user's message. */
   const run = async (history: readonly ChatMessage[], replyId: string) => {
-    if (code === null) {
+    if (!ready) {
       return;
     }
     const controller = new AbortController();
@@ -442,8 +469,20 @@ export function Workspace({
       } else if (event.type === "status") {
         add({ kind: "status", message: event.message, active: true });
         setAnnouncement(event.message);
+      } else if (event.type === "limit") {
+        // No picture was made, and none will be for now: say why, and let the
+        // notice take the place of the message box.
+        add({ kind: "notice", message: event.message });
+        spoken.push(event.message);
+        setAccount(event.reason);
       } else if (event.type === "render") {
         add({ kind: "render", render: event, before, aspect: sentPhoto?.size ?? null });
+        // One more of the month's free designs is used.
+        setStanding((current) =>
+          typeof current === "string" || current.designs === null
+            ? current
+            : { ...current, designs: { ...current.designs, used: current.designs.used + 1 } },
+        );
         spoken.push(
           event.items.length > 0
             ? fill(labels.result.announcedWithList, {
@@ -460,24 +499,22 @@ export function Workspace({
     try {
       const response = await fetch(`/api/agent/${encodeURIComponent(tool.slug)}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", [ACCESS_HEADER]: code },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ settings, turns: toTurns(history), attachments }),
         cache: "no-store",
+        credentials: "same-origin",
         signal: controller.signal,
       });
 
-      if (response.status === 401 || response.status === 503) {
-        // Not a reply: the workspace itself changes state.
-        await response.body?.cancel().catch(() => {});
-        dropped = true;
-        dispatch({ type: "drop", replyId });
-        if (response.status === 401) {
-          loseAccess();
+      if (!response.ok || response.body === null) {
+        const refusal = await readRefusal(response);
+        if (applyRefusal(response.status, refusal.reason)) {
+          // Not a reply: the workspace itself changes state.
+          dropped = true;
+          dispatch({ type: "drop", replyId });
         } else {
-          setConnection("not-connected");
+          fail(refusal.message ?? labels.errors.refused);
         }
-      } else if (!response.ok || response.body === null) {
-        fail((await refusalMessage(response)) ?? labels.errors.refused);
       } else {
         let finished = false;
         for await (const event of readAgentEvents(response.body, controller.signal)) {
@@ -523,8 +560,7 @@ export function Workspace({
   const last = messages.at(-1);
   const canRetry =
     !busy &&
-    code !== null &&
-    connection === "connected" &&
+    ready &&
     last?.role === "assistant" &&
     last.parts.some((part) => part.kind === "error") &&
     messages.at(-2)?.role === "user";
@@ -539,7 +575,6 @@ export function Workspace({
     void run(messages.slice(0, -1), replyId);
   };
 
-  const ready = connection === "connected" && code !== null;
   const started = messages.some((message) => message.role === "user");
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -584,7 +619,10 @@ export function Workspace({
         ? labels.connection.connected
         : labels.connection.notConnected;
 
-  // What stands in for the message box (a notice, the access-code form) comes
+  const toolPath = `/${locale}/tools/${tool.slug}`;
+  const left = designs === null ? null : Math.max(designs.limit - designs.used, 0);
+
+  // What stands in for the message box (a notice, the sign-in panel) comes
   // before the conversation; the message box itself comes after it.
   const compose = (
     <div className="ws-compose">
@@ -596,7 +634,14 @@ export function Workspace({
         </p>
       ) : null}
 
-      {connection === "not-connected" ? (
+      {connection === "not-connected" && account === "not-configured" ? (
+        <div role="status" className="ws-notice">
+          <p className="ws-notice-title">{labels.account.notConfiguredTitle}</p>
+          <p className="ws-notice-body">{labels.account.notConfiguredBody}</p>
+        </div>
+      ) : null}
+
+      {connection === "not-connected" && account !== "not-configured" ? (
         <div role="status" className="ws-notice">
           <p className="ws-notice-title">{labels.connection.notConnectedTitle}</p>
           <p className="ws-notice-body">{labels.connection.notConnectedBody}</p>
@@ -611,8 +656,8 @@ export function Workspace({
             type="button"
             className="pill pill-ghost pill-sm mt-4"
             onClick={() => {
-              setConnection("checking");
-              void readConnection().then(applyConnection);
+              setStanding("checking");
+              void readStanding().then(applyStanding);
             }}
           >
             {labels.connection.checkAgain}
@@ -620,17 +665,84 @@ export function Workspace({
         </div>
       ) : null}
 
-      {connection === "connected" && code === null ? (
-        <AccessForm
-          toolSlug={tool.slug}
-          notice={accessNotice}
-          onAccepted={(accepted) => {
-            storeAccessCode(accepted);
-            setAccessNotice(null);
-            setCode(accepted);
-          }}
-          labels={labels.access}
-        />
+      {connection === "connected" && account === "signed-out" ? (
+        <div role="status" className="ws-notice ws-gate" data-gate="sign-in">
+          <p className="ws-notice-title">{labels.account.signInTitle}</p>
+          <p className="ws-notice-body">{labels.account.signInBody}</p>
+          <p className="ws-gate-actions">
+            <Link href={signInPath(toolPath)} className="pill pill-primary pill-sm">
+              {labels.account.signIn}
+            </Link>
+            <Link
+              href={`/${locale}/sign-up?returnTo=${encodeURIComponent(toolPath)}`}
+              className="pill pill-ghost pill-sm"
+            >
+              {labels.account.create}
+            </Link>
+          </p>
+        </div>
+      ) : null}
+
+      {connection === "connected" && account === "unconfirmed" ? (
+        <div role="status" className="ws-notice ws-gate" data-gate="unconfirmed">
+          <p className="ws-notice-title">{labels.account.unconfirmedTitle}</p>
+          <p className="ws-notice-body">{labels.account.unconfirmedBody}</p>
+          <p className="ws-gate-actions">
+            <Link href={`/${locale}/account`} className="pill pill-ghost pill-sm">
+              {labels.account.toAccount}
+            </Link>
+          </p>
+        </div>
+      ) : null}
+
+      {connection === "connected" && account === "quota" ? (
+        <div role="status" className="ws-notice ws-gate" data-gate="quota">
+          <p className="ws-notice-title">{labels.account.quotaTitle}</p>
+          <p className="ws-notice-body">
+            {designs === null
+              ? labels.account.quotaBodyPlain
+              : fill(designs.limit === 1 ? labels.account.quotaBodyOne : labels.account.quotaBody, {
+                  limit: designs.limit,
+                })}
+          </p>
+          {designs !== null ? (
+            <div
+              role="img"
+              aria-label={fill(labels.account.meter, { used: designs.used, limit: designs.limit })}
+              className="meter ws-gate-meter"
+            >
+              <div className="meter-fill" style={{ transform: "scaleX(1)" }} />
+            </div>
+          ) : null}
+          <p className="ws-gate-actions">
+            <Link href={`/${locale}/account/designs`} className="pill pill-ghost pill-sm">
+              {labels.account.myDesigns}
+            </Link>
+          </p>
+        </div>
+      ) : null}
+
+      {connection === "connected" && (account === "paused" || account === "unavailable") ? (
+        <div role="status" className="ws-notice ws-gate" data-gate={account}>
+          <p className="ws-notice-title">
+            {account === "paused" ? labels.account.pausedTitle : labels.account.unavailableTitle}
+          </p>
+          <p className="ws-notice-body">
+            {account === "paused" ? labels.account.pausedBody : labels.account.unavailableBody}
+          </p>
+          {account === "unavailable" ? (
+            <button
+              type="button"
+              className="pill pill-ghost pill-sm mt-4"
+              onClick={() => {
+                setStanding("checking");
+                void readStanding().then(applyStanding);
+              }}
+            >
+              {labels.connection.checkAgain}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {ready ? (
@@ -682,6 +794,7 @@ export function Workspace({
       aria-label={fill(labels.region, { name: tool.name })}
       className="ws"
       data-connection={connection}
+      data-account={account ?? undefined}
       data-ready={ready}
       data-brief-open={briefOpen}
     >
@@ -694,25 +807,16 @@ export function Workspace({
             {stateLabel}
           </p>
         ) : null}
-        {ready ? (
-          <button
-            type="button"
-            className="ws-text-button ml-auto"
-            onClick={() => {
-              request.current?.abort();
-              // An upload under way was sent with the code; it goes too.
-              for (const kind of ["photo", "reference"] as const) {
-                if ((kind === "photo" ? photo : reference)?.status === "uploading") {
-                  removeAttachment(kind);
-                }
-              }
-              forgetAccessCode();
-              setCode(null);
-              setAccessNotice(null);
-            }}
-          >
-            {labels.access.forget}
-          </button>
+        {ready && left !== null && designs !== null ? (
+          <p className="ws-bar-allowance">
+            {/* The full sentence, and a short form where the bar is narrow. */}
+            <span className="ws-bar-allowance-long" data-testid="designs-left">
+              <span className="t-figure">{left}</span> {fill(labels.account.left, { limit: designs.limit })}
+            </span>
+            <span className="ws-bar-allowance-short">
+              <span className="t-figure">{left}</span> {fill(labels.account.leftShort, { limit: designs.limit })}
+            </span>
+          </p>
         ) : null}
       </div>
 
@@ -749,73 +853,5 @@ export function Workspace({
         {announcement}
       </p>
     </section>
-  );
-}
-
-/** Asks for the access code and checks it with the server before it is kept. */
-function AccessForm({
-  toolSlug,
-  notice,
-  onAccepted,
-  labels,
-}: {
-  toolSlug: string;
-  /** Why the form is shown again, when a stored code was turned away. */
-  notice: string | null;
-  onAccepted: (code: string) => void;
-  labels: WorkspaceLabels["access"];
-}) {
-  const id = useId();
-  const [value, setValue] = useState("");
-  const [checking, setChecking] = useState(false);
-  const [problem, setProblem] = useState(notice);
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const code = value.trim();
-    if (code === "" || checking) {
-      return;
-    }
-    setChecking(true);
-    setProblem(null);
-    const result = await checkAccessCode(toolSlug, code);
-    if (result === "accepted") {
-      onAccepted(code);
-      return;
-    }
-    setChecking(false);
-    setProblem(result === "rejected" ? labels.rejected : labels.failed);
-  };
-
-  return (
-    <form className="ws-notice ws-access" onSubmit={submit}>
-      <p className="ws-notice-title">{labels.title}</p>
-      <p className="ws-notice-body">{labels.body}</p>
-      <div className="ws-access-row">
-        <label htmlFor={`${id}-code`} className="sr-only">
-          {labels.label}
-        </label>
-        <input
-          id={`${id}-code`}
-          type="password"
-          className="ws-input"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={labels.label}
-          aria-describedby={problem !== null ? `${id}-problem` : undefined}
-          aria-invalid={problem !== null}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
-        <button type="submit" className="pill pill-primary pill-sm" disabled={checking || value.trim() === ""}>
-          {checking ? labels.checking : labels.submit}
-        </button>
-      </div>
-      {problem !== null ? (
-        <p id={`${id}-problem`} role="alert" className="ws-access-problem">
-          {problem}
-        </p>
-      ) : null}
-    </form>
   );
 }

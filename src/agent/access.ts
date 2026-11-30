@@ -1,30 +1,32 @@
 import "server-only";
-import { createHash, timingSafeEqual } from "node:crypto";
-import { readAgentEnv } from "./config";
+import { isSameOrigin } from "@/auth/same-origin";
+import { getSession, type Session } from "@/auth/session";
 
-export const ACCESS_HEADER = "x-access-code";
-
-function digest(value: string): Buffer {
-  return createHash("sha256").update(value, "utf8").digest();
+function refuse(status: number, error: string, reason: string): Response {
+  return Response.json({ error, reason }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 /**
- * Guards an agent endpoint. Returns a 401 response when the request does not
- * carry the right `x-access-code`, and null when it may go ahead. Call it
- * before any other work. While no access code is configured nobody gets in.
+ * Guards an endpoint of the tools: the request must come from a page of this
+ * site, from a signed-in user whose email address is confirmed. Returns the
+ * session, or the response to send instead (403 for another site's request,
+ * 401 otherwise). Call it before any other work.
+ *
+ * The session is the one the auth service confirms from the cookie; nothing
+ * the request says about who sent it is used.
  */
-export function checkAccess(request: Request): Response | null {
-  const expected = readAgentEnv().accessCode;
-  const given = request.headers.get(ACCESS_HEADER) ?? "";
-
-  // Both sides are hashed first, so the comparison takes the same time for a
-  // code of any length and for no configured code at all.
-  const matches = timingSafeEqual(digest(given), digest(expected ?? ""));
-  if (expected !== null && matches) {
-    return null;
+export async function checkAccess(request: Request): Promise<{ session: Session } | { denied: Response }> {
+  if (!isSameOrigin(request)) {
+    return { denied: refuse(403, "This request did not come from the site.", "cross-site") };
   }
-  return Response.json(
-    { error: "A valid access code is required." },
-    { status: 401, headers: { "Cache-Control": "no-store" } },
-  );
+  const session = await getSession();
+  if (session === null) {
+    return { denied: refuse(401, "Sign in to use the tools.", "signed-out") };
+  }
+  if (!session.emailConfirmed) {
+    return {
+      denied: refuse(401, "Confirm your email address to use the tools.", "unconfirmed"),
+    };
+  }
+  return { session };
 }

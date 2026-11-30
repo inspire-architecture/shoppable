@@ -9,6 +9,7 @@ import {
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
+import { exampleLinkId } from "@/lib/go-link";
 import { productThumb } from "@/lib/product-thumbs";
 import { ShopLink } from "./shop-link";
 import { Chip } from "./ui/chip";
@@ -17,7 +18,14 @@ import { Chip } from "./ui/chip";
  * An item of a user's own design may be a product of the demo catalogue,
  * which no retailer sells. It is then labelled illustrative and has no link.
  */
-export type ShoppingListItem = DesignItem & { illustrative?: boolean };
+export type ShoppingListItem = DesignItem & {
+  illustrative?: boolean;
+  /**
+   * The id the server knows this item's retailer link by, for an item of a
+   * saved design. An example design's items get theirs from the design's slug.
+   */
+  linkId?: string | null;
+};
 export type ShoppingListDesign = Omit<Design, "items"> & { items: ShoppingListItem[] };
 
 export function ShoppingList({
@@ -115,6 +123,11 @@ export function ShoppingList({
                   <p className="mt-3">
                     <ShopLink
                       item={item}
+                      linkId={
+                        design.isExample
+                          ? exampleLinkId(design.slug, index)
+                          : (item.linkId ?? null)
+                      }
                       label={
                         item.retailer ? t.linkLabelAt(item.retailer) : t.linkLabel
                       }

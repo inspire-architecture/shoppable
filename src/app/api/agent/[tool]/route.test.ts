@@ -6,7 +6,24 @@ import { clearProductImageCache } from "@/agent/product-images";
 import { createRenderFn } from "@/agent/render";
 import { uploadImage } from "@/agent/storage";
 import { fakeModel, fakeRender, reply, text, toolUse } from "@/agent/test-helpers";
+import { isAdmin } from "@/auth/admin";
+import { getSession, type Session } from "@/auth/session";
+import { getAccountSource } from "@/designs/current-source";
+import { emptyMemoryState, memorySource } from "@/designs/memory-source";
+import { saveDesign } from "@/designs/store";
+import { getUsageSource } from "@/usage/current-source";
+import { emptyUsageMemory, memoryUsageSource, type UsageMemory } from "@/usage/memory-source";
+import { modelCostUsd } from "@/usage/prices";
+import type { UsageEvent } from "@/usage/source";
 import { POST } from "./route";
+
+// Who is signed in, where usage is recorded and where designs are kept are
+// all fakes: no auth service and no database is talked to.
+vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/auth/admin", () => ({ isAdmin: vi.fn() }));
+vi.mock("@/usage/current-source", () => ({ getUsageSource: vi.fn() }));
+vi.mock("@/designs/current-source", () => ({ getAccountSource: vi.fn() }));
+vi.mock("@/designs/store", () => ({ saveDesign: vi.fn() }));
 
 vi.mock("@/agent/model", () => ({ createModelClient: vi.fn() }));
 vi.mock("@/agent/render", async (importOriginal) => ({
@@ -20,7 +37,13 @@ vi.mock("@/agent/storage", async (importOriginal) => ({
   uploadImage: vi.fn(),
 }));
 
-const CODE = "let-me-in-please";
+const SAM: Session = {
+  userId: "11111111-1111-4111-8111-111111111111",
+  email: "sam@example.com",
+  emailConfirmed: true,
+  name: "Sam Taylor",
+};
+const DESIGN_ID = "99999999-9999-4999-8999-999999999999";
 const STORED_URL = "https://storage.example/files/black-desk-lamp.jpg";
 const ANTHROPIC = "sk-ant-test-0123456789";
 const FAL = "fal-test-key-id:fal-test-key-secret";
@@ -43,18 +66,47 @@ function body(patch: Record<string, unknown> = {}): Record<string, unknown> {
 function post(
   slug: string,
   payload: unknown,
-  code: string | null = CODE,
+  headers: Record<string, string> = { origin: "http://localhost" },
 ): [Request, { params: Promise<{ tool: string }> }] {
   const request = new Request(`http://localhost/api/agent/${slug}`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(code === null ? {} : { "x-access-code": code }),
-    },
+    headers: { "content-type": "application/json", ...headers },
     body: typeof payload === "string" ? payload : JSON.stringify(payload),
   });
   return [request, { params: Promise.resolve({ tool: slug }) }];
 }
+
+function used(kind: "render" | "model", at: string, costUsd: number | null, userId = SAM.userId): UsageEvent {
+  return {
+    userId,
+    toolSlug: "interior-design",
+    kind,
+    model: null,
+    inputTokens: null,
+    outputTokens: null,
+    costUsd,
+    createdAt: at,
+  };
+}
+
+/** A model turn with the token counts the API would report. */
+function counted(message: ReturnType<typeof reply>, input: number, output: number) {
+  return {
+    ...message,
+    usage: {
+      input_tokens: input,
+      output_tokens: output,
+      cache_creation_input_tokens: null,
+      cache_read_input_tokens: null,
+    },
+  };
+}
+
+const ROOM = {
+  photoUrl: "https://files.example/room.jpg",
+  photoSize: { width: 3024, height: 4032 },
+  referenceUrl: null,
+};
 
 /** Reads a server-sent event stream into the events it carries. */
 async function readEvents(response: Response): Promise<AgentEvent[]> {
@@ -71,9 +123,20 @@ async function readEvents(response: Response): Promise<AgentEvent[]> {
 }
 
 let logged: MockInstance<typeof console.error>;
+let usage: UsageMemory;
 
 beforeEach(() => {
-  vi.stubEnv("TOOLS_ACCESS_CODE", CODE);
+  vi.useFakeTimers({ now: new Date("2026-11-30T15:00:00.000Z"), toFake: ["Date"] });
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcdefgh.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+  vi.stubEnv("FREE_DESIGNS_PER_MONTH", undefined);
+  vi.stubEnv("DAILY_SPEND_CAP_USD", undefined);
+  usage = emptyUsageMemory();
+  vi.mocked(getSession).mockReset().mockResolvedValue(SAM);
+  vi.mocked(isAdmin).mockReset().mockReturnValue(false);
+  vi.mocked(getUsageSource).mockReset().mockResolvedValue(memoryUsageSource(usage));
+  vi.mocked(getAccountSource).mockReset().mockResolvedValue(memorySource(emptyMemoryState()));
+  vi.mocked(saveDesign).mockReset().mockResolvedValue({ id: DESIGN_ID, stored: true });
   vi.stubEnv("ANTHROPIC_API_KEY", ANTHROPIC);
   vi.stubEnv("FAL_KEY", FAL);
   vi.stubEnv("AGENT_MODEL", undefined);
@@ -87,32 +150,69 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   logged.mockRestore();
 });
 
 describe("POST /api/agent/[tool]", () => {
-  // Review Focus 5
-  it("answers 401 for a missing or wrong access code and never constructs the model or fal clients", async () => {
-    for (const code of [null, "", "wrong", `${CODE}x`]) {
-      const response = await POST(...post("wall-texture", body(), code));
-      expect(response.status, String(code)).toBe(401);
-      expect(response.headers.get("content-type")).toContain("application/json");
-    }
+  it("answers 401 as JSON for a visitor who is not signed in and never constructs the model or fal clients", async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+
+    const response = await POST(...post("wall-texture", body()));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.json()).toEqual({ error: expect.any(String), reason: "signed-out" });
     expect(createModelClient).not.toHaveBeenCalled();
     expect(createRenderFn).not.toHaveBeenCalled();
+    expect(getUsageSource).not.toHaveBeenCalled();
   });
 
-  it("checks access before anything else: a bad body or an unknown tool is still 401", async () => {
-    expect((await POST(...post("wall-texture", "{not json", null))).status).toBe(401);
-    expect((await POST(...post("no-such-tool", body(), "wrong"))).status).toBe(401);
+  it("answers 401 for a user whose email address is not confirmed", async () => {
+    vi.mocked(getSession).mockResolvedValue({ ...SAM, emailConfirmed: false });
+
+    const response = await POST(...post("wall-texture", body()));
+
+    expect(response.status).toBe(401);
+    expect((await response.json()).reason).toBe("unconfirmed");
     expect(createModelClient).not.toHaveBeenCalled();
   });
 
-  it("answers 401 for everyone while no access code is configured", async () => {
-    vi.stubEnv("TOOLS_ACCESS_CODE", "");
-    expect((await POST(...post("wall-texture", body(), ""))).status).toBe(401);
-    expect((await POST(...post("wall-texture", body(), CODE))).status).toBe(401);
+  it("checks who is asking before anything else: a bad body or an unknown tool is still 401", async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+
+    expect((await POST(...post("wall-texture", "{not json"))).status).toBe(401);
+    expect((await POST(...post("no-such-tool", body()))).status).toBe(401);
+    expect(createModelClient).not.toHaveBeenCalled();
+  });
+
+  it("is not opened by the access code of earlier versions", async () => {
+    vi.stubEnv("TOOLS_ACCESS_CODE", "let-me-in-please");
+    vi.mocked(getSession).mockResolvedValue(null);
+
+    const response = await POST(
+      ...post("wall-texture", body(), { origin: "http://localhost", "x-access-code": "let-me-in-please" }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(createModelClient).not.toHaveBeenCalled();
+  });
+
+  it("refuses a request that another site sent", async () => {
+    const response = await POST(...post("wall-texture", body(), { origin: "https://evil.example" }));
+
+    expect(response.status).toBe(403);
+    expect(createModelClient).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 while sign-in is not configured, whatever keys are set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+
+    const response = await POST(...post("wall-texture", body()));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).reason).toBe("not-connected");
     expect(createModelClient).not.toHaveBeenCalled();
   });
 
@@ -294,15 +394,336 @@ describe("POST /api/agent/[tool]", () => {
     expect(events[1]).toMatchObject({ total: 46, currency: "EUR" });
   });
 
-  it("puts no key and no access code in the stream", async () => {
+  it("puts no key in the stream", async () => {
     vi.mocked(createModelClient).mockReturnValue(
       fakeModel([new Error(`401 invalid key ${ANTHROPIC}`)]).model,
     );
     const response = await POST(...post("wall-texture", body()));
     const raw = await response.text();
     expect(raw).toContain('"type":"error"');
-    for (const secret of [ANTHROPIC, FAL, CODE]) {
+    for (const secret of [ANTHROPIC, FAL]) {
       expect(raw).not.toContain(secret);
     }
+  });
+
+  describe("limits", () => {
+    const renderThenReply = () =>
+      fakeModel([
+        counted(reply([toolUse("render_room", { instruction: "Paint the wall sage green." })]), 1200, 80),
+        counted(reply([text("Done.")]), 1500, 40),
+      ]).model;
+
+    function threeRendersThisMonth() {
+      usage.usage.push(
+        used("render", "2026-11-02T10:00:00.000Z", 0.03),
+        used("render", "2026-11-12T10:00:00.000Z", 0.03),
+        used("render", "2026-11-28T10:00:00.000Z", 0.03),
+      );
+    }
+
+    // Review Focus 4
+    it("refuses the fourth design of the month before any model or image call, with a clear message", async () => {
+      threeRendersThisMonth();
+
+      const response = await POST(...post("wall-texture", body({ attachments: ROOM })));
+
+      expect(response.status).toBe(429);
+      const refusal = await response.json();
+      expect(refusal.reason).toBe("quota");
+      expect(refusal.error).toMatch(/this month's free designs/);
+      expect(refusal.error).toMatch(/first of next month/);
+      expect(createModelClient).not.toHaveBeenCalled();
+      expect(createRenderFn).not.toHaveBeenCalled();
+      expect(uploadImage).not.toHaveBeenCalled();
+      expect(usage.usage).toHaveLength(3);
+    });
+
+    // Review Focus 4
+    it("does not limit an admin", async () => {
+      threeRendersThisMonth();
+      vi.mocked(isAdmin).mockReturnValue(true);
+      const { render, calls } = fakeRender();
+      vi.mocked(createModelClient).mockReturnValue(renderThenReply());
+      vi.mocked(createRenderFn).mockReturnValue(render);
+
+      const response = await POST(...post("wall-texture", body({ attachments: ROOM })));
+      const events = await readEvents(response);
+
+      expect(response.status).toBe(200);
+      expect(events.map((event) => event.type)).toEqual(["status", "render", "text", "done"]);
+      expect(calls).toHaveLength(1);
+      expect(isAdmin).toHaveBeenCalledWith(SAM);
+    });
+
+    it("lets the third design through and stops the fourth inside the same conversation, before the image call", async () => {
+      usage.usage.push(used("render", "2026-11-02T10:00:00.000Z", 0.03), used("render", "2026-11-12T10:00:00.000Z", 0.03));
+      const { model, requests } = fakeModel([
+        counted(
+          reply([
+            toolUse("render_room", { instruction: "Paint the wall sage green." }),
+            toolUse("render_room", { instruction: "Paint the wall navy." }),
+          ]),
+          1200,
+          80,
+        ),
+        counted(reply([text("This must never be asked for.")]), 1, 1),
+      ]);
+      const { render, calls } = fakeRender();
+      vi.mocked(createModelClient).mockReturnValue(model);
+      vi.mocked(createRenderFn).mockReturnValue(render);
+
+      const events = await readEvents(await POST(...post("wall-texture", body({ attachments: ROOM }))));
+
+      expect(events.map((event) => event.type)).toEqual(["status", "render", "limit", "done"]);
+      expect(events[2]).toMatchObject({ type: "limit", reason: "quota" });
+      expect(calls).toHaveLength(1);
+      expect(requests).toHaveLength(1);
+    });
+
+    // Review Focus 5
+    it("refuses a run once the day's spending cap is reached, without revealing any figure", async () => {
+      vi.stubEnv("DAILY_SPEND_CAP_USD", "5");
+      usage.usage.push(used("model", "2026-11-30T09:00:00.000Z", 5.2, "somebody-else"));
+
+      const response = await POST(...post("wall-texture", body()));
+
+      expect(response.status).toBe(503);
+      const raw = await response.text();
+      expect(JSON.parse(raw).reason).toBe("paused");
+      expect(raw).not.toMatch(/\d/);
+      expect(raw).not.toMatch(/\$|cost|spend|cap\b|budget/i);
+      expect(createModelClient).not.toHaveBeenCalled();
+      expect(createRenderFn).not.toHaveBeenCalled();
+    });
+
+    // Review Focus 5
+    it("still works for an admin when the cap is reached", async () => {
+      vi.stubEnv("DAILY_SPEND_CAP_USD", "5");
+      usage.usage.push(used("model", "2026-11-30T09:00:00.000Z", 5.2, "somebody-else"));
+      vi.mocked(isAdmin).mockReturnValue(true);
+
+      const response = await POST(...post("wall-texture", body()));
+
+      expect(response.status).toBe(200);
+      expect((await readEvents(response)).at(-1)).toEqual({ type: "done" });
+    });
+
+    it("stops a conversation before the image call when the cap is reached while it runs", async () => {
+      vi.stubEnv("DAILY_SPEND_CAP_USD", "0.003");
+      const { render, calls } = fakeRender();
+      // The first turn costs more than the whole cap.
+      vi.mocked(createModelClient).mockReturnValue(renderThenReply());
+      vi.mocked(createRenderFn).mockReturnValue(render);
+
+      const events = await readEvents(await POST(...post("wall-texture", body({ attachments: ROOM }))));
+
+      expect(events.map((event) => event.type)).toEqual(["limit", "done"]);
+      expect(events[0]).toMatchObject({ reason: "paused" });
+      expect(JSON.stringify(events[0])).not.toMatch(/\d/);
+      expect(calls).toHaveLength(0);
+    });
+
+    it("fails closed with a neutral message when the usage store cannot be reached", async () => {
+      usage.down = true;
+
+      const response = await POST(...post("wall-texture", body()));
+
+      expect(response.status).toBe(503);
+      const refusal = await response.json();
+      expect(refusal.reason).toBe("unavailable");
+      expect(refusal.error).not.toMatch(/database|store|usage|limit/i);
+      expect(createModelClient).not.toHaveBeenCalled();
+    });
+
+    it("fails closed when there is no usage store at all, but lets an admin work", async () => {
+      vi.mocked(getUsageSource).mockResolvedValue(null);
+      expect((await POST(...post("wall-texture", body()))).status).toBe(503);
+      expect(createModelClient).not.toHaveBeenCalled();
+
+      vi.mocked(isAdmin).mockReturnValue(true);
+      const response = await POST(...post("wall-texture", body()));
+      expect(response.status).toBe(200);
+      await response.text();
+    });
+  });
+
+  describe("usage", () => {
+    it("writes one usage row per model turn, with its tokens and computed cost, and one per render", async () => {
+      const { model } = fakeModel([
+        counted(reply([toolUse("render_room", { instruction: "Paint the wall sage green." })]), 12_000, 800),
+        counted(reply([text("Done.")]), 13_500, 120),
+      ]);
+      vi.mocked(createModelClient).mockReturnValue(model);
+
+      await (await POST(...post("wall-texture", body({ attachments: ROOM })))).text();
+
+      expect(usage.usage).toEqual([
+        {
+          userId: SAM.userId,
+          toolSlug: "wall-texture",
+          kind: "model",
+          model: "claude-sonnet-5-5",
+          inputTokens: 12_000,
+          outputTokens: 800,
+          costUsd: modelCostUsd("claude-sonnet-5-5", { inputTokens: 12_000, outputTokens: 800 }),
+          createdAt: "2026-11-30T15:00:00.000Z",
+        },
+        {
+          userId: SAM.userId,
+          toolSlug: "wall-texture",
+          kind: "render",
+          model: null,
+          inputTokens: null,
+          outputTokens: null,
+          costUsd: 0.03,
+          createdAt: "2026-11-30T15:00:00.000Z",
+        },
+        expect.objectContaining({ kind: "model", inputTokens: 13_500, outputTokens: 120 }),
+      ]);
+      expect(usage.usage[0].costUsd).toBeGreaterThan(0);
+    });
+
+    it("records a model without a price with its tokens and no cost", async () => {
+      vi.stubEnv("AGENT_MODEL", "some-other-model");
+      vi.mocked(createModelClient).mockReturnValue(fakeModel([counted(reply([text("Hi")]), 900, 50)]).model);
+
+      await (await POST(...post("wall-texture", body()))).text();
+
+      expect(usage.usage).toEqual([
+        expect.objectContaining({ model: "some-other-model", inputTokens: 900, outputTokens: 50, costUsd: null }),
+      ]);
+    });
+
+    it("records no render when the image service failed", async () => {
+      vi.mocked(createModelClient).mockReturnValue(
+        fakeModel([
+          counted(reply([toolUse("render_room", { instruction: "Paint the wall." })]), 100, 10),
+          counted(reply([text("It did not work.")]), 120, 10),
+        ]).model,
+      );
+      vi.mocked(createRenderFn).mockReturnValue(fakeRender(new Error("down")).render);
+
+      await (await POST(...post("wall-texture", body({ attachments: ROOM })))).text();
+
+      expect(usage.usage.map((event) => event.kind)).toEqual(["model", "model"]);
+      expect(saveDesign).not.toHaveBeenCalled();
+    });
+
+    it("goes on replying when the usage rows cannot be written", async () => {
+      vi.mocked(isAdmin).mockReturnValue(true);
+      usage.down = true;
+      vi.mocked(createModelClient).mockReturnValue(fakeModel([counted(reply([text("Hello")]), 100, 10)]).model);
+
+      const events = await readEvents(await POST(...post("wall-texture", body())));
+
+      expect(events).toEqual([{ type: "text", text: "Hello" }, { type: "done" }]);
+    });
+  });
+
+  describe("history", () => {
+    function renderOnce() {
+      const { model } = fakeModel([
+        counted(
+          reply([
+            toolUse("render_room", {
+              instruction: "Add the lamp.",
+              products: [{ id: "black-desk-lamp-de", quantity: 2 }],
+            }),
+          ]),
+          1000,
+          50,
+        ),
+        counted(reply([text("Added.")]), 1100, 20),
+      ]);
+      vi.mocked(createModelClient).mockReturnValue(model);
+      const settings = {
+        market: "DE",
+        roomType: "Home office",
+        style: "japandi",
+        budget: { max: 500 },
+        requirements: "Keep the desk.",
+      };
+      return { settings, request: post("lighting-design", body({ settings, attachments: ROOM })) };
+    }
+
+    it("saves the design after a successful render, for the session's user, and sends its id with the picture", async () => {
+      const accounts = memorySource(emptyMemoryState());
+      vi.mocked(getAccountSource).mockResolvedValue(accounts);
+      const { settings, request } = renderOnce();
+
+      const events = await readEvents(await POST(...request));
+
+      expect(saveDesign).toHaveBeenCalledTimes(1);
+      const [input, deps] = vi.mocked(saveDesign).mock.calls[0];
+      expect(input).toEqual({
+        userId: SAM.userId,
+        toolSlug: "lighting-design",
+        settings,
+        photoUrl: ROOM.photoUrl,
+        renderUrl: "https://files.example/render.jpg",
+        items: [expect.objectContaining({ productId: "black-desk-lamp-de", quantity: 2, price: 46 })],
+        total: 92,
+        currency: "EUR",
+      });
+      expect(deps?.source).toBe(accounts);
+      expect(events.find((event) => event.type === "render")).toMatchObject({
+        imageUrl: "https://files.example/render.jpg",
+        designId: DESIGN_ID,
+      });
+    });
+
+    it("takes the user's id from the session, whatever the body says", async () => {
+      const { request } = renderOnce();
+      const [original, context] = request;
+      const tampered = new Request(original.url, {
+        method: "POST",
+        headers: original.headers,
+        body: JSON.stringify({ ...(await original.json()), userId: "someone-else" }),
+      });
+
+      // An unknown field is refused outright.
+      expect((await POST(tampered, context)).status).toBe(400);
+      expect(saveDesign).not.toHaveBeenCalled();
+    });
+
+    // Review Focus 6
+    it("still shows the picture when the design cannot be saved, and logs the failure without the picture's address", async () => {
+      vi.mocked(saveDesign).mockRejectedValue(
+        new Error("insert failed for https://files.example/render.jpg and https://files.example/room.jpg"),
+      );
+      const { request } = renderOnce();
+
+      const events = await readEvents(await POST(...request));
+
+      expect(events.map((event) => event.type)).toEqual(["status", "render", "text", "done"]);
+      const shown = events[1];
+      expect(shown).toMatchObject({ type: "render", imageUrl: "https://files.example/render.jpg", total: 92 });
+      expect(shown).not.toHaveProperty("designId");
+      const log = JSON.stringify(logged.mock.calls);
+      expect(log).toContain("not saved");
+      expect(log).not.toContain("files.example");
+      // The render was made, so it still counts.
+      expect(usage.usage.filter((event) => event.kind === "render")).toHaveLength(1);
+    });
+
+    // Review Focus 6
+    it("shows the picture and the saved design when only the copy to storage failed", async () => {
+      vi.mocked(saveDesign).mockResolvedValue({ id: DESIGN_ID, stored: false });
+      const { request } = renderOnce();
+
+      const events = await readEvents(await POST(...request));
+
+      expect(events[1]).toMatchObject({ type: "render", designId: DESIGN_ID });
+    });
+
+    it("shows the picture without a saved design when the account's data cannot be reached", async () => {
+      vi.mocked(getAccountSource).mockRejectedValue(new Error("down"));
+      const { request } = renderOnce();
+
+      const events = await readEvents(await POST(...request));
+
+      expect(events.map((event) => event.type)).toEqual(["status", "render", "text", "done"]);
+      expect(saveDesign).not.toHaveBeenCalled();
+    });
   });
 });

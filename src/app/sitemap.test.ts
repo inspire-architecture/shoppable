@@ -55,10 +55,12 @@ describe("sitemap", () => {
 });
 
 describe("robots", () => {
-  it("allows all crawlers and points to the sitemap", () => {
+  it("allows all crawlers, keeps them off the redirect and the API, and points to the sitemap", () => {
     const result = robots();
 
-    expect(result.rules).toEqual({ userAgent: "*", allow: "/" });
+    expect(result.rules).toEqual({ userAgent: "*", allow: "/", disallow: ["/go/", "/api/"] });
+    // The admin panel is not named anywhere a visitor can read.
+    expect(JSON.stringify(result)).not.toMatch(/admin/i);
     expect(result.sitemap).toBe(`${siteConfig.url}/sitemap.xml`);
   });
 });

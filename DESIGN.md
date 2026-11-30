@@ -140,12 +140,25 @@ Primitives live in `src/components/ui/` and are plain server components.
   rule.
 - **Text link** (`.link`): ink, underlined with a `line-strong` hairline that
   turns ink on hover. Onward links end with an arrow.
+- **Field** (`auth/field.tsx`, `.field`): a 14px semibold label above a 48px
+  input at control radius, `raised` with a `line-strong` hairline, 16px text.
+  Under it a hint in `faint`, or, when the field is wrong, the problem in ink
+  at weight 600 with the alert pictogram; the input's hairline turns ink.
+  There is no error colour. A link that belongs to a field ("Forgot your
+  password?") sits opposite the label.
+- **Notice** (`auth/notice.tsx`, `.notice`): an outlined `raised` box at
+  control radius with the alert pictogram, an optional bold title and muted
+  text. It carries a problem with a whole form, the "not set up" state and
+  calm notes. On the page background it is `surface` at panel radius.
+- **Disabled**: a control or a form that cannot be used is shown at half
+  opacity and does not react to hover.
 
 Composite parts:
 
 - **Pill navigation** (`site-header.tsx`, `site-nav.tsx`): one floating pill,
   sticky at the top, 12px from the edge, centred, never wider than 760px. It
-  holds the wordmark, the links and the "In development" status. Fill is
+  holds the wordmark, the links, the "In development" status and the account
+  control. Fill is
   `--scrim` with `backdrop-filter: blur(18px)`; where backdrop filters are
   not supported the fill is solid `--surface`. Below 768px the pill holds the
   wordmark and a menu button; the links open in a panel underneath (16px
@@ -154,6 +167,15 @@ Composite parts:
   14px, muted, ink on hover, with a `raised` pill behind the hovered link.
   The "Tools" link is rendered only when the route `/[locale]/tools` exists
   (`src/lib/routes.ts`).
+- **Account control** (`auth/account-menu.tsx`, `.account`): the last thing
+  in the pill, in a landmark of its own. Signed out it is a 40px outlined
+  pill, "Sign in"; that is also the server markup and the page without
+  JavaScript. Signed in it is a 40px round `raised` button with the user's
+  initial, which opens a menu under the pill (panel radius, solid `surface`,
+  the float shadow): the user's name in muted text over a hairline, then
+  Account, My designs and Sign out as rows styled like the navigation links.
+  The menu follows the menu-button pattern: arrow keys, Home and End move,
+  Escape closes and returns focus.
 - **Card** (`.card`): `surface` fill, `line` border, card radius, 24px padding
   (32px from 1024px). Interactive cards lighten their border to `line-strong`
   on hover; nothing moves except a photograph inside, which scales to 1.04.
@@ -213,6 +235,16 @@ Composite parts:
     ("UK · Living room · Japandi · up to £2,000"), and the message box with a
     round ink send button inside it. An empty conversation holds a dashed drop
     target for the room photo.
+- **Sign-in pages** (`auth/auth-shell.tsx`): left-aligned like every other
+  page. The label, the `h1` with one emphasised phrase and a lead on the
+  left; on the right, from 1024px, a card with the form (under the heading
+  when narrow). The card holds a ghost "Continue with Google" pill, a
+  hairline divider with a label, the fields and one primary pill, all full
+  width. Under the text on wide screens: three ticked lines saying what an
+  account holds, and an example render as a photo tile with its "Example"
+  chip. Once a form is sent, a confirmation replaces it in the card: a round
+  outlined pictogram, an `h2` and muted text. The Google button is text only,
+  because the site shows no third-party logos.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

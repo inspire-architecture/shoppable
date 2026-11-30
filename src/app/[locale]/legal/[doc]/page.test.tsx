@@ -83,11 +83,25 @@ describe("legal page", () => {
     expect(container.textContent).toMatch(/does not change the price/);
   });
 
-  it("states that the site sets no cookies", async () => {
+  it("says which cookies the site sets and that none is for analytics or advertising", async () => {
     const { container } = render(await LegalPage(params("privacy")));
 
-    expect(container.textContent).toMatch(/sets no cookies/);
+    expect(container.textContent).not.toMatch(/sets no cookies|no accounts|No account is created/);
+    expect(container.textContent).toMatch(/only cookies .* keep you signed in/);
+    expect(container.textContent).toMatch(/strictly necessary/);
+    expect(container.textContent).toMatch(/no analytics, advertising or tracking/);
     expect(container.textContent).toMatch(/server logs/);
+  });
+
+  it("says what an account stores and that the text is a draft", async () => {
+    const { container } = render(await LegalPage(params("privacy")));
+    const text = container.textContent ?? "";
+
+    expect(text).toMatch(/your email address/);
+    expect(text).toMatch(/your name/);
+    expect(text).toMatch(/salted hash/);
+    expect(text).toMatch(/draft/);
+    expect(text).toMatch(/has not been reviewed by a lawyer/);
   });
 
   it("never prints a missing value as 'null' on any document", async () => {

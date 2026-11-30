@@ -52,7 +52,7 @@ export function SiteNav({
   }, [open]);
 
   return (
-    <nav aria-label={label} className="md:mx-auto">
+    <nav aria-label={label} className="ml-auto md:mx-auto">
       <noscript>
         <style>{NO_SCRIPT_CSS}</style>
       </noscript>

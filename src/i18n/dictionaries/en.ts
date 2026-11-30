@@ -15,7 +15,7 @@ const questions: Question[] = [
   {
     question: "Can I use it now?",
     answer:
-      "Not yet. The design tool is still being built. This site explains the idea and shows example designs. The tool pages need an access code while the tools are being tested, and there is no sign-up or waiting list at the moment.",
+      "Not yet. The design tool is still being built. This site explains the idea and shows example designs. You can create an account, but the tool pages still need an access code while the tools are being tested, and there is no waiting list at the moment.",
     legalLink: null,
   },
   {
@@ -45,7 +45,7 @@ const questions: Question[] = [
   {
     question: "What happens to a photo I upload?",
     answer:
-      "The upload on the tool pages works only with an access code, which is given to people testing the tools, so nobody else has anything to upload yet. A tester's photo is sent to an external image service, which keeps it for one day. There are no accounts and no cookies. Before the tool opens, the privacy policy will set out in full how room photos are stored and processed.",
+      "The upload on the tool pages works only with an access code, which is given to people testing the tools, so nobody else has anything to upload yet. A tester's photo is sent to an external image service, which keeps it for one day. The only cookies the site sets are the ones that keep you signed in to an account. Before the tool opens, the privacy policy will set out in full how room photos are stored and processed.",
     legalLink: "privacy",
   },
 ];
@@ -461,6 +461,113 @@ export const en = {
         announced: "A picture was rendered.",
         announcedWithList: "A picture was rendered, with a shopping list. Total {total}.",
       },
+    },
+  },
+  // Sign-in, sign-up and password pages, and the account menu of the header.
+  // Messages about an account never say whether an address is registered.
+  auth: {
+    label: "Account",
+    notConfigured: {
+      title: "Sign-in is not set up on this site yet",
+      body: "Accounts need a connection that this copy of the site does not have, so nothing can be sent from this page. The rest of the site works as usual.",
+    },
+    google: "Continue with Google",
+    or: "or with email",
+    email: "Email address",
+    password: "Password",
+    passwordHint: "At least 10 characters.",
+    pending: "One moment",
+    example: "Example design",
+    points: [
+      "Every design you make, kept with its date and the tool that made it",
+      "The shopping list of each design, with prices and a total",
+      "Your market, so prices are shown in pounds or euros",
+    ],
+    signIn: {
+      title: "Sign in",
+      description: `Sign in to your ${brand} account.`,
+      heading: "Sign in to *your account*",
+      lead: "Your account keeps the designs you make and the shopping list of each one. The design tools are still in development.",
+      submit: "Sign in",
+      forgot: "Forgot your password?",
+      noAccount: "No account yet?",
+      create: "Create an account",
+      rejected:
+        "That email address and password did not sign you in. Check both and try again. If you have only just created the account, confirm your email address first with the link we sent.",
+      rateLimited: "Too many attempts. Wait a few minutes and try again.",
+    },
+    signUp: {
+      title: "Create an account",
+      description: `Create a ${brand} account to keep the designs you make.`,
+      heading: "Create *an account*",
+      lead: "An account will keep every design you make, with its shopping list. The design tools are still in development, so there is not much to use it for yet.",
+      submit: "Create account",
+      haveAccount: "Already have an account?",
+      signIn: "Sign in",
+      sentTitle: "Check your email",
+      sentBody:
+        "If this address can be used for a new account, we have sent it a link to confirm it. Open the link on this device and you will come back here signed in.",
+      sentHelp:
+        "Nothing after a few minutes? Look in the spam folder. If you already have an account with this address, sign in or choose a new password instead.",
+      // "{terms}" and "{privacy}" are replaced by links.
+      terms: "By creating an account you accept the {terms} and the {privacy}. Both are drafts that a lawyer has not reviewed yet.",
+      termsLink: "terms of use",
+      privacyLink: "privacy policy",
+    },
+    forgot: {
+      title: "Forgotten password",
+      description: `Ask for a link to choose a new password for your ${brand} account.`,
+      heading: "Forgotten *your password*?",
+      lead: "Enter the email address of your account and we will send a link to choose a new password.",
+      submit: "Send the link",
+      sentTitle: "Check your email",
+      sentBody:
+        "If an account uses this address, we have sent it a link to choose a new password. The link works once and only for a short time.",
+      sentHelp: "Nothing after a few minutes? Look in the spam folder, and check that this is the address you used for your account.",
+      back: "Back to sign in",
+    },
+    reset: {
+      title: "New password",
+      description: `Choose a new password for your ${brand} account.`,
+      heading: "Choose a *new password*",
+      lead: "Choose a new password for your account. You will stay signed in on this device.",
+      newPassword: "New password",
+      repeat: "Repeat the new password",
+      submit: "Save the new password",
+      doneTitle: "Your password has been changed",
+      doneBody: "Use the new password the next time you sign in.",
+      toAccount: "Go to your account",
+      expiredTitle: "This link can no longer be used",
+      expiredBody:
+        "A link to choose a new password works once and only for a short time. Ask for a new one and open it on this device.",
+      requestNew: "Send a new link",
+      samePassword: "That is the password you already have. Choose a different one.",
+    },
+    errors: {
+      summary: "Check the form",
+      emailRequired: "Enter your email address.",
+      emailInvalid: "Enter an email address in full, such as name@example.com.",
+      passwordRequired: "Enter your password.",
+      passwordShort: "Use at least 10 characters.",
+      passwordLong: "Use no more than 72 characters.",
+      passwordMismatch: "The two passwords are not the same.",
+      weakPassword: "That password is too easy to guess. Choose a longer or less common one.",
+      unavailable: "The sign-in service could not be reached. Try again in a moment.",
+      notConfigured: "Sign-in is not set up on this site yet, so the form could not be sent.",
+    },
+    // Shown on the sign-in page after a redirect, chosen by a fixed key.
+    notices: {
+      google: "Sign-in with Google could not be started. Try again, or use your email address.",
+      link: "That link could not be used to sign you in. It may have expired or been used already. If you were confirming your email address, it may already be confirmed, so try signing in.",
+      "signed-out": "You have signed out.",
+    },
+    menu: {
+      label: "Account",
+      signIn: "Sign in",
+      open: "Account menu",
+      account: "Account",
+      designs: "My designs",
+      signOut: "Sign out",
     },
   },
   notFound: {

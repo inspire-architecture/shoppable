@@ -66,6 +66,20 @@ describe("SiteHeader", () => {
     expect(within(screen.getByRole("banner")).getByText("In development")).toBeInTheDocument();
   });
 
+  it("offers Sign in outside the main navigation, after the status", () => {
+    render(<SiteHeader locale="en" />);
+
+    const banner = screen.getByRole("banner");
+    const account = within(banner).getByRole("navigation", { name: "Account" });
+    const signIn = within(account).getByRole("link", { name: "Sign in" });
+    expect(signIn).toHaveAttribute("href", "/en/sign-in");
+    expect(
+      within(banner).getByText("In development").compareDocumentPosition(signIn) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(navLinks().map(([label]) => label)).not.toContain("Sign in");
+  });
+
   it("opens and closes the menu of the compact bar with its button", () => {
     render(<SiteHeader locale="en" />);
 

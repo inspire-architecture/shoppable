@@ -23,6 +23,7 @@ const copy = [
   ...strings(en.explore, "explore"),
   ...strings(en.footer, "footer"),
   ...strings(en.tools, "tools"),
+  ...strings(en.auth, "auth"),
 ];
 
 describe("English copy", () => {
@@ -65,6 +66,24 @@ describe("English copy", () => {
     expect(en.tools.intro).toMatch(/in development and need an access code for now/);
     expect(en.tools.page.status).toMatch(/needs an access code for now/);
     expect(en.tools.description).toMatch(/in development/);
+  });
+
+  it("no longer says that the site has no accounts or cookies", () => {
+    for (const [path, text] of strings(en.landing.faq, "landing.faq")) {
+      expect(text, path).not.toMatch(/no sign-up|no accounts|no cookies/i);
+    }
+  });
+
+  it("never tells a visitor whether an email address has an account", () => {
+    for (const [path, text] of strings(en.auth, "auth")) {
+      expect(text, path).not.toMatch(
+        /already (registered|exists|in use|taken)|no account (with|for|uses)|not registered|does not exist|unknown (email|address)|wrong password|incorrect password/i,
+      );
+    }
+  });
+
+  it("keeps the account menu's labels to strings, so they can be passed to a client component", () => {
+    expect(JSON.parse(JSON.stringify(en.auth))).toEqual(en.auth);
   });
 
   it("does not say that the tools are open to everyone", () => {

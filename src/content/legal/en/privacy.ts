@@ -3,7 +3,7 @@ import { brand, company, orPending } from "./shared";
 
 export const privacy: LegalDoc = {
   title: "Privacy policy",
-  updated: "2026-11-29",
+  updated: "2026-11-30",
   sections: [
     {
       heading: "Who is responsible",
@@ -15,8 +15,18 @@ export const privacy: LegalDoc = {
     {
       heading: "What this site collects today",
       body: [
-        "The public pages of this site are static. They have no accounts and do not ask you for any personal data. The tool pages have a chat and a photo upload that work only with an access code; they are described in the next section.",
-        "The site sets no cookies and uses no analytics, advertising or tracking scripts. Fonts and images are served from this site, not from third parties.",
+        "The public pages of this site ask you for no personal data and can be read without an account. You can create an account; what an account stores is set out in the next section. The tool pages have a chat and a photo upload that work only with an access code; they are described in the section after that.",
+        "The site uses no analytics, advertising or tracking scripts. Fonts and images are served from this site, not from third parties. The only cookies the site sets are the ones that keep you signed in to an account. A visitor who does not sign in gets no cookie at all.",
+      ],
+    },
+    {
+      heading: "Accounts",
+      body: [
+        "An account is optional. You can create one with an email address and a password, or with a Google account.",
+        "For an account we store your email address, your name if Google passes one on or you enter one, the market you choose (United Kingdom or Germany) and the date the account was created. If you use a password, the sign-in service stores it as a salted hash, which we cannot read. If you use Google, Google tells us your name, your email address and the address of your profile picture; the picture address is kept with the sign-in record and is not used.",
+        "We use these details to sign you in and to show you your own account. We send emails about the account itself only: a link to confirm your address and, when you ask for one, a link to choose a new password.",
+        "When you sign in, the site sets cookies that hold your session. They are strictly necessary for signing in, cannot be read by scripts in the page and are removed when you sign out. While you are signing in, one more short-lived cookie remembers which page to bring you back to. None of them is used for analytics or advertising, which is why there is no cookie banner.",
+        "Account data is kept by an external database and sign-in service that works on our behalf. It is not named here yet; its name, its location and how long it keeps data will be added before accounts are offered to the public.",
       ],
     },
     {
@@ -24,7 +34,7 @@ export const privacy: LegalDoc = {
       body: [
         "The tools are in development. Their chat and their photo upload work only with an access code, which is given to people who test them. Without the code nothing can be sent.",
         "If you test a tool, the photos you upload are sent to an external image service, which stores them for one day and produces the edited picture. Your messages, the settings beside the chat and the photos are sent to an external AI service, which writes the replies. The pictures are shown to you through this site.",
-        "The conversation is kept in your browser only and is gone when you reload or close the page. The access code is kept in your browser's session storage until you close the tab or choose to forget it. No account is created and no cookie is set.",
+        "The conversation is kept in your browser only and is gone when you reload or close the page. The access code is kept in your browser's session storage until you close the tab or choose to forget it. Testing a tool with a code needs no account and sets no cookie.",
         "The services are not named here yet. This section will be completed, with the names of the services and how long each keeps data, before anyone outside the team is given a code.",
       ],
     },
@@ -32,7 +42,7 @@ export const privacy: LegalDoc = {
       heading: "Server logs",
       body: [
         "The company that hosts this site keeps standard server logs. These can include your IP address, the page you requested, the time of the request and your browser type. The host keeps them to run and secure the service.",
-        "Beyond these server logs kept by the host, the site collects no personal data. We do not combine the logs with other data or use them to identify visitors.",
+        "Beyond these server logs kept by the host and what an account stores, the site collects no personal data. We do not combine the logs with other data or use them to identify visitors.",
       ],
     },
     {
@@ -50,6 +60,7 @@ export const privacy: LegalDoc = {
     {
       heading: "Changes to this policy",
       body: [
+        "This policy is a draft. It has not been reviewed by a lawyer yet and will be revised before accounts and the tools are offered to the public.",
         "We will update this page when the site changes. The date at the top shows when the text was last changed.",
       ],
     },

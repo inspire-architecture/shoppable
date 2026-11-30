@@ -3,6 +3,7 @@
 @import "../styles/landing.css" layer(components);
 @import "../styles/tools.css" layer(components);
 @import "../styles/workspace.css" layer(components);
+@import "../styles/account.css" layer(components);
 
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use
@@ -455,6 +456,14 @@
 
   .nav-status {
     display: none;
+  }
+
+  /* The right end of the pill: the status and the account control. */
+  .nav-end {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 0.875rem;
   }
 
   @media (min-width: 48rem) {

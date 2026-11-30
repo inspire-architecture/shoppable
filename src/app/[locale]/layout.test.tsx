@@ -8,6 +8,8 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
+  // The header's account control reads the current path.
+  usePathname: () => "/en",
 }));
 
 function props(locale: string) {

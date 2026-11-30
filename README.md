@@ -1,9 +1,12 @@
 # Roomlinq public site
 
 The public site of Roomlinq (roomlinq.com), an AI room-staging product with
-furniture shopping lists that is still in development: landing page, example gallery with shopping lists, and legal
-pages. It is a statically rendered Next.js App Router site with no database,
-accounts, payments or tracking.
+furniture shopping lists that is still in development: landing page, example gallery with shopping lists, tool pages,
+accounts and legal pages. It is a Next.js App Router site. The public pages
+are prerendered; accounts (sign-in with Google or email, a profile and a
+history of designs) use a Supabase project, described in `supabase/README.md`.
+Without its variables the site still builds and runs, and the account pages
+say that sign-in is not set up. There are no payments and no tracking.
 
 Design and planning documents live in `docs/superpowers/`.
 
@@ -58,6 +61,9 @@ src/components/landing/       sections of the landing page
 src/components/tool-card.tsx  a tool in the tools directory
 src/components/workspace/     the chat workspace of a tool page
 src/styles/                   component stylesheets, imported by src/app/globals.css
+src/auth/                     sign-in: environment, session, admin check, server actions, return paths
+src/proxy.ts                  refreshes a signed-in visitor's session before a page renders
+src/components/auth/          sign-in forms, notices and the header's account menu
 src/lib/format.ts             price and date formatting
 src/lib/routes.ts             whether the tools routes exist (header link, tool cards)
 src/lib/media.ts              which stored pictures may be shown, and their address on this site
@@ -68,6 +74,7 @@ src/app/                      routes
 scripts/check-launch.ts       launch readiness check
 public/designs/<slug>/        before.jpg and after.jpg for each example design
 public/catalog-demo/          packshots of the illustrative products
+supabase/                     the database schema, its tests and how to set the project up
 DESIGN.md                     design direction: tokens, type, components, motion rules
 ```
 

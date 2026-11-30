@@ -96,6 +96,8 @@ src/lib/format.ts             price and date formatting
 src/lib/routes.ts             whether the tools routes exist (header link, tool cards)
 src/lib/media.ts              which stored pictures may be shown, and their address on this site
 src/usage/                    price table, usage rows, the two spending limits, page-view rules
+src/admin/                    the admin panel's period, data sources, arithmetic and queries
+src/components/admin/         the admin panel's parts: shell, stat tile, bar chart, data table
 src/lib/go-link.ts            ids of outbound links and the rule for where they may lead
 src/app/go/[id]/              the outbound-link redirect
 src/app/api/track/            the page-view count
@@ -191,6 +193,37 @@ them on the server and passes them through. It only fetches `https` URLs on a
 subdomain of `fal.media` (`src/lib/media.ts`), does not follow redirects and
 returns raster images only. A different image host needs a change to that
 rule.
+
+## Admin panel
+
+`/[locale]/admin` is the owner's read-only panel: an overview, traffic, usage
+and cost, revenue, orders and users, for a period chosen in the address
+(`?range=today|7|30|90`, or `?range=custom&from=…&to=…`; days are UTC days).
+Every tile shows the period beside the equal period before it.
+
+Administrators are the confirmed addresses in `ADMIN_EMAILS`, and nothing in
+the database can make anyone one. The check runs on the server three times
+over: in the layout, in every page (`requireAdmin`), and again in every
+query function of `src/admin/queries.ts`, which takes the session and
+answers `notFound()` before it touches the data source. Anyone else, signed
+in or not, gets the site's ordinary 404 page with status 404, and no data is
+read. Only an administrator's account menu has an "Admin" item; the answer
+of `/auth/session` carries no trace of it for anyone else.
+
+The figures come from the `admin_daily_*` views of the database (one row per
+UTC day and group), read with the service-role key and added up in
+`src/admin/aggregate.ts`. Money is never mixed: revenue is shown per currency,
+the cost of the tools is in US dollars and labelled so, and where the two
+meet they stand side by side without a combined profit figure. A model
+without a price in `src/usage/prices.ts` shows "price not set". Payments and
+an affiliate network are not connected yet (`src/admin/connections.ts`), so
+revenue and confirmed orders are real, empty tables with a note that says
+why.
+
+To look at the panel without a database: `ACCOUNTS_DEV_FAKE=admin npm run dev`
+(or `admin-billing`, which adds sample payments and orders). The figures are
+made up, marked "Sample data" on every page, and never served by a
+production build.
 
 ## Example designs
 

@@ -10,4 +10,10 @@ export function accountInitial(name: string | null, email: string): string {
 /** What the header's account menu is told about the visitor. */
 export type AccountSummary =
   | { signedIn: false }
-  | { signedIn: true; name: string | null; initial: string };
+  | {
+      signedIn: true;
+      name: string | null;
+      initial: string;
+      /** Present, and true, for an administrator only: the menu then links to the admin panel. */
+      admin?: true;
+    };

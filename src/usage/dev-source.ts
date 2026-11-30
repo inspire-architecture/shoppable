@@ -15,6 +15,7 @@ const RENDER_DAYS_AGO: Partial<Record<DevFakeMode, number[]>> = {
   // The same days as the made-up designs of src/designs/dev-source.ts.
   designs: [1, 9, 34, 41, 61, 75],
   admin: [1, 9, 34, 41, 61, 75],
+  "admin-billing": [1, 9, 34, 41, 61, 75],
   // Three today: the month's free designs are always used up.
   quota: [0, 0, 0, 34, 41, 61],
 };

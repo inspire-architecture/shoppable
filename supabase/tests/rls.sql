@@ -126,6 +126,21 @@ begin
   assert not has_table_privilege('authenticated', 'public.admin_daily_traffic', 'select'), 'authenticated can read admin_daily_traffic';
   assert not has_table_privilege('authenticated', 'public.admin_user_totals', 'select'), 'authenticated can read admin_user_totals';
   assert has_table_privilege('service_role', 'public.admin_user_totals', 'select'), 'service_role cannot read admin_user_totals';
+  declare
+    view_name text;
+  begin
+    foreach view_name in array array['admin_daily_pages', 'admin_daily_referrers', 'admin_daily_countries',
+                                     'admin_daily_user_usage', 'admin_daily_designs', 'admin_daily_clicks',
+                                     'admin_daily_signups']
+    loop
+      assert not has_table_privilege('anon', format('public.%I', view_name), 'select'),
+        format('anon can read %s', view_name);
+      assert not has_table_privilege('authenticated', format('public.%I', view_name), 'select'),
+        format('authenticated can read %s', view_name);
+      assert has_table_privilege('service_role', format('public.%I', view_name), 'select'),
+        format('service_role cannot read %s', view_name);
+    end loop;
+  end;
 
   -- The bucket is private.
   assert (select not public from storage.buckets where id = 'designs'), 'the designs bucket is public or missing';
@@ -246,7 +261,10 @@ declare
   name text;
 begin
   foreach name in array array['usage_events', 'page_views', 'link_clicks', 'subscriptions', 'payments',
-                              'affiliate_orders', 'admin_daily_usage', 'admin_daily_traffic', 'admin_user_totals']
+                              'affiliate_orders', 'admin_daily_usage', 'admin_daily_traffic', 'admin_user_totals',
+                              'admin_daily_pages', 'admin_daily_referrers', 'admin_daily_countries',
+                              'admin_daily_user_usage', 'admin_daily_designs', 'admin_daily_clicks',
+                              'admin_daily_signups']
   loop
     begin
       execute format('select count(*) from public.%I', name);
@@ -354,7 +372,10 @@ declare
 begin
   foreach name in array array['profiles', 'designs', 'design_items', 'usage_events', 'page_views', 'link_clicks',
                               'subscriptions', 'payments', 'affiliate_orders',
-                              'admin_daily_usage', 'admin_daily_traffic', 'admin_user_totals']
+                              'admin_daily_usage', 'admin_daily_traffic', 'admin_user_totals',
+                              'admin_daily_pages', 'admin_daily_referrers', 'admin_daily_countries',
+                              'admin_daily_user_usage', 'admin_daily_designs', 'admin_daily_clicks',
+                              'admin_daily_signups']
   loop
     begin
       execute format('select count(*) from public.%I', name);
@@ -400,6 +421,20 @@ begin
     'admin_daily_usage does not count the render';
   assert (select views from public.admin_daily_traffic where day = current_date) >= 1,
     'admin_daily_traffic does not count the page view';
+  assert (select unpriced from public.admin_daily_usage where kind = 'render' limit 1) = 0,
+    'admin_daily_usage counts a render as a model turn without a price';
+  assert (select coalesce(sum(views), 0) from public.admin_daily_pages where day = current_date) >= 1,
+    'admin_daily_pages does not count the page view';
+  assert (select coalesce(sum(views), 0) from public.admin_daily_countries where day = current_date) >= 1,
+    'admin_daily_countries does not count the page view';
+  assert (select coalesce(sum(renders), 0) from public.admin_daily_user_usage) = 1,
+    'admin_daily_user_usage does not count the render';
+  assert (select coalesce(sum(designs), 0) from public.admin_daily_designs) = 2,
+    'admin_daily_designs does not count both designs';
+  assert (select coalesce(sum(signups), 0) from public.admin_daily_signups) >= 2,
+    'admin_daily_signups does not count both users';
+  assert (select count(*) from public.admin_daily_clicks) >= 0, 'admin_daily_clicks cannot be read';
+  assert (select count(*) from public.admin_daily_referrers) >= 0, 'admin_daily_referrers cannot be read';
 end;
 $$;
 

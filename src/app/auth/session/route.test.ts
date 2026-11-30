@@ -1,14 +1,17 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isAdmin } from "@/auth/admin";
 import { getSession } from "@/auth/session";
 import { getProfile } from "@/designs/store";
 import { GET } from "./route";
 
 vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
+vi.mock("@/auth/admin", () => ({ isAdmin: vi.fn() }));
 vi.mock("@/designs/store", () => ({ getProfile: vi.fn() }));
 
 beforeEach(() => {
   vi.mocked(getSession).mockReset();
+  vi.mocked(isAdmin).mockReset().mockReturnValue(false);
   // No name in the profile unless a test sets one.
   vi.mocked(getProfile)
     .mockReset()
@@ -87,5 +90,18 @@ describe("GET /auth/session", () => {
     await GET();
 
     expect(getProfile).not.toHaveBeenCalled();
+  });
+
+  it("tells an administrator, and nobody else, that they are one", async () => {
+    const owner = { userId: "owner-1", email: "owner@example.com", emailConfirmed: true, name: "Olga" };
+    vi.mocked(getSession).mockResolvedValue(owner);
+    vi.mocked(isAdmin).mockReturnValue(true);
+
+    expect(await (await GET()).json()).toEqual({ signedIn: true, name: "Olga", initial: "O", admin: true });
+    expect(isAdmin).toHaveBeenCalledWith(owner);
+
+    vi.mocked(isAdmin).mockReturnValue(false);
+    const body = await (await GET()).text();
+    expect(body).not.toMatch(/admin/i);
   });
 });

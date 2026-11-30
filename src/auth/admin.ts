@@ -1,7 +1,20 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { readAuthEnv } from "./env";
+import { DEV_USER } from "./dev-fake";
+import { devFakeMode, readAuthEnv } from "./env";
 import { getSession, type Session } from "./session";
+
+/** The addresses that are administrators, in lower case. */
+function adminEmails(): string[] {
+  // Development only: in the "admin" modes of the fake data source its
+  // made-up person is the administrator, so the panel can be looked at.
+  // devFakeMode() is null in a production build, whatever the flag says.
+  const fake = devFakeMode();
+  if (fake === "admin" || fake === "admin-billing") {
+    return [DEV_USER.email.toLowerCase()];
+  }
+  return readAuthEnv()?.adminEmails ?? [];
+}
 
 /**
  * Whether the session belongs to an administrator: its confirmed email is one
@@ -13,8 +26,7 @@ export function isAdmin(session: Session | null): boolean {
     return false;
   }
   const email = session.email.trim().toLowerCase();
-  const admins = readAuthEnv()?.adminEmails ?? [];
-  return email !== "" && admins.includes(email);
+  return email !== "" && adminEmails().includes(email);
 }
 
 /**

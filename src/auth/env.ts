@@ -57,7 +57,7 @@ export function readAuthEnv(env: Env = process.env): AuthEnv | null {
   };
 }
 
-export const DEV_FAKE_MODES = ["designs", "empty", "signed-out", "quota", "admin"] as const;
+export const DEV_FAKE_MODES = ["designs", "empty", "signed-out", "quota", "admin", "admin-billing"] as const;
 export type DevFakeMode = (typeof DEV_FAKE_MODES)[number];
 
 /**

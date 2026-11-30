@@ -21,7 +21,8 @@ function isSummary(value: unknown): value is AccountSummary {
   return (
     summary.signedIn === true &&
     typeof summary.initial === "string" &&
-    (summary.name === null || typeof summary.name === "string")
+    (summary.name === null || typeof summary.name === "string") &&
+    (summary.admin === undefined || summary.admin === true)
   );
 }
 
@@ -31,7 +32,7 @@ function isSummary(value: unknown): value is AccountSummary {
  * are prerendered and the session cookie is hidden from script, so once in
  * the browser the control asks /auth/session who is there; for a signed-in
  * user it becomes a round button with their initial that opens a menu
- * (Account, My designs, Sign out).
+ * (Account, My designs, Sign out; and Admin, for an administrator only).
  *
  * The menu follows the menu-button pattern: the button says whether it is
  * open, opening moves focus to the first item, the arrow keys, Home and End
@@ -180,6 +181,17 @@ export function AccountMenu({ locale, labels }: { locale: Locale; labels: Labels
           >
             {labels.designs}
           </Link>
+          {/* Only an administrator's answer from /auth/session carries this. */}
+          {summary.admin === true ? (
+            <Link
+              role="menuitem"
+              href={`/${locale}/admin`}
+              className="account-menu-item"
+              onClick={() => setOpen(false)}
+            >
+              {labels.admin}
+            </Link>
+          ) : null}
           <form method="post" action="/auth/sign-out">
             <input type="hidden" name="locale" value={locale} />
             <button type="submit" role="menuitem" className="account-menu-item">

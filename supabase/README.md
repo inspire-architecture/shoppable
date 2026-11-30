@@ -21,12 +21,18 @@ Create a project at supabase.com in an EU region. Note the project reference
 Paste `migrations/0001_accounts.sql` into the SQL editor and run it, or link
 the project with the Supabase CLI and run `supabase db push`. It creates the
 nine tables, the trigger that gives every new user a profile, the row-level
-security policies, the three admin views and the private bucket `designs`.
+security policies, the ten `admin_*` views and the private bucket `designs`.
 It can be run again without harm.
 
-The Supabase advisor will flag the view `admin_user_totals` as a "security
-definer view". That is intended: it reads `auth.users`, and it is granted to
-the service role only.
+The Supabase advisor will flag the views `admin_user_totals` and
+`admin_daily_signups` as "security definer views". That is intended: they
+read `auth.users`, and they are granted to the service role only.
+
+The admin panel reads these views: `admin_daily_traffic`, `admin_daily_pages`,
+`admin_daily_referrers`, `admin_daily_countries` (page views), `admin_daily_usage`,
+`admin_daily_user_usage` (what the tools cost), `admin_daily_designs`,
+`admin_daily_signups`, `admin_daily_clicks` and `admin_user_totals`. Each has
+one row per UTC day and group, so a long period is a few hundred rows.
 
 ## 3. Addresses
 
@@ -219,7 +225,8 @@ ACCOUNTS_DEV_FAKE=designs npm run dev      # signed in, six designs, one free de
 ACCOUNTS_DEV_FAKE=empty npm run dev        # signed in, no designs yet
 ACCOUNTS_DEV_FAKE=signed-out npm run dev   # forms work, nobody is signed in
 ACCOUNTS_DEV_FAKE=quota npm run dev        # signed in, this month's free designs used up
-ACCOUNTS_DEV_FAKE=admin npm run dev        # signed in as the administrator
+ACCOUNTS_DEV_FAKE=admin npm run dev        # signed in as the administrator, made-up admin figures
+ACCOUNTS_DEV_FAKE=admin-billing npm run dev   # the same, with sample payments, subscriptions and orders
 ```
 
 It shows a made-up person, and in every mode but `empty` and `signed-out` six

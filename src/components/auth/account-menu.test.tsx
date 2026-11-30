@@ -173,3 +173,44 @@ describe("AccountMenu, signed in", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 });
+
+describe("AccountMenu, the admin item", () => {
+  it("shows no admin link to a signed-in user who is not an administrator", async () => {
+    fireEvent.click(await signedIn());
+
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([labels.account, labels.designs, labels.signOut]);
+    expect(document.body.innerHTML).not.toMatch(/admin/i);
+  });
+
+  it("shows no admin link to a signed-out visitor", () => {
+    answer({ signedIn: false });
+    const { container } = renderMenu();
+
+    expect(container.innerHTML).not.toMatch(/admin/i);
+  });
+
+  it("adds an Admin item for an administrator, between My designs and Sign out", async () => {
+    answer({ signedIn: true, name: "Olga", initial: "O", admin: true });
+    renderMenu();
+    fireEvent.click(await screen.findByRole("button", { name: `${labels.open}: Olga` }));
+
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      labels.account,
+      labels.designs,
+      labels.admin,
+      labels.signOut,
+    ]);
+    expect(screen.getByRole("menuitem", { name: labels.admin })).toHaveAttribute("href", "/en/admin");
+  });
+
+  it("does not take anything but true for it", async () => {
+    answer({ signedIn: true, name: "Sam Taylor", initial: "S", admin: "yes" });
+    renderMenu();
+
+    // An answer it does not understand leaves the signed-out control.
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByRole("menuitem", { name: labels.admin })).toBeNull();
+  });
+});

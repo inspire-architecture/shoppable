@@ -319,9 +319,9 @@ create policy "design_items: owner deletes" on public.design_items
 -- Views for the admin panel
 -- ---------------------------------------------------------------------------
 
--- The first two run with the rights of whoever queries them
--- (security_invoker), so row-level security of the tables underneath applies
--- to anyone but the service role.
+-- All but the two that read auth.users run with the rights of whoever
+-- queries them (security_invoker), so row-level security of the tables
+-- underneath applies to anyone but the service role.
 create or replace view public.admin_daily_usage
 with (security_invoker = true) as
 select
@@ -332,7 +332,10 @@ select
   count(*) as events,
   coalesce(sum(input_tokens), 0) as input_tokens,
   coalesce(sum(output_tokens), 0) as output_tokens,
-  coalesce(sum(cost_usd), 0) as cost_usd
+  coalesce(sum(cost_usd), 0) as cost_usd,
+  -- Model turns recorded without a cost: their model has no price in the
+  -- site's price table. The admin panel says so instead of showing 0.
+  count(*) filter (where kind = 'model' and cost_usd is null) as unpriced
 from public.usage_events
 group by 1, 2, 3, 4;
 
@@ -363,10 +366,81 @@ from auth.users u
 left join public.profiles p on p.id = u.id
 left join public.subscriptions s on s.user_id = u.id;
 
-revoke all on public.admin_daily_usage, public.admin_daily_traffic, public.admin_user_totals
-  from public, anon, authenticated;
-grant select on public.admin_daily_usage, public.admin_daily_traffic, public.admin_user_totals
-  to service_role;
+-- The breakdowns of the admin panel, one row per UTC day and group, so that
+-- a long range is a few hundred rows and never the raw events.
+create or replace view public.admin_daily_pages
+with (security_invoker = true) as
+select day, path, count(*) as views
+from public.page_views
+where path is not null
+group by day, path;
+
+create or replace view public.admin_daily_referrers
+with (security_invoker = true) as
+select day, referrer_host, count(*) as views
+from public.page_views
+where referrer_host is not null
+group by day, referrer_host;
+
+create or replace view public.admin_daily_countries
+with (security_invoker = true) as
+select day, country, count(*) as views
+from public.page_views
+group by day, country;
+
+create or replace view public.admin_daily_user_usage
+with (security_invoker = true) as
+select
+  (created_at at time zone 'utc')::date as day,
+  user_id,
+  count(*) as events,
+  count(*) filter (where kind = 'render') as renders,
+  coalesce(sum(cost_usd), 0) as cost_usd
+from public.usage_events
+group by 1, 2;
+
+create or replace view public.admin_daily_designs
+with (security_invoker = true) as
+select
+  (created_at at time zone 'utc')::date as day,
+  tool_slug,
+  count(*) as designs
+from public.designs
+group by 1, 2;
+
+create or replace view public.admin_daily_clicks
+with (security_invoker = true) as
+select
+  (created_at at time zone 'utc')::date as day,
+  retailer,
+  design_id,
+  product_id,
+  count(*) as clicks
+from public.link_clicks
+group by 1, 2, 3, 4;
+
+-- Like admin_user_totals, this one reads auth.users and so runs with its
+-- owner's rights; it gives away nothing but a count per day, and it too is
+-- closed to everyone but the service role.
+create or replace view public.admin_daily_signups as
+select
+  (created_at at time zone 'utc')::date as day,
+  count(*) as signups
+from auth.users
+group by 1;
+
+revoke all on
+  public.admin_daily_usage, public.admin_daily_traffic, public.admin_user_totals,
+  public.admin_daily_pages, public.admin_daily_referrers, public.admin_daily_countries,
+  public.admin_daily_user_usage, public.admin_daily_designs, public.admin_daily_clicks,
+  public.admin_daily_signups
+from public, anon, authenticated;
+grant select on
+  public.admin_daily_usage, public.admin_daily_traffic, public.admin_user_totals,
+  public.admin_daily_pages, public.admin_daily_referrers, public.admin_daily_countries,
+  public.admin_daily_user_usage, public.admin_daily_designs, public.admin_daily_clicks,
+  public.admin_daily_signups
+to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Storage: the private bucket of room photos and renders

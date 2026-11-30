@@ -43,10 +43,11 @@ Measured contrast on `--bg`: ink 17.4:1, muted 7.8:1, faint 5.5:1, accent
 `--raised`: muted 6.6:1, faint 4.7:1. `on-ink` on ink is 17.4:1. All text
 meets WCAG AA; `--faint` is not used on a photograph.
 
-**The accent is used for three things only:** the "Exact" badge, prices that
-are totals (and the budget figure), and the focus ring. It is never a
-background for a section, never a button fill and never a text link colour.
-The primary button is ink on dark, not accent.
+**The accent is used for four things only:** the "Exact" badge, prices that
+are totals (and the budget figure), the focus ring, and the primary series of
+a chart in the admin panel. It is never a background for a section, never a
+button fill and never a text link colour. The primary button is ink on dark,
+not accent.
 
 Text over a photograph sits on a bottom gradient from transparent to
 `rgb(15 15 16 / 0.88)` (`.photo-shade`), or on a `--scrim` chip.
@@ -174,6 +175,8 @@ Composite parts:
   initial, which opens a menu under the pill (panel radius, solid `surface`,
   the float shadow): the user's name in muted text over a hairline, then
   Account, My designs and Sign out as rows styled like the navigation links.
+  An administrator has one more row, Admin, before Sign out; nobody else is
+  shown any trace of it.
   The menu follows the menu-button pattern: arrow keys, Home and End move,
   Escape closes and returns focus.
 - **Card** (`.card`): `surface` fill, `line` border, card radius, 24px padding
@@ -274,6 +277,40 @@ Composite parts:
     field to type the email address and a ghost button. Nothing is red.
   - *Deleting a design*: a quiet ghost pill that opens a notice with the
     question and a second ghost pill that really deletes.
+- **Admin panel** (`components/admin/`, `styles/admin.css`): for the owner
+  only; everyone else gets the 404 page. It is built like the account pages:
+  the label (with a solid "Sample data" chip when the figures are the
+  development fake's), an `h1` with one emphasised phrase and a lead, then
+  the six sections as the row of outlined pills (`.account-tab`).
+  - *Period*: a `raised` pill of four segments (Today, 7, 30, 90 days), the
+    chosen one in ink, and beside it two date fields and a ghost "Show" pill
+    for a custom period. Under them one line says which days are shown and
+    which they are compared with. The period lives in the address.
+  - *Stat tile* (`stat-tile.tsx`, `.admin-tile`): a card with a label, the
+    figure in `.t-figure` in ink, the change against the period before in
+    words ("Up 12%"), the earlier figure in `faint`, and an optional note at
+    the foot. Amounts in several currencies are one line each, never a sum.
+    Nothing is green or red.
+  - *Bar chart* (`bar-chart.tsx`, `.admin-chart`): plain SVG in a card, one
+    bar per UTC day. The primary series is the accent; a second series
+    stands behind it, wider, in `line-strong`. Three hairline grid lines,
+    axis figures in `faint` at 11px, a legend of two small squares. No
+    animation, no script. Under it a text link opens the same figures as a
+    real table; a period with nothing to draw is a dashed box that says so.
+  - *Data table* (`data-table.tsx`, `.admin-table`): hairline rows, 12px
+    `faint` headers that sort when pressed (a small arrow marks the order,
+    `aria-sort` says it), figures right-aligned in tabular numerals, the
+    row's name as its header. A share is a 2px ink bar under the name. A
+    value that is not known is written out in `muted` ("price not set",
+    "Not known"), never shown as 0. On a narrow screen a table scrolls
+    sideways inside its card.
+  - *Money side by side* (`.admin-sides`): revenue in its own currencies on
+    the left, the cost of the tools in US dollars on the right, a hairline
+    between them, and a sentence saying that they are not converted or
+    netted.
+  - *Not connected*: where payments or the affiliate network are not
+    connected, a plain Notice says so above the figures, and an empty table
+    is one muted sentence, not a row of zeros.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

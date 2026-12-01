@@ -1,11 +1,18 @@
-import { siteConfig } from "@/config/site";
+import type { SiteConfig } from "@/config/site";
+import type { LegalInline } from "@/content/legal";
 
 /** Shown in place of a company detail that is not known yet. */
 export const PENDING = "To be added before launch";
+
+/** The day the owner approved the legal texts as they stand. */
+export const LEGAL_UPDATED = "2026-12-01";
 
 export function orPending(value: string | null): string {
   return value !== null && value.trim() !== "" ? value : PENDING;
 }
 
-export const brand = siteConfig.name;
-export const company = siteConfig.company;
+/** The contact address as a mailto link, or the pending note while it is not known. */
+export function emailLink(email: SiteConfig["company"]["contactEmail"]): LegalInline {
+  const address = email?.trim() ?? "";
+  return address === "" ? PENDING : { text: address, href: `mailto:${address}` };
+}

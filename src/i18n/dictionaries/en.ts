@@ -537,7 +537,7 @@ export const en = {
       sentHelp:
         "Nothing after a few minutes? Look in the spam folder. If you already have an account with this address, sign in or choose a new password instead.",
       // "{terms}" and "{privacy}" are replaced by links.
-      terms: "By creating an account you accept the {terms} and the {privacy}. Both are drafts that a lawyer has not reviewed yet.",
+      terms: "By creating an account you accept the {terms} and the {privacy}.",
       termsLink: "terms of use",
       privacyLink: "privacy policy",
     },

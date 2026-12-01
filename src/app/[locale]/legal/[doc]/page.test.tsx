@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { siteConfig } from "@/config/site";
+import { LegalDocument } from "@/components/legal-document";
+import { type SiteConfig, siteConfig } from "@/config/site";
+import { getLegalDoc } from "@/content/legal";
 import LegalPage, { generateStaticParams } from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -53,26 +55,67 @@ describe("legal page", () => {
   });
 
   it.each(Object.keys(titles))(
-    "shows the draft banner on %s while the legal copy is unreviewed",
+    "shows no draft banner on %s, now that the owner has approved the legal copy",
     async (doc) => {
-      expect(siteConfig.legalReviewed).toBe(false);
+      expect(siteConfig.legalStatus).toBe("owner-approved");
       render(await LegalPage(params(doc)));
 
-      expect(screen.getByText("Draft, pending legal review")).toBeInTheDocument();
+      expect(screen.queryByText("Draft, pending legal review")).not.toBeInTheDocument();
     },
   );
 
-  it("shows 'To be added before launch' for each unknown company field on the imprint", async () => {
-    const unknown = Object.values(siteConfig.company).filter(
-      (value) => value === null,
-    );
-    expect(unknown).toHaveLength(5);
+  it.each(Object.keys(titles))("says on %s when the text was last updated", async (doc) => {
+    render(await LegalPage(params(doc)));
 
+    const line = screen.getByText(/Last updated/);
+    expect(line).toHaveTextContent("Last updated 1 December 2026");
+    expect(line.querySelector("time")).toHaveAttribute("datetime", "2026-12-01");
+  });
+
+  it("gives the company's details on the imprint, with the address in both forms", async () => {
     const { container } = render(await LegalPage(params("imprint")));
+    const text = container.textContent ?? "";
 
-    expect(screen.getAllByText(/To be added before launch/)).toHaveLength(5);
+    expect(text).toContain("Крафтбилд1 ООД");
+    expect(text).toContain("Kraftbuild1 Ltd");
+    expect(text).toContain("ul. Asen Yordanov 12, Krastova Vada, Sofia, Bulgaria");
+    expect(text).toContain("ул. „Асен Йорданов“ 12, Кръстова Вада, София, България");
+    expect(text).toContain("208377507");
+    expect(text).toContain("BG208377507");
+    expect(text).not.toMatch(/To be added before launch/);
+    expect(text).not.toMatch(/null|undefined/);
+  });
+
+  it.each(["imprint", "privacy"])("gives the contact address on %s as a mailto link", async (doc) => {
+    render(await LegalPage(params(doc)));
+
+    const links = screen.getAllByRole("link", { name: "hello@kraftbuild1.com" });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "mailto:hello@kraftbuild1.com");
+    }
+  });
+
+  it("would show 'To be added before launch' for a company detail that is not known", () => {
+    const unknown: SiteConfig = {
+      ...siteConfig,
+      company: {
+        ...siteConfig.company,
+        legalNameLatin: null,
+        registrationNumber: null,
+        vatNumber: null,
+        contactEmail: null,
+      },
+    };
+
+    const { container } = render(
+      <LegalDocument doc={getLegalDoc("en", "imprint", unknown)} />,
+    );
+
+    expect(screen.getAllByText(/To be added before launch/)).toHaveLength(4);
     expect(container.textContent).not.toMatch(/null|undefined/);
     expect(container.textContent).toContain(siteConfig.company.legalName);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("states the commission and that it does not change the price", async () => {
@@ -115,7 +158,7 @@ describe("legal page", () => {
     expect(text).toMatch(/records that the link was followed/);
   });
 
-  it("says what an account stores and that the text is a draft", async () => {
+  it("says what an account stores, and no longer calls the text a draft", async () => {
     const { container } = render(await LegalPage(params("privacy")));
     const text = container.textContent ?? "";
 
@@ -125,8 +168,8 @@ describe("legal page", () => {
     expect(text).toMatch(/the room photo you uploaded/);
     expect(text).toMatch(/the picture that was made from it/);
     expect(text).toMatch(/Deleting the account deletes your profile, every design/);
-    expect(text).toMatch(/draft/);
-    expect(text).toMatch(/has not been reviewed by a lawyer/);
+    expect(text).not.toMatch(/draft/i);
+    expect(text).not.toMatch(/reviewed by a lawyer/);
   });
 
   it("never prints a missing value as 'null' on any document", async () => {

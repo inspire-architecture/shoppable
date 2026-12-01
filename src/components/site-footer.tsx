@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { siteConfig } from "@/config/site";
+import { companyDisplayName, siteConfig } from "@/config/site";
 import { legalDocSlugs } from "@/content/legal";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
@@ -70,7 +70,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <h2 className="t-label">{footer.companyHeading}</h2>
             <p className="t-small mt-5 text-muted">
               {footer.operatedBy}{" "}
-              <span className="whitespace-nowrap text-ink">{company.legalName}</span>,{" "}
+              <span className="text-ink">{companyDisplayName(company)}</span>,{" "}
               {company.country}
             </p>
           </div>

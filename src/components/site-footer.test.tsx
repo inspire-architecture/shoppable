@@ -32,4 +32,17 @@ describe("SiteFooter", () => {
       screen.getAllByText(siteConfig.company.legalName, { exact: false }).length,
     ).toBeGreaterThan(0);
   });
+
+  it("gives the company's name in Latin script first, then as it is registered", () => {
+    render(<SiteFooter locale="en" />);
+
+    expect(screen.getByText("Kraftbuild1 Ltd (Крафтбилд1 ООД)")).toBeInTheDocument();
+  });
+
+  it("shows no email address: the contact address is on the legal pages only", () => {
+    const { container } = render(<SiteFooter locale="en" />);
+
+    expect(container.textContent).not.toContain("@");
+    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
+  });
 });

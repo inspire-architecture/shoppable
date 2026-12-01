@@ -11,12 +11,20 @@ describe("siteConfig", () => {
     expect(siteConfig.company.country).toBe("Bulgaria");
   });
 
-  it("leaves unknown company details empty instead of inventing them", () => {
-    expect(siteConfig.company.legalNameLatin).toBeNull();
-    expect(siteConfig.company.address).toBeNull();
-    expect(siteConfig.company.registrationNumber).toBeNull();
-    expect(siteConfig.company.vatNumber).toBeNull();
-    expect(siteConfig.company.contactEmail).toBeNull();
+  it("gives the registered address in Latin script and as the company writes it", () => {
+    expect(siteConfig.company.address).toBe(
+      "ul. Asen Yordanov 12, Krastova Vada, Sofia, Bulgaria",
+    );
+    expect(siteConfig.company.addressLocal).toBe(
+      "ул. „Асен Йорданов“ 12, Кръстова Вада, София, България",
+    );
+  });
+
+  it("carries the registration details the owner supplied", () => {
+    expect(siteConfig.company.legalNameLatin).toBe("Kraftbuild1 Ltd");
+    expect(siteConfig.company.registrationNumber).toBe("208377507");
+    expect(siteConfig.company.vatNumber).toBe("BG208377507");
+    expect(siteConfig.company.contactEmail).toBe("hello@kraftbuild1.com");
   });
 
   it("ships English only, for the UK and German markets", () => {
@@ -28,8 +36,8 @@ describe("siteConfig", () => {
     ]);
   });
 
-  it("marks legal copy as not yet reviewed", () => {
-    expect(siteConfig.legalReviewed).toBe(false);
+  it("marks the legal copy as approved by the owner, not as reviewed by a lawyer", () => {
+    expect(siteConfig.legalStatus).toBe("owner-approved");
   });
 });
 

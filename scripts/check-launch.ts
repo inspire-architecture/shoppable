@@ -5,6 +5,7 @@ import { type SiteConfig, resolveSiteUrl, siteConfig } from "../src/config/site"
 const requiredCompanyFields = [
   "legalNameLatin",
   "address",
+  "addressLocal",
   "registrationNumber",
   "vatNumber",
   "contactEmail",
@@ -24,7 +25,8 @@ export function launchConfig(
 /**
  * Names of the config fields that still block a launch: `siteUrl` while the
  * site URL points at localhost, company details that are unknown, and
- * `legalReviewed` while the legal pages are unreviewed.
+ * `legalStatus` while the legal pages are still a draft. Legal pages the owner
+ * has approved do not block a launch; a lawyer's review is not required.
  */
 export function missingLaunchFields(config: SiteConfig): string[] {
   const missing: string[] = [];
@@ -37,8 +39,8 @@ export function missingLaunchFields(config: SiteConfig): string[] {
       missing.push(field);
     }
   }
-  if (!config.legalReviewed) {
-    missing.push("legalReviewed");
+  if (config.legalStatus === "draft") {
+    missing.push("legalStatus");
   }
   return missing;
 }
@@ -47,17 +49,18 @@ function hint(field: string): string {
   if (field === "siteUrl") {
     return "NEXT_PUBLIC_SITE_URL points at localhost; unset it or set the public address of the site";
   }
-  if (field === "legalReviewed") {
-    return "set to true once a lawyer has reviewed the legal pages";
+  if (field === "legalStatus") {
+    return 'the legal pages are a draft; set to "owner-approved" or "lawyer-reviewed" once they are approved';
   }
   return `company.${field} is not set`;
 }
 
 function main(): void {
-  const missing = missingLaunchFields(launchConfig());
+  const config = launchConfig();
+  const missing = missingLaunchFields(config);
   if (missing.length === 0) {
     console.log(
-      "Launch check passed: the site URL and company details are set and legal copy is reviewed.",
+      `Launch check passed: the site URL and the company details are set, and the legal pages are ${config.legalStatus}.`,
     );
     return;
   }

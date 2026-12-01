@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LegalDocument } from "@/components/legal-document";
 import { LegalDraftBanner } from "@/components/legal-draft-banner";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getLegalDoc, isLegalDocSlug, legalDocSlugs } from "@/content/legal";
@@ -68,20 +69,8 @@ export default async function LegalPage({ params }: Props) {
 
       <article className="lg:col-span-7 lg:col-start-6">
         <LegalDraftBanner locale={locale} />
-        <div className="card mt-6 px-6 py-2 first:mt-0 lg:px-10 lg:py-4">
-          {doc.sections.map((section) => (
-            <section
-              key={section.heading}
-              className="border-t border-line py-8 first:border-t-0"
-            >
-              <h2 className="t-h3">{section.heading}</h2>
-              <div className="mt-4 max-w-prose-text space-y-3 text-muted">
-                {section.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </section>
-          ))}
+        <div className="mt-6 first:mt-0">
+          <LegalDocument doc={doc} />
         </div>
       </article>
     </div>

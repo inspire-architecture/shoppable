@@ -29,7 +29,7 @@ Design and planning documents live in `docs/superpowers/`.
 | `npm run lint`         | ESLint                                                    |
 | `npm run typecheck`    | `tsc --noEmit`                                            |
 | `npm test`             | Unit tests (Vitest, jsdom)                                |
-| `npm run check:launch` | Launch readiness check; exits 1 while company details are missing, legal pages are unreviewed or `NEXT_PUBLIC_SITE_URL` points at localhost |
+| `npm run check:launch` | Launch readiness check; exits 1 while a company detail is missing, the legal pages are a draft or `NEXT_PUBLIC_SITE_URL` points at localhost |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the build on
 every push and pull request.
@@ -38,11 +38,14 @@ every push and pull request.
 
 Everything brand- or company-specific is read from `src/config/site.ts`: the
 brand name, the operating company, the supported locales and markets, and
-whether the legal pages have been reviewed. The brand name is not written
-anywhere else in the source.
+the status of the legal pages (`legalStatus`: `"draft"`, `"owner-approved"` or
+`"lawyer-reviewed"`; only a draft shows a banner on the legal pages). The
+brand name is not written anywhere else in the source.
 
-Company details that are not known yet are `null` in that file. Leave them
-`null` until the real values are available; do not fill them with placeholders.
+The company details in that file are the ones the owner supplied. A detail
+that is not known is `null`: the legal pages then show "To be added before
+launch" for it and the launch check lists it. Do not fill one with a
+placeholder.
 
 The site URL defaults to `https://roomlinq.com` in a production build and to
 `http://localhost:3000` otherwise. Set `NEXT_PUBLIC_SITE_URL` (for example in

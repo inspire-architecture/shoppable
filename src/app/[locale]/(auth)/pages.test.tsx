@@ -153,12 +153,13 @@ describe("sign-up page", () => {
     );
   });
 
-  it("links to the terms and the privacy policy and says that both are drafts", async () => {
+  it("links to the terms and the privacy policy, and no longer calls them drafts", async () => {
     render(await SignUpPage(props()));
 
     expect(screen.getByRole("link", { name: t.signUp.termsLink })).toHaveAttribute("href", "/en/legal/terms");
     expect(screen.getByRole("link", { name: t.signUp.privacyLink })).toHaveAttribute("href", "/en/legal/privacy");
-    expect(screen.getByText(/Both are drafts/)).toBeInTheDocument();
+    expect(screen.getByText(/By creating an account you accept the/)).toBeInTheDocument();
+    expect(screen.queryByText(/draft|lawyer/i)).not.toBeInTheDocument();
   });
 
   it("sends a signed-in visitor on, and shows the notice while sign-in is not configured", async () => {

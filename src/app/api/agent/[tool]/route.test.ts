@@ -415,7 +415,7 @@ describe("POST /api/agent/[tool]", () => {
 
     const events = await readEvents(await POST(...post("wall-texture", body({ locale: "de", attachments: ROOM }))));
 
-    expect(requests[0].system.split("\n").at(-1)).toBe("- Reply in German.");
+    expect(requests[0].system.split("\n").at(-1)).toBe("- This page is in German: start in German, and switch only if the user writes in another language.");
     expect(events[0]).toEqual({ type: "status", message: "Raum wird ins Bild gesetzt" });
   });
 
@@ -424,7 +424,7 @@ describe("POST /api/agent/[tool]", () => {
     vi.mocked(createModelClient).mockReturnValue(model);
 
     await readEvents(await POST(...post("wall-texture", body())));
-    expect(requests[0].system.split("\n").at(-1)).toBe("- Reply in British English.");
+    expect(requests[0].system.split("\n").at(-1)).toBe("- This page is in English: start in British English, and switch only if the user writes in another language.");
 
     const refused = await POST(...post("wall-texture", body({ locale: "fr" })));
     expect(refused.status).toBe(400);

@@ -157,14 +157,17 @@ Primitives live in `src/components/ui/` and are plain server components.
 Composite parts:
 
 - **Pill navigation** (`site-header.tsx`, `site-nav.tsx`): one floating pill,
-  sticky at the top, 12px from the edge, centred, never wider than 760px. It
-  holds the wordmark, the links, the "In development" status and the account
-  control. Fill is
+  sticky at the top, 12px from the edge, centred, never wider than 760px
+  (960px from 1024px). It holds the wordmark, the links, the "In
+  development" status, the EN / DE language switch and the account control.
+  Fill is
   `--scrim` with `backdrop-filter: blur(18px)`; where backdrop filters are
-  not supported the fill is solid `--surface`. Below 768px the pill holds the
-  wordmark and a menu button; the links open in a panel underneath (16px
-  radius, solid `--surface`, because it lies over text). Without JavaScript the
-  links are shown inside the bar. Links are
+  not supported the fill is solid `--surface`. Below 1024px the pill holds the
+  wordmark, a menu button, the language switch (from 768px) and the account
+  control; the links open in a panel underneath (16px radius, solid
+  `--surface`, because it lies over text), and below 768px the language
+  switch is at the end of that panel. Without JavaScript the links are shown
+  inside the bar. Links are
   14px, muted, ink on hover, with a `raised` pill behind the hovered link.
   The "Tools" link is rendered only when the route `/[locale]/tools` exists
   (`src/lib/routes.ts`).

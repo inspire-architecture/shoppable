@@ -508,7 +508,8 @@
   }
 
   /* In the header the switch sits in the bar from 768px, and in the menu
-     panel below that, after a hairline. */
+     panel below that, after a hairline. (The links leave the menu for the
+     bar from 1024px.) */
   .lang-switch-bar {
     display: none;
   }
@@ -532,6 +533,14 @@
   @media (min-width: 48rem) {
     .site-header {
       padding-top: 1rem;
+    }
+  }
+
+  /* From 1024px the links sit in the pill, which grows to hold them, the
+     status, the language switch and the account control in either language. */
+  @media (min-width: 64rem) {
+    .nav-pill {
+      max-width: 60rem;
     }
 
     .nav-toggle {
@@ -689,6 +698,8 @@
 @layer components {
   :lang(de) :is(.t-display, .t-title, .t-h2, .t-h3, .t-label, .chip, .pill) {
     hyphens: auto;
+    /* Only long words: "bevor" stays whole, "Einrichtungswerkzeug" may break. */
+    hyphenate-limit-chars: 12 5 5;
     overflow-wrap: break-word;
   }
 }

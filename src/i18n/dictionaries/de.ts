@@ -255,7 +255,7 @@ export const de: Dictionary = {
     afterAlt: "nachher: derselbe Raum, eingerichtet",
     slider: "Mehr vom eingerichteten oder mehr vom ursprünglichen Raum zeigen",
     sliderHint: "Ziehen Sie den Regler, um den Raum vorher und nachher zu vergleichen.",
-    pieces: (count: number) => (count === 1 ? "1 Teil" : `${count} Teile`),
+    pieces: (count: number) => (count === 1 ? "1\u00a0Teil" : `${count}\u00a0Teile`),
     breadcrumb: "Brotkrumennavigation",
     meta: {
       room: "Raum",
@@ -397,7 +397,7 @@ export const de: Dictionary = {
         markets: { GB: "Vereinigtes Königreich", DE: "Deutschland" },
         marketsShort: { GB: "GB", DE: "Deutschland" },
         roomType: "Raumart",
-        roomTypeNone: "Nicht festgelegt",
+        roomTypeNone: "Beliebig",
         roomTypes: {
           "Living room": "Wohnzimmer",
           Bedroom: "Schlafzimmer",
@@ -485,8 +485,8 @@ export const de: Dictionary = {
         blocked: "Das Bild liegt an einem Ort, von dem diese Website keine Bilder lädt, daher wird es nicht angezeigt.",
         reload: "Erneut laden",
         listTitle: "Einkaufsliste",
-        pieces: "{count} Teile",
-        onePiece: "1 Teil",
+        pieces: "{count}\u00a0Teile",
+        onePiece: "1\u00a0Teil",
         illustrative: "Beispiel",
         quantity: "{count}\u00a0Stück",
         each: "je {price}",

@@ -105,6 +105,6 @@ describe("DesignCard on a German page", () => {
     // 599 + 4 × 149, with a non-breaking space before the euro sign.
     expect(link.textContent).toContain("1.195\u00a0€");
     expect(within(link).getByText("Beispiel")).toBeInTheDocument();
-    expect(link).toHaveTextContent("5 Teile");
+    expect(link.textContent).toContain("5\u00a0Teile");
   });
 });

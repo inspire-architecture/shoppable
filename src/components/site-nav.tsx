@@ -8,7 +8,7 @@ import { CloseIcon, MenuIcon } from "./ui/icons";
 // screens the links are shown inside the bar instead, which then stops being
 // a pill and no longer sticks.
 const NO_SCRIPT_CSS = `
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
   .site-header { position: static; }
   .nav-pill { flex-wrap: wrap; border-radius: 1rem; padding: 0.5rem 0.75rem; }
   .nav-toggle { display: none; }
@@ -23,7 +23,7 @@ const NO_SCRIPT_CSS = `
 export type NavItem = { href: string; label: string };
 
 /**
- * The links of the pill navigation. From 768px they sit in the pill; below
+ * The links of the pill navigation. From 1024px they sit in the pill; below
  * that they are in a panel under the bar, opened with the menu button, with
  * `panelEnd` after them.
  */
@@ -56,7 +56,7 @@ export function SiteNav({
   }, [open]);
 
   return (
-    <nav aria-label={label} className="ml-auto md:mx-auto">
+    <nav aria-label={label} className="ml-auto lg:mx-auto">
       <noscript>
         <style>{NO_SCRIPT_CSS}</style>
       </noscript>

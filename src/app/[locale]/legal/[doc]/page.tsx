@@ -72,6 +72,11 @@ export default async function LegalPage({ params }: Props) {
       </div>
 
       <article className="grid gap-6 lg:col-span-8 lg:col-start-5">
+        {doc.note ? (
+          <p role="note" className="t-small rounded-panel border border-line px-5 py-4 text-muted lg:px-10">
+            {doc.note}
+          </p>
+        ) : null}
         <LegalDraftBanner locale={locale} />
         {doc.sections.length >= CONTENTS_FROM ? (
           <nav

@@ -9,6 +9,7 @@ const requiredCompanyFields = [
   "registrationNumber",
   "vatNumber",
   "contactEmail",
+  "managingDirector",
 ] as const;
 
 /**

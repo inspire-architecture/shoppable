@@ -2,9 +2,9 @@ import { companyDisplayName, type SiteConfig } from "@/config/site";
 import type { LegalDoc } from "@/content/legal";
 import { emailLink, LEGAL_UPDATED, orPending } from "./shared";
 
-// Also the German Impressum once the site is translated. Every detail comes
-// from src/config/site.ts; one that is not known reads "To be added before
-// launch".
+// The German Impressum (../de/imprint.ts) gives the same details. Every
+// detail comes from src/config/site.ts; one that is not known reads "To be
+// added before launch".
 
 export function imprint({ name: brand, company }: SiteConfig): LegalDoc {
   return {
@@ -28,6 +28,7 @@ export function imprint({ name: brand, company }: SiteConfig): LegalDoc {
                 value: orPending(company.registrationNumber),
               },
               { label: "VAT number", value: orPending(company.vatNumber) },
+              { label: "Managing director", value: orPending(company.managingDirector) },
             ],
           },
         ],

@@ -7,6 +7,9 @@ export const PENDING = "To be added before launch";
 /** The day the owner approved the legal texts as they stand. */
 export const LEGAL_UPDATED = "2026-12-01";
 
+/** The lifetime the sign-in library gives its cookies. Checked against the library in the tests. */
+export const SESSION_COOKIE_DAYS = 400;
+
 export function orPending(value: string | null): string {
   return value !== null && value.trim() !== "" ? value : PENDING;
 }

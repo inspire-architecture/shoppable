@@ -162,7 +162,8 @@ describe("legal page", () => {
       const text = await textOf(doc);
 
       expect(text).not.toMatch(/\bnull\b|undefined|\[object|NaN/);
-      expect(text).not.toMatch(/To be added before launch/);
+      // The managing director is the one detail not known yet; only the imprint names it.
+      expect(text.match(/To be added before launch/g) ?? []).toHaveLength(doc === "imprint" ? 1 : 0);
       expect(text).not.toMatch(/\bdraft\b|reviewed by a lawyer|lorem|TODO|TBD/i);
     },
   );
@@ -432,12 +433,20 @@ describe("imprint", () => {
     expect(text).toMatch(/Responsible for the content/);
   });
 
+  it("says that the managing director will be added before launch, while it is not known", async () => {
+    render(await LegalPage(params("imprint")));
+
+    expect(siteConfig.company.managingDirector).toBeNull();
+    const row = screen.getByText("Managing director").closest("div") as HTMLElement;
+    expect(within(row).getByText("To be added before launch")).toBeInTheDocument();
+  });
+
   it("would show 'To be added before launch' for a company detail that is not known", () => {
     const { container } = render(
       <LegalDocument doc={getLegalDoc("en", "imprint", unknownCompany)} />,
     );
 
-    expect(screen.getAllByText(/To be added before launch/)).toHaveLength(4);
+    expect(screen.getAllByText(/To be added before launch/)).toHaveLength(5);
     expect(container.textContent).not.toMatch(/\bnull\b|undefined/);
     expect(container.textContent).toContain(siteConfig.company.legalName);
     expect(container.querySelector('a[href^="mailto:"]')).toBeNull();

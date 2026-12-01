@@ -1,10 +1,18 @@
 import Link from "next/link";
 import type { LegalBlock, LegalDoc, LegalText } from "@/content/legal";
 
-/** The anchor of a section, made from its heading: "Your rights" → "your-rights". */
+/**
+ * The anchor of a section, made from its heading: "Your rights" →
+ * "your-rights", "Übermittlung in andere Länder" →
+ * "uebermittlung-in-andere-laender".
+ */
 export function sectionId(heading: string): string {
   return heading
     .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }

@@ -20,6 +20,11 @@ export type SiteConfig = {
     registrationNumber: string | null;
     vatNumber: string | null;
     contactEmail: string | null;
+    /**
+     * The person authorised to represent the company (its managing director,
+     * "Geschäftsführer"), which the German imprint must name (§ 5 DDG).
+     */
+    managingDirector: string | null;
   };
 };
 
@@ -81,6 +86,8 @@ export const siteConfig: SiteConfig = {
     registrationNumber: "208377507",
     vatNumber: "BG208377507",
     contactEmail: "hello@kraftbuild1.com",
+    // Not known yet: the owner has to supply it before launch.
+    managingDirector: null,
   },
 };
 

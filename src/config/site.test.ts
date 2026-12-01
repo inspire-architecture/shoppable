@@ -27,6 +27,10 @@ describe("siteConfig", () => {
     expect(siteConfig.company.contactEmail).toBe("hello@kraftbuild1.com");
   });
 
+  it("does not know the managing director yet, and does not guess one", () => {
+    expect(siteConfig.company.managingDirector).toBeNull();
+  });
+
   it("ships English and German, English first, for the UK and German markets", () => {
     expect(siteConfig.defaultLocale).toBe("en");
     expect(siteConfig.locales).toEqual(["en", "de"]);

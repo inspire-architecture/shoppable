@@ -14,6 +14,7 @@ const complete: SiteConfig = {
     registrationNumber: "000000000",
     vatNumber: "XX000000000",
     contactEmail: "hello@company.example",
+    managingDirector: "Example Person",
   },
 };
 
@@ -26,8 +27,8 @@ describe("missingLaunchFields", () => {
     expect(launchConfig(undefined).company).toEqual(siteConfig.company);
   });
 
-  it("finds nothing missing in the site's own configuration for the production default", () => {
-    expect(missingLaunchFields(launchConfig(undefined))).toEqual([]);
+  it("finds only the managing director missing in the site's own configuration for the production default", () => {
+    expect(missingLaunchFields(launchConfig(undefined))).toEqual(["managingDirector"]);
   });
 
   it("returns nothing when the site URL and all company fields are set and the legal copy is approved", () => {
@@ -47,6 +48,7 @@ describe("missingLaunchFields", () => {
           registrationNumber: null,
           vatNumber: null,
           contactEmail: null,
+          managingDirector: null,
         },
       }),
     ).toEqual([
@@ -56,6 +58,7 @@ describe("missingLaunchFields", () => {
       "registrationNumber",
       "vatNumber",
       "contactEmail",
+      "managingDirector",
     ]);
   });
 

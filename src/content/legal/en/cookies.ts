@@ -2,7 +2,7 @@ import { RETURN_COOKIE, returnCookieOptions } from "@/auth/cookies";
 import type { SiteConfig } from "@/config/site";
 import type { LegalDoc, LegalText } from "@/content/legal";
 import { COOKIE_NOTICE_KEY } from "@/lib/cookie-notice";
-import { emailLink, LEGAL_UPDATED, legalLink } from "./shared";
+import { emailLink, LEGAL_UPDATED, legalLink, SESSION_COOKIE_DAYS } from "./shared";
 
 // The table must list everything the site stores in a browser, and nothing
 // else. The session cookies are written by @supabase/ssr with the options in
@@ -12,8 +12,6 @@ import { emailLink, LEGAL_UPDATED, legalLink } from "./shared";
 
 const NECESSARY = "Strictly necessary";
 
-/** The lifetime the sign-in library gives its cookies. Checked against the library in the tests. */
-const SESSION_COOKIE_DAYS = 400;
 
 export function cookies({ name: brand, company }: SiteConfig): LegalDoc {
   const returnMinutes = Math.round(returnCookieOptions().maxAge / 60);

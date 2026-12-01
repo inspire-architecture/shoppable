@@ -1,5 +1,10 @@
 import { type SiteConfig, siteConfig } from "@/config/site";
 import type { Locale } from "@/i18n/locales";
+import { affiliateDisclosureDe } from "./de/affiliate-disclosure";
+import { cookiesDe } from "./de/cookies";
+import { imprintDe } from "./de/imprint";
+import { privacyDe } from "./de/privacy";
+import { termsDe } from "./de/terms";
 import { affiliateDisclosure } from "./en/affiliate-disclosure";
 import { cookies } from "./en/cookies";
 import { imprint } from "./en/imprint";
@@ -28,6 +33,8 @@ export type LegalBlock =
 
 export type LegalDoc = {
   title: string;
+  /** A note shown above the text, such as which language version prevails. */
+  note?: string;
   /** ISO date (YYYY-MM-DD) of the last change to the text. */
   updated: string;
   sections: { heading: string; body: LegalBlock[] }[];
@@ -51,18 +58,23 @@ export function isLegalDocSlug(value: string): value is LegalDocSlug {
 /** A document is written from the site's configuration, so a test can pass its own. */
 type LegalDocBuilder = (config: SiteConfig) => LegalDoc;
 
-const english: Record<LegalDocSlug, LegalDocBuilder> = {
-  privacy,
-  terms,
-  cookies,
-  "affiliate-disclosure": affiliateDisclosure,
-  imprint,
-};
-
-// German pages show the English documents until they are translated.
+// The German documents translate the English ones fact for fact; the
+// English text prevails, and every German page says so at the top.
 const docs: Record<Locale, Record<LegalDocSlug, LegalDocBuilder>> = {
-  en: english,
-  de: english,
+  en: {
+    privacy,
+    terms,
+    cookies,
+    "affiliate-disclosure": affiliateDisclosure,
+    imprint,
+  },
+  de: {
+    privacy: privacyDe,
+    terms: termsDe,
+    cookies: cookiesDe,
+    "affiliate-disclosure": affiliateDisclosureDe,
+    imprint: imprintDe,
+  },
 };
 
 /**

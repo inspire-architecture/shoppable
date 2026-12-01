@@ -274,6 +274,15 @@ functions of the site configuration and rendered by
 `src/components/legal-document.tsx`. The owner approved them on 1 December
 2026; no lawyer has reviewed them.
 
+The German versions in `src/content/legal/de/` translate them fact for fact
+(Datenschutzerklärung, Nutzungsbedingungen, Cookie-Richtlinie, Hinweis zu
+Affiliate-Links, Impressum); each opens with a note that the English text
+prevails, and `german.test.tsx` checks that every German document has the
+same sections, lists, tables and links as the English one. Change both
+together. The German Impressum (§ 5 DDG) names the managing director
+(`company.managingDirector`), which is not known yet: both languages show it
+as still to be added, and `npm run check:launch` lists it until it is set.
+
 They state what the code does today, and the tests in
 `src/app/[locale]/legal/[doc]/page.test.tsx` tie some of the statements to
 the code (the cookie names and lifetimes, the one day pictures are kept by

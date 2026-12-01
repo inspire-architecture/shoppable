@@ -226,10 +226,10 @@ describe("buildSystemPrompt", () => {
     const german = buildSystemPrompt(wallTexture, settings(), "de");
 
     expect(buildSystemPrompt(wallTexture, settings(), "en")).toBe(english);
-    expect(english.split("\n").at(-1)).toBe("- Reply in British English.");
-    expect(german.split("\n").at(-1)).toBe("- Reply in German.");
-    expect(english).not.toContain("Reply in German");
-    expect(german).not.toContain("Reply in British English");
+    expect(english.split("\n").at(-1)).toBe("- This page is in English: start in British English, and switch only if the user writes in another language.");
+    expect(german.split("\n").at(-1)).toBe("- This page is in German: start in German, and switch only if the user writes in another language.");
+    expect(english).not.toContain("page is in German");
+    expect(german).not.toContain("page is in English");
   });
 
   it("changes nothing else for a German page: the scope rule and every other rule stay as they are", () => {

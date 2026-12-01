@@ -106,8 +106,8 @@ function workingRules(tool: ToolDefinition): string[] {
  */
 /** The one line of the prompt that depends on the language of the page. */
 const replyLanguage: Record<Locale, string> = {
-  en: "Reply in British English.",
-  de: "Reply in German.",
+  en: "This page is in English: start in British English, and switch only if the user writes in another language.",
+  de: "This page is in German: start in German, and switch only if the user writes in another language.",
 };
 
 export function buildSystemPrompt(

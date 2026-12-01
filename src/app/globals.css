@@ -5,6 +5,7 @@
 @import "../styles/workspace.css" layer(components);
 @import "../styles/account.css" layer(components);
 @import "../styles/admin.css" layer(components);
+@import "../styles/legal.css" layer(components);
 
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use

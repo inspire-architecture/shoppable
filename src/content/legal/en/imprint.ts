@@ -2,6 +2,10 @@ import { companyDisplayName, type SiteConfig } from "@/config/site";
 import type { LegalDoc } from "@/content/legal";
 import { emailLink, LEGAL_UPDATED, orPending } from "./shared";
 
+// Also the German Impressum once the site is translated. Every detail comes
+// from src/config/site.ts; one that is not known reads "To be added before
+// launch".
+
 export function imprint({ name: brand, company }: SiteConfig): LegalDoc {
   return {
     title: "Imprint",
@@ -10,19 +14,38 @@ export function imprint({ name: brand, company }: SiteConfig): LegalDoc {
       {
         heading: "Operator of this site",
         body: [
-          `${brand} is operated by ${companyDisplayName(company)}.`,
-          `Registered name: ${company.legalName}`,
-          `Company name in Latin script: ${orPending(company.legalNameLatin)}`,
-          `Country of registration: ${company.country}`,
-          `Registered address: ${orPending(company.address)}`,
-          `Registered address in Bulgarian: ${orPending(company.addressLocal)}`,
-          `Company registration number (EIK): ${orPending(company.registrationNumber)}`,
-          `VAT number: ${orPending(company.vatNumber)}`,
+          `${brand} is operated by the following company.`,
+          {
+            type: "facts",
+            rows: [
+              { label: "Registered name", value: company.legalName },
+              { label: "Name in Latin script", value: orPending(company.legalNameLatin) },
+              { label: "Registered address", value: orPending(company.address) },
+              { label: "Address in Bulgarian", value: orPending(company.addressLocal) },
+              { label: "Country", value: company.country },
+              {
+                label: "Company registration number (EIK)",
+                value: orPending(company.registrationNumber),
+              },
+              { label: "VAT number", value: orPending(company.vatNumber) },
+            ],
+          },
         ],
       },
       {
         heading: "Contact",
-        body: [["Email: ", emailLink(company.contactEmail)]],
+        body: [
+          {
+            type: "facts",
+            rows: [{ label: "Email", value: [emailLink(company.contactEmail)] }],
+          },
+        ],
+      },
+      {
+        heading: "Responsible for the content",
+        body: [
+          `Responsible for the content of this site: ${companyDisplayName(company)}, at the address above.`,
+        ],
       },
     ],
   };

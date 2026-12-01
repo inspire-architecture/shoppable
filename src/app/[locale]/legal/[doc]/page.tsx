@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LegalDocument } from "@/components/legal-document";
+import { LegalDocument, sectionId } from "@/components/legal-document";
 import { LegalDraftBanner } from "@/components/legal-draft-banner";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getLegalDoc, isLegalDocSlug, legalDocSlugs } from "@/content/legal";
@@ -10,6 +10,9 @@ import { isLocale } from "@/i18n/locales";
 import { formatDate } from "@/lib/format";
 
 type Props = { params: Promise<{ locale: string; doc: string }> };
+
+/** A document with at least this many sections opens with a list of them. */
+const CONTENTS_FROM = 8;
 
 export function generateStaticParams() {
   return legalDocSlugs.map((doc) => ({ doc }));
@@ -67,11 +70,26 @@ export default async function LegalPage({ params }: Props) {
         </div>
       </div>
 
-      <article className="lg:col-span-7 lg:col-start-6">
+      <article className="grid gap-6 lg:col-span-8 lg:col-start-5">
         <LegalDraftBanner locale={locale} />
-        <div className="mt-6 first:mt-0">
-          <LegalDocument doc={doc} />
-        </div>
+        {doc.sections.length >= CONTENTS_FROM ? (
+          <nav
+            aria-labelledby="legal-contents"
+            className="rounded-panel border border-line px-6 py-5 lg:px-10"
+          >
+            <h2 id="legal-contents" className="t-label">
+              {legal.contents}
+            </h2>
+            <ol className="legal-contents mt-4">
+              {doc.sections.map((section) => (
+                <li key={section.heading}>
+                  <a href={`#${sectionId(section.heading)}`}>{section.heading}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+        <LegalDocument doc={doc} />
       </article>
     </div>
   );

@@ -81,7 +81,7 @@ needed to build or to serve the public pages.
 src/config/site.ts            brand, company, locales, markets
 src/i18n/                     locale helpers and UI copy (English only for now)
 src/content/designs/          example designs: schema, loader and JSON data
-src/content/legal/            legal pages as typed sections
+src/content/legal/            legal pages: privacy, terms, cookies, affiliate disclosure, imprint
 src/components/               header, footer, before/after slider, shopping list
 src/components/ui/            primitives: pill button, chip, section label, emphasis, icons
 src/components/motion/        Reveal, CountUp, TiltCard, PlayInView and their hooks
@@ -227,6 +227,21 @@ To look at the panel without a database: `ACCOUNTS_DEV_FAKE=admin npm run dev`
 (or `admin-billing`, which adds sample payments and orders). The figures are
 made up, marked "Sample data" on every page, and never served by a
 production build.
+
+## Legal pages
+
+The five legal documents (privacy policy, terms of use, cookie policy,
+affiliate disclosure and imprint) are written in `src/content/legal/en/` as
+functions of the site configuration and rendered by
+`src/components/legal-document.tsx`. The owner approved them on 1 December
+2026; no lawyer has reviewed them.
+
+They state what the code does today, and the tests in
+`src/app/[locale]/legal/[doc]/page.test.tsx` tie some of the statements to
+the code (the cookie names and lifetimes, the one day pictures are kept by
+the image service). Change the text in the same commit as anything it
+describes: what is collected or stored, which company receives it, a new
+cookie or browser-storage key, payments, retailer links.
 
 ## Example designs
 

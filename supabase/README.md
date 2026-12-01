@@ -200,7 +200,9 @@ The session lives in cookies named `sb-<project-ref>-auth-token` (split into
 `Secure` and `Path=/`. While a sign-in is under way there is also
 `sb-<project-ref>-auth-token-code-verifier` and, for a few minutes,
 `rl-return-to` (the page to go back to, `Path=/auth`). They are strictly
-necessary for signing in; there are no other cookies.
+necessary for signing in; there are no other cookies. The cookie policy
+(`src/content/legal/en/cookies.ts`) lists them for visitors: change it in the
+same commit as anything here.
 
 `src/proxy.ts` refreshes an expired session before a page renders. It only
 runs on the account pages, the sign-in pages, the tool pages, the admin

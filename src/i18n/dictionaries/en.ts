@@ -45,7 +45,7 @@ const questions: Question[] = [
   {
     question: "What happens to a photo I upload?",
     answer:
-      "The upload on the tool pages works only when you are signed in. The photo is sent to an external image service, which keeps it for one day. When a design is made from it, the photo and the picture of the result are copied into your account, where only you can see them and where you can delete them. The only cookies the site sets are the ones that keep you signed in. The privacy policy sets out what is stored.",
+      "The upload on the tool pages works only when you are signed in. The photo is stored for one day by the company that generates the pictures, and it is shown to the company that runs the chat agent, so that the agent can see the room. When a design is made from it, the photo and the picture of the result are copied into your account, where only you can see them and where you can delete them. The only cookies the site sets are the ones that keep you signed in. The privacy policy names both companies and sets out what is stored.",
     legalLink: "privacy",
   },
 ];
@@ -957,6 +957,7 @@ export const en = {
     draftBody:
       "This text has not been reviewed by a lawyer yet and may change before launch.",
     documents: "Legal documents",
+    contents: "On this page",
   },
   footer: {
     tagline:
@@ -966,6 +967,7 @@ export const en = {
     legal: {
       privacy: "Privacy policy",
       terms: "Terms of use",
+      cookies: "Cookie policy",
       "affiliate-disclosure": "Affiliate disclosure",
       imprint: "Imprint",
     },

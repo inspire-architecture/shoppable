@@ -311,6 +311,19 @@ Composite parts:
   - *Not connected*: where payments or the affiliate network are not
     connected, a plain Notice says so above the figures, and an empty table
     is one muted sentence, not a row of zeros.
+- **Legal pages** (`legal-document.tsx`, `styles/legal.css`): the label, the
+  `h1` and a quiet "Last updated" line on the left, with the five documents
+  as small links under a hairline from 1024px; the text on the right in one
+  card, its sections divided by hairlines, each with an `h3`-sized heading.
+  A long document opens with "On this page": an outlined panel, without a
+  fill, that lists the sections in two columns. Running text is muted and
+  keeps the 64-character measure. A list is marked with short hairline
+  dashes. Company details are a definition list between hairlines, the label
+  in `faint` and the value in ink. A table has `faint` 12px column names,
+  hairline rows and the row's name in ink at weight 600; below 768px every
+  row becomes a `raised` box at control radius with each value under its
+  column's name, so nothing scrolls sideways. Links are text links. Nothing
+  is coloured.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

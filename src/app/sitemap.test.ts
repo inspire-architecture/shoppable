@@ -21,8 +21,8 @@ describe("sitemap", () => {
     }
   });
 
-  it("contains the four legal pages", () => {
-    for (const doc of ["privacy", "terms", "affiliate-disclosure", "imprint"]) {
+  it("contains the five legal pages", () => {
+    for (const doc of ["privacy", "terms", "cookies", "affiliate-disclosure", "imprint"]) {
       expect(urls).toContain(`${siteConfig.url}/en/legal/${doc}`);
     }
   });
@@ -45,7 +45,7 @@ describe("sitemap", () => {
   });
 
   it("lists only absolute URLs on the site's own origin, each once", () => {
-    expect(urls).toHaveLength(3 + getAllDesigns().length + getActiveTools().length + 4);
+    expect(urls).toHaveLength(3 + getAllDesigns().length + getActiveTools().length + 5);
     expect(new Set(urls).size).toBe(urls.length);
     for (const url of urls) {
       expect(url.startsWith(`${siteConfig.url}/`)).toBe(true);

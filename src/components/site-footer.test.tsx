@@ -7,10 +7,14 @@ import { SiteFooter } from "./site-footer";
 const dictionary = getDictionary("en");
 
 describe("SiteFooter", () => {
-  it("links to all four legal documents", () => {
+  it("links to all five legal documents, the cookie policy among them", () => {
     render(<SiteFooter locale="en" />);
 
-    for (const doc of ["privacy", "terms", "affiliate-disclosure", "imprint"]) {
+    expect(screen.getByRole("link", { name: "Cookie policy" })).toHaveAttribute(
+      "href",
+      "/en/legal/cookies",
+    );
+    for (const doc of ["privacy", "terms", "cookies", "affiliate-disclosure", "imprint"]) {
       const links = screen
         .getAllByRole("link")
         .filter((link) => link.getAttribute("href") === `/en/legal/${doc}`);

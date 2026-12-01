@@ -6,6 +6,7 @@ import { EmphasisText } from "@/components/ui/emphasis";
 import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/pill-button";
 import { Workspace } from "@/components/workspace/workspace";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 import { getActiveTools, getTool } from "@/tools/registry";
@@ -34,7 +35,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {};
   }
   const { tools } = getDictionary(locale);
-  return { title: tool.name, description: tools.page.description(tool.name, tool.summary) };
+  return {
+    title: tool.name,
+    description: tools.page.description(tool.name, tool.summary),
+    alternates: pageAlternates(locale, `/tools/${tool.slug}`),
+  };
 }
 
 /** A tool's page: what the tool is for, and its chat workspace. */

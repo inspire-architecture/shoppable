@@ -102,8 +102,9 @@ describe("proxy", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
-  it("runs on the pages and routes that read a session, and not on the public pages", () => {
+  it("runs on the bare address, the pages and routes that read a session, and not on the public pages", () => {
     expect(config.matcher).toEqual([
+      "/",
       "/:locale/account/:path*",
       "/:locale/sign-in",
       "/:locale/sign-up",
@@ -115,5 +116,47 @@ describe("proxy", () => {
       "/auth/:path*",
       "/go/:path*",
     ]);
+  });
+});
+
+describe("the bare address", () => {
+  function root(acceptLanguage?: string, search = ""): NextRequest {
+    return new NextRequest(`https://roomlinq.com/${search}`, {
+      headers: acceptLanguage === undefined ? undefined : { "accept-language": acceptLanguage },
+    });
+  }
+
+  it.each([
+    ["de-DE", "/de"],
+    ["de-AT,de;q=0.9,en;q=0.8", "/de"],
+    ["en-GB", "/en"],
+    ["en-US,en;q=0.9,de;q=0.5", "/en"],
+    ["fr-FR", "/en"],
+  ])("sends Accept-Language %j to %s", async (header, path) => {
+    const response = await proxy(root(header));
+
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(path);
+  });
+
+  it("sends a browser that names no language to English", async () => {
+    const response = await proxy(root());
+
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/en");
+  });
+
+  it("keeps the query string", async () => {
+    const response = await proxy(root("de", "?ref=letter"));
+
+    expect(response.headers.get("location")).toBe("https://roomlinq.com/de?ref=letter");
+  });
+
+  it("sets no cookie, varies by language and is not kept by a shared cache", async () => {
+    const response = await proxy(root("de", ""));
+
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(response.headers.get("vary")).toMatch(/Accept-Language/i);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(createServerClient).not.toHaveBeenCalled();
   });
 });

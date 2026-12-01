@@ -65,7 +65,7 @@ export const siteConfig: SiteConfig = {
   name: "Roomlinq",
   url: resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
   defaultLocale: "en",
-  locales: ["en"],
+  locales: ["en", "de"],
   markets: [
     { country: "GB", currency: "GBP" },
     { country: "DE", currency: "EUR" },

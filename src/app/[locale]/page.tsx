@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DesignCard } from "@/components/design-card";
 import { ClosingCta } from "@/components/landing/closing-cta";
@@ -12,6 +13,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { PillButton } from "@/components/ui/pill-button";
 import { type Design, getAllDesigns } from "@/content/designs";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 import { hasToolPageRoute } from "@/lib/routes";
@@ -25,6 +27,16 @@ const CLOSING_DESIGN = "dated-apartment-refresh";
 
 function pick(designs: readonly Design[], slug: string): Design | undefined {
   return designs.find((design) => design.slug === slug) ?? designs.at(0);
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  // The title and the description are the layout's defaults.
+  return isLocale(locale) ? { alternates: pageAlternates(locale, "") } : {};
 }
 
 export default async function LandingPage({

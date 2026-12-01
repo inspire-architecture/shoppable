@@ -10,7 +10,7 @@ import { type SiteConfig, siteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
 import { getLegalDoc, legalDocSlugs } from "@/content/legal";
 import { COOKIE_NOTICE_KEY } from "@/lib/cookie-notice";
-import LegalPage, { generateStaticParams } from "./page";
+import LegalPage, { generateMetadata, generateStaticParams } from "./page";
 
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -65,6 +65,15 @@ describe("legal page", () => {
       Object.keys(titles),
     );
     expect([...legalDocSlugs]).toEqual(Object.keys(titles));
+  });
+
+  it.each(["en", "de"])("names the page in both languages, with its %s address as canonical", async (locale) => {
+    const metadata = await generateMetadata(params("imprint", locale));
+
+    expect(metadata.alternates).toEqual({
+      canonical: `/${locale}/legal/imprint`,
+      languages: { "en-GB": "/en/legal/imprint", "de-DE": "/de/legal/imprint", "x-default": "/en/legal/imprint" },
+    });
   });
 
   it("calls notFound() for an unknown document", async () => {

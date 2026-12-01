@@ -181,11 +181,12 @@ export function AccountMenu({ locale, labels }: { locale: Locale; labels: Labels
           >
             {labels.designs}
           </Link>
-          {/* Only an administrator's answer from /auth/session carries this. */}
+          {/* Only an administrator's answer from /auth/session carries this.
+              The admin panel is in English only, whatever the page's language. */}
           {summary.admin === true ? (
             <Link
               role="menuitem"
-              href={`/${locale}/admin`}
+              href="/en/admin"
               className="account-menu-item"
               onClick={() => setOpen(false)}
             >

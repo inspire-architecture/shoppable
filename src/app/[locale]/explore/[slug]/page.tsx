@@ -8,6 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { EmphasisText } from "@/components/ui/emphasis";
 import { PillButton } from "@/components/ui/pill-button";
 import { getAllDesigns, getDesign } from "@/content/designs";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 
@@ -27,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: design.title,
     description: t.description(design.title, design.roomType, design.style),
+    alternates: pageAlternates(locale, `/explore/${design.slug}`),
   };
 }
 

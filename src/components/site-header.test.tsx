@@ -80,6 +80,29 @@ describe("SiteHeader", () => {
     expect(navLinks().map(([label]) => label)).not.toContain("Sign in");
   });
 
+  it("has a language switch before the account control, outside the main navigation", () => {
+    render(<SiteHeader locale="en" />);
+
+    const banner = screen.getByRole("banner");
+    const languages = within(banner).getByRole("navigation", { name: "Language" });
+    expect(within(languages).getByRole("link", { name: "Deutsch" })).toHaveAttribute("href", "/de");
+    expect(
+      languages.compareDocumentPosition(within(banner).getByRole("navigation", { name: "Account" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(navLinks().map(([label]) => label)).not.toContain("Deutsch");
+  });
+
+  it("links the German header to German pages", () => {
+    vi.mocked(hasToolsRoute).mockReturnValue(true);
+    render(<SiteHeader locale="de" />);
+
+    for (const [, href] of navLinks()) {
+      expect(href).toMatch(/^\/de(\/|#)/);
+    }
+    expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/en");
+  });
+
   it("opens and closes the menu of the compact bar with its button", () => {
     render(<SiteHeader locale="en" />);
 

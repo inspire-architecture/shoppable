@@ -9,7 +9,7 @@ import { requireAdmin } from "@/auth/admin";
 import { AdminFailed, AdminPanel, AdminShell } from "@/components/admin/admin-shell";
 import { DataTable } from "@/components/admin/data-table";
 import { formatDay, formatMoment } from "@/components/admin/format";
-import { adminMetadata, load } from "@/components/admin/load";
+import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
 import { StatTile } from "@/components/admin/stat-tile";
 import { Notice } from "@/components/auth/notice";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -36,6 +36,7 @@ export default async function AdminRevenuePage({ params, searchParams }: Props) 
     notFound();
   }
   const session = await requireAdmin();
+  await adminInEnglish(locale, "/admin/revenue", searchParams);
   const range = parseRange(await searchParams);
   const { admin: t } = getDictionary(locale);
   const loaded = await load(() => getRevenue(session, range));

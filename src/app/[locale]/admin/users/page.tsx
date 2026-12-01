@@ -9,7 +9,7 @@ import { requireAdmin } from "@/auth/admin";
 import { AdminFailed, AdminPanel, AdminShell } from "@/components/admin/admin-shell";
 import { DataTable } from "@/components/admin/data-table";
 import { formatDay } from "@/components/admin/format";
-import { adminMetadata, load } from "@/components/admin/load";
+import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 
@@ -35,6 +35,7 @@ export default async function AdminUsersPage({ params, searchParams }: Props) {
     notFound();
   }
   const session = await requireAdmin();
+  await adminInEnglish(locale, "/admin/users", searchParams);
   const query = await searchParams;
   const sort = parseUserSort(query);
   const page = parsePage(query.page);

@@ -10,7 +10,7 @@ import { AdminFailed, AdminPanel, AdminShell } from "@/components/admin/admin-sh
 import { BarChart } from "@/components/admin/bar-chart";
 import { DataTable } from "@/components/admin/data-table";
 import { describeChange } from "@/components/admin/format";
-import { adminMetadata, load } from "@/components/admin/load";
+import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
 import { StatTile } from "@/components/admin/stat-tile";
 import { Notice } from "@/components/auth/notice";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -36,6 +36,7 @@ export default async function AdminUsagePage({ params, searchParams }: Props) {
     notFound();
   }
   const session = await requireAdmin();
+  await adminInEnglish(locale, "/admin/usage", searchParams);
   const range = parseRange(await searchParams);
   const { admin: t } = getDictionary(locale);
   const loaded = await load(() => getUsage(session, range));

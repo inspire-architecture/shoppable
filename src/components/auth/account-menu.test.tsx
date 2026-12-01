@@ -205,6 +205,16 @@ describe("AccountMenu, the admin item", () => {
     expect(screen.getByRole("menuitem", { name: labels.admin })).toHaveAttribute("href", "/en/admin");
   });
 
+  it("links a German page's Admin item to the English admin panel, which has no German version", async () => {
+    pathname.value = "/de/explore";
+    answer({ signedIn: true, name: "Olga", initial: "O", admin: true });
+    render(<AccountMenu locale="de" labels={labels} />);
+    fireEvent.click(await screen.findByRole("button", { name: `${labels.open}: Olga` }));
+
+    expect(screen.getByRole("menuitem", { name: labels.admin })).toHaveAttribute("href", "/en/admin");
+    expect(screen.getByRole("menuitem", { name: labels.account })).toHaveAttribute("href", "/de/account");
+  });
+
   it("does not take anything but true for it", async () => {
     answer({ signedIn: true, name: "Sam Taylor", initial: "S", admin: "yes" });
     renderMenu();

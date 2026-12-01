@@ -10,7 +10,7 @@ import { AdminFailed, AdminPanel, AdminShell } from "@/components/admin/admin-sh
 import { BarChart } from "@/components/admin/bar-chart";
 import { DataTable } from "@/components/admin/data-table";
 import { describeChange, formatPercent } from "@/components/admin/format";
-import { adminMetadata, load } from "@/components/admin/load";
+import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
 import { StatTile } from "@/components/admin/stat-tile";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
@@ -45,6 +45,7 @@ export default async function AdminTrafficPage({ params, searchParams }: Props) 
     notFound();
   }
   const session = await requireAdmin();
+  await adminInEnglish(locale, "/admin/traffic", searchParams);
   const range = parseRange(await searchParams);
   const { admin: t } = getDictionary(locale);
   const loaded = await load(() => getTraffic(session, range));

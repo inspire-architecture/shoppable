@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { CookieNotice } from "@/components/cookie-notice";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import "@fontsource-variable/manrope/wght.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
+import { SiteFrame } from "@/components/site-frame";
+import { TrackPageView } from "@/components/track-page-view";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
+import "../globals.css";
 
 export function generateStaticParams() {
   return siteConfig.locales.map((locale) => ({ locale }));
 }
 
-// Only the generated locales exist. Any other value gets the prerendered 404
-// page, which is complete HTML, instead of a 404 that renders in the browser.
+// Only the generated locales exist. Any other value gets the global 404 page
+// (src/app/global-not-found.tsx), which is complete HTML, instead of a 404
+// that renders in the browser.
 export const dynamicParams = false;
 
 export async function generateMetadata({
@@ -37,6 +40,11 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * The root layout. It sits under the locale segment, as the Next.js guide to
+ * internationalisation recommends, so that <html lang> is the page's own
+ * language. Moving between the two languages is a full page load.
+ */
 export default async function LocaleLayout({
   children,
   params,
@@ -48,23 +56,14 @@ export default async function LocaleLayout({
   if (!isLocale(locale)) {
     notFound();
   }
-  const { nav, cookieNotice } = getDictionary(locale);
 
   return (
-    <>
-      <a
-        href="#content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-2.5 focus:font-semibold focus:text-on-ink"
-      >
-        {nav.skipToContent}
-      </a>
-      <SiteHeader locale={locale} />
-      <main id="content" className="flex-1">
-        {children}
-      </main>
-      <SiteFooter locale={locale} />
-      {/* Last in the page: it floats, or on a tool's page lies after the footer. */}
-      <CookieNotice labels={cookieNotice} policyHref={`/${locale}/legal/cookies`} />
-    </>
+    <html lang={locale} className="h-full antialiased">
+      <body className="flex min-h-full flex-col">
+        <SiteFrame locale={locale}>{children}</SiteFrame>
+        {/* The site's own, cookieless page-view count. See src/app/api/track. */}
+        <TrackPageView />
+      </body>
+    </html>
   );
 }

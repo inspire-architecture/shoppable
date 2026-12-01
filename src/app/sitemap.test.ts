@@ -44,8 +44,30 @@ describe("sitemap", () => {
     }
   });
 
+  it("lists every page in English and in German, with the same paths", () => {
+    const english = urls.filter((url) => url.startsWith(`${siteConfig.url}/en`));
+    const german = urls.filter((url) => url.startsWith(`${siteConfig.url}/de`));
+    expect(english.length).toBeGreaterThan(0);
+    expect(german.map((url) => url.replace(`${siteConfig.url}/de`, ""))).toEqual(
+      english.map((url) => url.replace(`${siteConfig.url}/en`, "")),
+    );
+    expect(urls).toContain(`${siteConfig.url}/de`);
+    expect(urls).toContain(`${siteConfig.url}/de/legal/imprint`);
+  });
+
+  it("gives every URL its British English, German and default versions", () => {
+    for (const entry of sitemap()) {
+      const path = entry.url.replace(/^.*?\/(en|de)(?=\/|$)/, "");
+      expect(entry.alternates?.languages, entry.url).toEqual({
+        "en-GB": `${siteConfig.url}/en${path}`,
+        "de-DE": `${siteConfig.url}/de${path}`,
+        "x-default": `${siteConfig.url}/en${path}`,
+      });
+    }
+  });
+
   it("lists only absolute URLs on the site's own origin, each once", () => {
-    expect(urls).toHaveLength(3 + getAllDesigns().length + getActiveTools().length + 5);
+    expect(urls).toHaveLength(2 * (3 + getAllDesigns().length + getActiveTools().length + 5));
     expect(new Set(urls).size).toBe(urls.length);
     for (const url of urls) {
       expect(url.startsWith(`${siteConfig.url}/`)).toBe(true);

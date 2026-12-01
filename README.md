@@ -53,6 +53,27 @@ The site URL defaults to `https://roomlinq.com` in a production build and to
 slashes are removed, and a value that is not an `http://` or `https://` URL
 fails the build.
 
+## Languages
+
+The site is in English (`/en`, British English) and German (`/de`). Every
+public and account page exists under both, with the same path: the URLs keep
+their English slugs in German too (`/de/explore/…`, `/de/legal/imprint`), so
+switching language only changes the first segment. The root layout is
+`src/app/[locale]/layout.tsx`, so `<html lang>` is the page's own language;
+an unknown locale such as `/fr`, or any address that matches no page, gets
+`src/app/global-not-found.tsx`, a complete, prerendered 404 document.
+
+The bare address `/` redirects by the browser's `Accept-Language` header
+(German to `/de`, anything else to `/en`) in `src/proxy.ts`; no cookie is
+read or set. The header and the footer have an EN / DE switch that keeps the
+current path. Every public page names its other language with `hreflang`
+alternates (`en-GB`, `de-DE` and `x-default`, the English page), and the
+sitemap lists every page in both languages.
+
+The admin panel is in English only, at `/en/admin`: an administrator who
+opens a `/de/admin` address is redirected to the English one, and anyone else
+gets the 404 page, as at any admin address.
+
 ## Environment variables
 
 All are read on the server at request time unless marked public. None is

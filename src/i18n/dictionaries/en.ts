@@ -84,6 +84,7 @@ export const en = {
     openMenu: "Open menu",
     closeMenu: "Close menu",
     skipToContent: "Skip to content",
+    language: "Language",
   },
   countries: {
     GB: "United Kingdom",

@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { getAdminSource, isSampleData } from "@/admin/current-source";
 import { devAdminSource } from "@/admin/dev-source";
@@ -27,7 +27,9 @@ vi.mock("next/navigation", () => ({
       throw error;
     }
   },
-  redirect: vi.fn(),
+  redirect: vi.fn((to: string) => {
+    throw new Error(`NEXT_REDIRECT ${to}`);
+  }),
   usePathname: () => "/en/admin",
 }));
 vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
@@ -65,6 +67,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   source = spied();
   vi.mocked(notFound).mockClear();
+  vi.mocked(redirect).mockClear();
   vi.mocked(getSession).mockReset().mockResolvedValue(OWNER);
   vi.mocked(getAdminSource).mockReset().mockImplementation(() => source);
   vi.mocked(isSampleData).mockReset().mockReturnValue(false);
@@ -93,6 +96,44 @@ const pages: [string, () => Promise<unknown>][] = [
   ["/en/admin/users", () => UsersPage(props())],
   ["/en/admin/users/<id>", () => UserPage({ params: Promise.resolve({ locale: "en", id: USER_ID }) })],
 ];
+
+function german(query: Record<string, string> = {}) {
+  return { params: Promise.resolve({ locale: "de" }), searchParams: Promise.resolve(query) };
+}
+
+const germanPages: [string, string, () => Promise<unknown>][] = [
+  ["/de/admin", "/en/admin", () => OverviewPage(german())],
+  ["/de/admin/traffic?range=7", "/en/admin/traffic?range=7", () => TrafficPage(german({ range: "7" }))],
+  ["/de/admin/usage", "/en/admin/usage", () => UsagePage(german())],
+  ["/de/admin/revenue", "/en/admin/revenue", () => RevenuePage(german())],
+  ["/de/admin/orders", "/en/admin/orders", () => OrdersPage(german())],
+  ["/de/admin/users?page=2", "/en/admin/users?page=2", () => UsersPage(german({ page: "2" }))],
+  [
+    "/de/admin/users/<id>",
+    `/en/admin/users/${USER_ID}`,
+    () => UserPage({ params: Promise.resolve({ locale: "de", id: USER_ID }) }),
+  ],
+];
+
+describe("the admin panel is in English only", () => {
+  it.each(germanPages)("sends an administrator from %s to %s, before anything is read", async (_from, to, open) => {
+    await expect(open()).rejects.toThrow(`NEXT_REDIRECT ${to}`);
+
+    expect(redirect).toHaveBeenCalledWith(to);
+    expect(notFound).not.toHaveBeenCalled();
+    for (const method of Object.values(source)) {
+      expect(method).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each(germanPages)("gives anyone else the 404 at %s, not a redirect", async (_from, _to, open) => {
+    vi.mocked(getSession).mockResolvedValue(SAM);
+
+    await expect(open()).rejects.toThrow("NEXT_NOT_FOUND");
+
+    expect(redirect).not.toHaveBeenCalled();
+  });
+});
 
 // Review Focus 3
 describe("anyone who is not an administrator gets the 404, and no data is fetched", () => {

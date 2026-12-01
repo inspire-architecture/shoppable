@@ -2,22 +2,29 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
 import { legalDocSlugs } from "@/content/legal";
+import { languageAlternates } from "@/i18n/alternates";
 import { getActiveTools } from "@/tools/registry";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const designs = getAllDesigns();
+/** The public pages, as paths after the locale ("" is the home page). */
+function publicPaths(): string[] {
   // Planned tools have no page.
-  const tools = getActiveTools();
+  return [
+    "",
+    "/explore",
+    ...getAllDesigns().map((design) => `/explore/${design.slug}`),
+    "/tools",
+    ...getActiveTools().map((tool) => `/tools/${tool.slug}`),
+    ...legalDocSlugs.map((doc) => `/legal/${doc}`),
+  ];
+}
 
-  return siteConfig.locales.flatMap((locale) => {
-    const base = `${siteConfig.url}/${locale}`;
-    return [
-      { url: base },
-      { url: `${base}/explore` },
-      ...designs.map((design) => ({ url: `${base}/explore/${design.slug}` })),
-      { url: `${base}/tools` },
-      ...tools.map((tool) => ({ url: `${base}/tools/${tool.slug}` })),
-      ...legalDocSlugs.map((doc) => ({ url: `${base}/legal/${doc}` })),
-    ];
-  });
+/** Every public page in every language, each with its versions in the other languages. */
+export default function sitemap(): MetadataRoute.Sitemap {
+  const paths = publicPaths();
+  return siteConfig.locales.flatMap((locale) =>
+    paths.map((path) => ({
+      url: `${siteConfig.url}/${locale}${path}`,
+      alternates: { languages: languageAlternates(path, siteConfig.url) },
+    })),
+  );
 }

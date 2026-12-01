@@ -5,6 +5,7 @@ import { LegalDocument, sectionId } from "@/components/legal-document";
 import { LegalDraftBanner } from "@/components/legal-draft-banner";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getLegalDoc, isLegalDocSlug, legalDocSlugs } from "@/content/legal";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 import { formatDate } from "@/lib/format";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isLocale(locale) || !isLegalDocSlug(doc)) {
     return {};
   }
-  return { title: getLegalDoc(locale, doc).title };
+  return { title: getLegalDoc(locale, doc).title, alternates: pageAlternates(locale, `/legal/${doc}`) };
 }
 
 export default async function LegalPage({ params }: Props) {

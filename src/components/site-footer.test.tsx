@@ -43,6 +43,23 @@ describe("SiteFooter", () => {
     expect(screen.getByText("Kraftbuild1 Ltd (Крафтбилд1 ООД)")).toBeInTheDocument();
   });
 
+  it("ends with the language switch", () => {
+    render(<SiteFooter locale="en" />);
+
+    const languages = screen.getByRole("navigation", { name: "Language" });
+    expect(screen.getByRole("link", { name: "Deutsch" })).toHaveAttribute("href", "/de");
+    expect(languages.compareDocumentPosition(screen.getByText(dictionary.footer.affiliateNote))).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
+  it("links the German footer to German pages", () => {
+    render(<SiteFooter locale="de" />);
+
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "");
+    expect(hrefs.filter((href) => !href.startsWith("/de"))).toEqual(["/en"]);
+  });
+
   it("shows no email address: the contact address is on the legal pages only", () => {
     const { container } = render(<SiteFooter locale="en" />);
 

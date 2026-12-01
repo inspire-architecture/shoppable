@@ -2,9 +2,26 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { authCookieOptions, hasAuthCookie } from "@/auth/cookies";
 import { readAuthEnv } from "@/auth/env";
+import { negotiateLocale } from "@/i18n/negotiate";
 
 /**
- * Keeps a signed-in visitor's session fresh. A session's access token lasts
+ * The bare address of the site has no page of its own: it sends the visitor
+ * to the German pages when the browser prefers German and to the English
+ * ones otherwise. No cookie is read or set, so the answer depends on the
+ * Accept-Language header alone, and the response says so (Vary) to caches.
+ */
+function redirectToLocale(request: NextRequest): NextResponse {
+  const url = request.nextUrl.clone();
+  url.pathname = `/${negotiateLocale(request.headers.get("accept-language"))}`;
+  const response = NextResponse.redirect(url, 307);
+  response.headers.set("Vary", "Accept-Language");
+  response.headers.set("Cache-Control", "private, no-cache, no-store, max-age=0");
+  return response;
+}
+
+/**
+ * Sends the bare address to a locale, and keeps a signed-in visitor's
+ * session fresh. A session's access token lasts
  * about an hour; when it has run out, the auth service issues a new one for
  * the refresh token, and the new pair has to reach both the page that renders
  * next (through the request) and the browser (through the response). A page
@@ -14,6 +31,10 @@ import { readAuthEnv } from "@/auth/env";
  * data is read (requireUser, requireAdmin, row-level security), never here.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  if (request.nextUrl.pathname === "/") {
+    return redirectToLocale(request);
+  }
+
   let response = NextResponse.next({ request });
 
   const env = readAuthEnv();
@@ -50,11 +71,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
-// Only the pages and routes that read a session (the outbound-link redirect
-// reads it to note who followed a link). The public pages stay prerendered
-// and are served without running this.
+// The bare address, and the pages and routes that read a session (the
+// outbound-link redirect reads it to note who followed a link). The public
+// pages stay prerendered and are served without running this.
 export const config = {
   matcher: [
+    "/",
     "/:locale/account/:path*",
     "/:locale/sign-in",
     "/:locale/sign-up",

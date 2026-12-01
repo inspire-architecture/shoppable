@@ -11,7 +11,7 @@ import { AdminFailed, AdminPanel, adminPath, AdminShell } from "@/components/adm
 import { BarChart } from "@/components/admin/bar-chart";
 import { DataTable } from "@/components/admin/data-table";
 import { describeChange } from "@/components/admin/format";
-import { adminMetadata, load } from "@/components/admin/load";
+import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
 import { StatTile } from "@/components/admin/stat-tile";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
@@ -36,6 +36,7 @@ export default async function AdminOverviewPage({ params, searchParams }: Props)
   }
   // Before anything is read: only an administrator gets past this line.
   const session = await requireAdmin();
+  await adminInEnglish(locale, "/admin", searchParams);
   const range = parseRange(await searchParams);
   const { admin: t } = getDictionary(locale);
   const loaded = await load(() => getOverview(session, range));

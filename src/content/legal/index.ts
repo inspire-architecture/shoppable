@@ -51,14 +51,18 @@ export function isLegalDocSlug(value: string): value is LegalDocSlug {
 /** A document is written from the site's configuration, so a test can pass its own. */
 type LegalDocBuilder = (config: SiteConfig) => LegalDoc;
 
+const english: Record<LegalDocSlug, LegalDocBuilder> = {
+  privacy,
+  terms,
+  cookies,
+  "affiliate-disclosure": affiliateDisclosure,
+  imprint,
+};
+
+// German pages show the English documents until they are translated.
 const docs: Record<Locale, Record<LegalDocSlug, LegalDocBuilder>> = {
-  en: {
-    privacy,
-    terms,
-    cookies,
-    "affiliate-disclosure": affiliateDisclosure,
-    imprint,
-  },
+  en: english,
+  de: english,
 };
 
 /**

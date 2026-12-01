@@ -4,6 +4,7 @@ import { legalDocSlugs } from "@/content/legal";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { hasToolsRoute } from "@/lib/routes";
+import { LanguageSwitch } from "./language-switch";
 import { BrandMark } from "./ui/icons";
 
 const linkClass = "text-muted transition-colors duration-200 hover:text-ink";
@@ -76,8 +77,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           </div>
         </div>
 
-        <div className="mt-14 border-t border-line pt-6 lg:mt-20">
+        <div className="mt-14 flex flex-wrap items-start justify-between gap-x-8 gap-y-5 border-t border-line pt-6 lg:mt-20">
           <p className="t-small max-w-[46rem] text-faint">{footer.affiliateNote}</p>
+          <LanguageSwitch locale={locale} label={nav.language} />
         </div>
       </div>
     </footer>

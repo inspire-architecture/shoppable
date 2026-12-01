@@ -1,3 +1,5 @@
+import { getDictionary } from "@/i18n/get-dictionary";
+import type { Locale } from "@/i18n/locales";
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
@@ -55,6 +57,8 @@ export type AfterRender = (render: FinishedRender) => Promise<{ designId: string
 
 export type ToolContext = {
   tool: ToolDefinition;
+  /** The language of the page; the steps the user is shown are written in it. English when left out. */
+  locale?: Locale;
   settings: ToolSettings;
   attachments: Attachments;
   catalog: Catalog;
@@ -222,7 +226,7 @@ async function* searchCatalog(
     query.text = text;
   }
 
-  yield { type: "status", message: "Searching the catalogue" };
+  yield { type: "status", message: getDictionary(ctx.locale ?? "en").agent.searching };
 
   const products = ctx.catalog.search(query).map((product) => ({
     id: product.id,
@@ -378,7 +382,7 @@ async function* renderRoom(
     return { content: "No picture was made: a usage limit was reached.", isError: true, stop: true };
   }
 
-  yield { type: "status", message: "Rendering the room" };
+  yield { type: "status", message: getDictionary(ctx.locale ?? "en").agent.rendering };
 
   let imageUrl: string;
   try {

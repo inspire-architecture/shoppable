@@ -52,7 +52,7 @@ export function HistoryCard({
         <span className="min-w-0">
           <span className="t-h3 line-clamp-2 text-balance">{title}</span>
           <span className="t-small mt-1.5 block text-ink/80">
-            {toolName(design)} · {designDate(design, locale)}
+            {toolName(design, locale)} · {designDate(design, locale)}
           </span>
         </span>
         {design.total !== null ? (

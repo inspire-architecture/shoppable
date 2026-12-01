@@ -1,5 +1,6 @@
 import { siteConfig } from "@/config/site";
 import type { LegalDocSlug } from "@/content/legal";
+import type { RoomType } from "@/tools/room-types";
 
 // The brand name is only written in src/config/site.ts.
 const brand = siteConfig.name;
@@ -395,17 +396,18 @@ export const en = {
         marketsShort: { GB: "UK", DE: "Germany" },
         roomType: "Room type",
         roomTypeNone: "Not set",
-        roomTypes: [
-          "Living room",
-          "Bedroom",
-          "Dining room",
-          "Kitchen",
-          "Bathroom",
-          "Home office",
-          "Hallway",
-          "Children's room",
-          "Studio flat",
-        ],
+        // The label of each room type. The agent is given the English name.
+        roomTypes: {
+          "Living room": "Living room",
+          Bedroom: "Bedroom",
+          "Dining room": "Dining room",
+          Kitchen: "Kitchen",
+          Bathroom: "Bathroom",
+          "Home office": "Home office",
+          Hallway: "Hallway",
+          "Children's room": "Children's room",
+          "Studio flat": "Studio flat",
+        } satisfies Record<RoomType, string> as Record<RoomType, string>,
         style: "Style",
         styleNone: "No preference",
         styleNoneDescription: "The agent will suggest a style that suits the room.",
@@ -706,6 +708,24 @@ export const en = {
       badMarket: "Choose one of the two markets.",
       failed: "Your changes could not be saved. Try again in a moment.",
       session: "You are no longer signed in. Sign in again and repeat the change.",
+    },
+  },
+  // What the agent's server says in the chat: its steps, its failures and
+  // the limits. Sent as text, in the language of the page that asked.
+  agent: {
+    searching: "Searching the catalogue",
+    rendering: "Rendering the room",
+    failed: "The agent could not reply. Please try again in a moment.",
+    refused: "The agent declined this request. Try describing what you want in another way.",
+    cutOff: "The agent's reply was cut off before it finished. Please try again.",
+    tooManySteps:
+      "The agent took too many steps without finishing. Please try again, perhaps with a simpler request.",
+    limits: {
+      quota:
+        "You have used this month's free designs, so no new picture was made. The count starts again on the first of next month.",
+      // Neither says why, and neither gives a figure.
+      paused: "The tools are paused for today. Please come back tomorrow.",
+      unavailable: "The tools cannot be used right now. Please try again a little later.",
     },
   },
   notFound: {

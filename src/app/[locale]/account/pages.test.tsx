@@ -297,6 +297,15 @@ describe("design page", () => {
     expect(screen.getByTestId("shopping-list-total")).toHaveTextContent("£896");
   });
 
+  it("shows a German page in German: the title from the brief, the tool's German name, the German date", async () => {
+    render(await DesignPage(designProps(A2, "de")));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Wohnzimmer, Japandi" })).toBeInTheDocument();
+    expect(screen.getByText("12. September 2026")).toBeInTheDocument();
+    expect(screen.getByText("Virtuelles Einrichten")).toBeInTheDocument();
+    expect(screen.getByTestId("shopping-list-total").textContent).toContain("896\u00a0£");
+  });
+
   it("answers with the 404 page for another user's design, and shows none of it", async () => {
     await expect(DesignPage(designProps(B1))).rejects.toThrow("NEXT_NOT_FOUND");
     expect(notFound).toHaveBeenCalledTimes(1);

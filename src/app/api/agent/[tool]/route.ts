@@ -52,7 +52,7 @@ function eventStream(events: AsyncGenerator<AgentEvent>): ReadableStream<Uint8Ar
 /**
  * Runs one tool's agent on a conversation and streams its events.
  *
- * Body: `{ settings, turns, attachments }`, see `agentRequestSchema`.
+ * Body: `{ locale, settings, turns, attachments }`, see `agentRequestSchema`.
  * Response: `text/event-stream`, one `data: <AgentEvent as JSON>` frame per
  * event, ending with `{"type":"done"}`. Refusals before the stream starts are
  * JSON, `{ error, reason? }`: 401 without a signed-in, confirmed user, 403 for
@@ -106,9 +106,10 @@ export async function POST(
   // request's cookies can still be read; the stream runs after this returns.
   const usage = await getUsageSource().catch(() => null);
   const limits = { source: usage };
+  const { locale } = parsed.data;
   const verdict = await checkLimits(session, limits);
   if (!verdict.allowed) {
-    return refuse(verdict.reason === "quota" ? 429 : 503, limitMessage(verdict.reason), verdict.reason);
+    return refuse(verdict.reason === "quota" ? 429 : 503, limitMessage(verdict.reason, locale), verdict.reason);
   }
   const accounts = await getAccountSource().catch(() => null);
   const record = usageRecorder({
@@ -122,6 +123,7 @@ export async function POST(
   // Only now are the clients constructed, with keys that stay on the server.
   const events = runAgent({
     tool,
+    locale,
     settings,
     turns: parsed.data.turns,
     attachments,
@@ -139,7 +141,7 @@ export async function POST(
       // run past either limit.
       async beforeRender() {
         const again = await checkLimits(session, limits);
-        return again.allowed ? null : { reason: again.reason, message: limitMessage(again.reason) };
+        return again.allowed ? null : { reason: again.reason, message: limitMessage(again.reason, locale) };
       },
       // A picture that was made is counted, then kept in the user's history.
       // Neither step may cost the user the picture they are about to see.

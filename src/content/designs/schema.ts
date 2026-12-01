@@ -13,6 +13,8 @@ function isHttpsUrl(value: string): boolean {
 
 const itemSchema = z.strictObject({
   name: text,
+  // The German name, shown on German pages. Without it they show `name`.
+  nameDe: text.optional(),
   category: z.enum([
     "sofa",
     "armchair",
@@ -45,6 +47,11 @@ const designSchema = z
     title: text,
     roomType: text,
     style: text,
+    // The German title, room type and style, shown on German pages. A field
+    // that is left out falls back to the English one.
+    titleDe: text.optional(),
+    roomTypeDe: text.optional(),
+    styleDe: text.optional(),
     country: z.enum(["GB", "DE"]),
     currency: z.enum(["GBP", "EUR"]),
     beforeImage: z.string(),

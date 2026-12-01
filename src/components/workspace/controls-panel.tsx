@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId } from "react";
 import type { Locale } from "@/i18n/locales";
+import { roomTypes } from "@/tools/room-types";
 import type { ControlId, ToolDefinition, ToolSettings } from "@/tools/types";
 import { BudgetControl } from "./budget-control";
 import { RequirementsBox } from "./requirements-box";
@@ -67,9 +68,10 @@ export function ControlsPanel({
           }
         >
           <option value="">{labels.roomTypeNone}</option>
-          {labels.roomTypes.map((room) => (
+          {/* The value is the English name, which the agent is given; the label is the page's. */}
+          {roomTypes.map((room) => (
             <option key={room} value={room}>
-              {room}
+              {labels.roomTypes[room]}
             </option>
           ))}
         </select>
@@ -78,6 +80,7 @@ export function ControlsPanel({
     style: () => (
       <StylePicker
         value={settings.style}
+        locale={locale}
         onChange={(style) => onChange({ ...settings, style })}
         labels={labels}
       />

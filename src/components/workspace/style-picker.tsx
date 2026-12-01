@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { getStyle, styles } from "@/tools/styles";
+import type { Locale } from "@/i18n/locales";
+import { getLocalizedStyle, localizedStyles } from "@/tools/styles";
 import type { WorkspaceLabels } from "./types";
 
 /**
@@ -11,19 +12,22 @@ import type { WorkspaceLabels } from "./types";
  */
 export function StylePicker({
   value,
+  locale,
   onChange,
   labels,
 }: {
   /** A style slug, or null for no preference. */
   value: string | null;
+  /** The language the names and descriptions are shown in. */
+  locale: Locale;
   onChange: (style: string | null) => void;
   labels: WorkspaceLabels["brief"];
 }) {
   const id = useId();
-  const chosen = value === null ? undefined : getStyle(value);
+  const chosen = value === null ? undefined : getLocalizedStyle(value, locale);
   const options = [
     { slug: "", name: labels.styleNone, description: labels.styleNoneDescription },
-    ...styles,
+    ...localizedStyles(locale),
   ];
   const chosenSlug = chosen?.slug ?? "";
 

@@ -89,7 +89,7 @@ export default async function AccountDesignPage({ params }: Props) {
           </div>
           <div>
             <dt className="t-label">{t.design.tool}</dt>
-            <dd className="mt-1.5 font-semibold">{toolName(design)}</dd>
+            <dd className="mt-1.5 font-semibold">{toolName(design, locale)}</dd>
           </div>
           <div>
             <dt className="t-label">{t.design.market}</dt>

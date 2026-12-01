@@ -4,7 +4,7 @@ import { DesignCard } from "@/components/design-card";
 import { Reveal } from "@/components/motion/reveal";
 import { EmphasisText } from "@/components/ui/emphasis";
 import { SectionLabel } from "@/components/ui/section-label";
-import { getAllDesigns } from "@/content/designs";
+import { getAllDesigns, localizeDesign } from "@/content/designs";
 import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
@@ -30,7 +30,7 @@ export default async function ExplorePage({ params }: Props) {
     notFound();
   }
   const { explore } = getDictionary(locale);
-  const designs = getAllDesigns();
+  const designs = getAllDesigns().map((design) => localizeDesign(design, locale));
 
   return (
     <div className="container-page pt-12 pb-20 lg:pt-20 lg:pb-32">

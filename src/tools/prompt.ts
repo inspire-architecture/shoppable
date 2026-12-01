@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site";
+import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
 import { getAllTools } from "./registry";
 import { getStyle } from "./styles";
@@ -99,10 +100,21 @@ function workingRules(tool: ToolDefinition): string[] {
 
 /**
  * The system prompt of one tool's agent. It is built only from the tool's
- * definition and the control values, so every agent carries the same scope
- * rule: do this tool's job, name the right tool for anything else, and decline.
+ * definition, the control values and the language of the page, so every agent
+ * carries the same scope rule: do this tool's job, name the right tool for
+ * anything else, and decline. The page's language adds one line, the last.
  */
-export function buildSystemPrompt(tool: ToolDefinition, settings: ToolSettings): string {
+/** The one line of the prompt that depends on the language of the page. */
+const replyLanguage: Record<Locale, string> = {
+  en: "Reply in British English.",
+  de: "Reply in German.",
+};
+
+export function buildSystemPrompt(
+  tool: ToolDefinition,
+  settings: ToolSettings,
+  locale: Locale = "en",
+): string {
   const others = getAllTools().filter((other) => other.slug !== tool.slug);
   const activeOthers = others.filter((other) => other.pipeline !== "planned");
   const plannedOthers = others.filter((other) => other.pipeline === "planned");
@@ -139,5 +151,6 @@ export function buildSystemPrompt(tool: ToolDefinition, settings: ToolSettings):
     "",
     "# How you work",
     bullets(workingRules(tool)),
+    `- ${replyLanguage[locale]}`,
   ].join("\n");
 }

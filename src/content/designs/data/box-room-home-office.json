@@ -1,8 +1,11 @@
 {
   "slug": "box-room-home-office",
   "title": "A box room turned calm home office",
+  "titleDe": "Aus der kleinen Kammer wird ein ruhiges Arbeitszimmer",
   "roomType": "Home office",
+  "roomTypeDe": "Arbeitszimmer",
   "style": "Light Japandi",
+  "styleDe": "Helles Japandi",
   "country": "GB",
   "currency": "GBP",
   "beforeImage": "/designs/box-room-home-office/before.jpg",
@@ -11,6 +14,7 @@
   "items": [
     {
       "name": "Ash writing desk with two drawers and black A-frame legs",
+      "nameDe": "Schreibtisch aus Esche mit zwei Schubladen und schwarzen A-Beinen",
       "category": "table",
       "retailer": null,
       "price": 229,
@@ -20,6 +24,7 @@
     },
     {
       "name": "Ash plywood swivel desk chair with black seat pad",
+      "nameDe": "Drehstuhl aus Eschensperrholz mit schwarzem Sitzpolster",
       "category": "chair",
       "retailer": null,
       "price": 139,
@@ -29,6 +34,7 @@
     },
     {
       "name": "Tall black steel shelving unit with ash shelves and slatted cabinet",
+      "nameDe": "Hohes Regal aus schwarzem Stahl mit Böden aus Esche und Lamellenschrank",
       "category": "storage",
       "retailer": null,
       "price": 189,
@@ -38,6 +44,7 @@
     },
     {
       "name": "Black desk lamp with round ash base",
+      "nameDe": "Schwarze Schreibtischleuchte mit rundem Fuß aus Esche",
       "category": "lighting",
       "retailer": null,
       "price": 39,

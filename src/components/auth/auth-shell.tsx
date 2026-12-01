@@ -4,7 +4,7 @@ import { Chip } from "@/components/ui/chip";
 import { EmphasisText } from "@/components/ui/emphasis";
 import { CheckIcon } from "@/components/ui/icons";
 import { SectionLabel } from "@/components/ui/section-label";
-import { getDesign } from "@/content/designs";
+import { getDesign, localizeDesign } from "@/content/designs";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { Notice } from "./notice";
@@ -37,7 +37,8 @@ export function AuthShell({
   below?: ReactNode;
 }) {
   const { auth: t, design: designText } = getDictionary(locale);
-  const example = getDesign(EXAMPLE_SLUG);
+  const found = getDesign(EXAMPLE_SLUG);
+  const example = found ? localizeDesign(found, locale) : undefined;
 
   return (
     <div className="container-page pt-12 pb-20 lg:pt-20 lg:pb-32">

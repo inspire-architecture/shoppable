@@ -159,6 +159,14 @@ link to `/[locale]/tools/[slug]`, as soon as those routes exist in `src/app`.
 
 ## Tools and the workspace
 
+German pages show each tool's name, card line and the visible parts of its
+brief from `src/tools/de.ts`, the styles' German names and descriptions from
+`src/tools/styles.ts` and the room types' German labels from the dictionary;
+the agent is always briefed in English, and the workspace sends the page's
+language with every message, so that the last line of the system prompt is
+"Reply in German." or "Reply in British English.". The server's own messages
+in the chat (its steps, its errors, the limits) are written in that language.
+
 `/[locale]/tools` lists every tool in `src/tools/registry.ts`; a tool with an
 agent has a page with a chat workspace, a planned tool is only listed. A
 tool's page is static. Its workspace (`src/components/workspace/`) asks
@@ -291,8 +299,12 @@ schema fails the tests and the build, and the error names the file and the
 field, for example `small-living-room.json: items.0.price: must be greater than 0`.
 
 To add a design, add the JSON file and its two images, then list the file in
-`src/content/designs/index.ts`. A test fails if a file in the data directory is
+`src/content/designs/files.ts`. A test fails if a file in the data directory is
 not listed there or if an image is missing.
+
+German pages show the optional German fields of a design where the file has
+them: `titleDe`, `roomTypeDe` and `styleDe`, and `nameDe` on each item. A field
+that is left out falls back to the English one.
 
 Products in example designs are illustrative. Leave `retailer` and `url` as
 `null` unless the file states a real retailer and a real `https://` link.

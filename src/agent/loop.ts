@@ -1,3 +1,5 @@
+import { getDictionary } from "@/i18n/get-dictionary";
+import type { Locale } from "@/i18n/locales";
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Catalog } from "@/catalog/types";
@@ -48,13 +50,6 @@ export interface ModelClient {
 /** How many times the model may be called for one user message. */
 export const MAX_MODEL_TURNS = 8;
 
-const messages = {
-  failed: "The agent could not reply. Please try again in a moment.",
-  refused: "The agent declined this request. Try describing what you want in another way.",
-  cutOff: "The agent's reply was cut off before it finished. Please try again.",
-  tooManySteps:
-    "The agent took too many steps without finishing. Please try again, perhaps with a simpler request.",
-};
 
 /**
  * The conversation as the model receives it. The chat opens with the tool's
@@ -114,6 +109,8 @@ function buildMessages(
  */
 export async function* runAgent(input: {
   tool: ToolDefinition;
+  /** The language of the page: the agent replies in it, and the errors are written in it. English when left out. */
+  locale?: Locale;
   settings: ToolSettings;
   turns: ChatTurn[];
   attachments: Attachments;
@@ -135,10 +132,12 @@ export async function* runAgent(input: {
   };
 }): AsyncGenerator<AgentEvent> {
   const { tool, settings, attachments, deps } = input;
+  const locale = input.locale ?? "en";
+  const messages = getDictionary(locale).agent;
 
   try {
     const request: ModelRequest = {
-      system: buildSystemPrompt(tool, settings),
+      system: buildSystemPrompt(tool, settings, locale),
       tools: toolDefinitions(tool),
       messages: buildMessages(tool, input.turns, attachments),
     };
@@ -203,6 +202,7 @@ export async function* runAgent(input: {
           { name: call.name, input: call.input },
           {
             tool,
+            locale,
             settings,
             attachments,
             catalog: deps.catalog,

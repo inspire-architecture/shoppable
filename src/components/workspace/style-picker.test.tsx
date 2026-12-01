@@ -8,7 +8,7 @@ const labels = getDictionary("en").tools.workspace.brief;
 
 function setup(value: string | null = null) {
   const onChange = vi.fn();
-  render(<StylePicker value={value} onChange={onChange} labels={labels} />);
+  render(<StylePicker value={value} locale="en" onChange={onChange} labels={labels} />);
   return { onChange };
 }
 
@@ -71,5 +71,17 @@ describe("StylePicker", () => {
     setup("brutalist");
 
     expect(screen.getByRole("radio", { name: "No preference" })).toBeChecked();
+  });
+
+  it("shows the German names and descriptions on a German page, and still answers with the slug", () => {
+    const onChange = vi.fn();
+    const german = getDictionary("de").tools.workspace.brief;
+    render(<StylePicker value="scandinavian" locale="de" onChange={onChange} labels={german} />);
+
+    expect(screen.getByRole("radiogroup", { name: "Stil" })).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")[0]).toHaveAccessibleName("Keine Vorliebe");
+    expect(screen.getByTestId("style-chosen")).toHaveTextContent("Skandinavisch");
+    fireEvent.click(screen.getByRole("radio", { name: "Mediterran" }));
+    expect(onChange).toHaveBeenCalledWith("mediterranean");
   });
 });

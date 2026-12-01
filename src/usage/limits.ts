@@ -1,3 +1,5 @@
+import { getDictionary } from "@/i18n/get-dictionary";
+import type { Locale } from "@/i18n/locales";
 import "server-only";
 import type { LimitReason } from "@/agent/events";
 import { describeFailure } from "@/agent/log";
@@ -96,15 +98,7 @@ export async function rendersThisMonth(userId: string, deps: LimitDeps = {}): Pr
   return source.countRenders(userId, monthStart(deps.now?.() ?? new Date()));
 }
 
-const messages: Record<LimitReason, string> = {
-  quota:
-    "You have used this month's free designs, so no new picture was made. The count starts again on the first of next month.",
-  // Neither says why, and neither gives a figure.
-  paused: "The tools are paused for today. Please come back tomorrow.",
-  unavailable: "The tools cannot be used right now. Please try again a little later.",
-};
-
-/** What a user is told when a limit stops a request. */
-export function limitMessage(reason: LimitReason): string {
-  return messages[reason];
+/** What a user is told when a limit stops a request, in the language of the page that asked. */
+export function limitMessage(reason: LimitReason, locale: Locale = "en"): string {
+  return getDictionary(locale).agent.limits[reason];
 }

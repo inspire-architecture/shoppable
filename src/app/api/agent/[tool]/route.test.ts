@@ -406,6 +406,31 @@ describe("POST /api/agent/[tool]", () => {
     }
   });
 
+  it("tells the agent to reply in the page's language and writes its own steps in it", async () => {
+    const { model, requests } = fakeModel([
+      reply([toolUse("render_room", { instruction: "Paint the wall sage green." })]),
+      reply([text("Fertig.")]),
+    ]);
+    vi.mocked(createModelClient).mockReturnValue(model);
+
+    const events = await readEvents(await POST(...post("wall-texture", body({ locale: "de", attachments: ROOM }))));
+
+    expect(requests[0].system.split("\n").at(-1)).toBe("- Reply in German.");
+    expect(events[0]).toEqual({ type: "status", message: "Raum wird ins Bild gesetzt" });
+  });
+
+  it("replies in British English when the body names no language, and refuses one it does not know", async () => {
+    const { model, requests } = fakeModel([reply([text("Which wall?")])]);
+    vi.mocked(createModelClient).mockReturnValue(model);
+
+    await readEvents(await POST(...post("wall-texture", body())));
+    expect(requests[0].system.split("\n").at(-1)).toBe("- Reply in British English.");
+
+    const refused = await POST(...post("wall-texture", body({ locale: "fr" })));
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toMatch(/locale: must be en or de/);
+  });
+
   describe("limits", () => {
     const renderThenReply = () =>
       fakeModel([
@@ -436,6 +461,15 @@ describe("POST /api/agent/[tool]", () => {
       expect(createRenderFn).not.toHaveBeenCalled();
       expect(uploadImage).not.toHaveBeenCalled();
       expect(usage.usage).toHaveLength(3);
+    });
+
+    it("says it in German to a German page", async () => {
+      threeRendersThisMonth();
+
+      const response = await POST(...post("wall-texture", body({ locale: "de", attachments: ROOM })));
+
+      expect(response.status).toBe(429);
+      expect((await response.json()).error).toMatch(/kostenlosen Entwürfe dieses Monats aufgebraucht/);
     });
 
     // Review Focus 4

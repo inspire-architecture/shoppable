@@ -435,6 +435,27 @@ describe("runAgent", () => {
     expect(types(events).slice(-2)).toEqual(["error", "done"]);
   });
 
+  it("briefs the agent for the page's language and tells a German page of a failure in German", async () => {
+    const { model, requests } = fakeModel([new Error("down")]);
+
+    const events = await collect(
+      runAgent({
+        tool: tool("wall-texture"),
+        locale: "de",
+        settings: settings(),
+        turns: hello,
+        attachments: noPhoto,
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
+      }),
+    );
+
+    expect(requests[0].system).toBe(buildSystemPrompt(tool("wall-texture"), settings(), "de"));
+    expect(events[0]).toEqual({
+      type: "error",
+      message: "Der Assistent konnte nicht antworten. Bitte versuchen Sie es gleich noch einmal.",
+    });
+  });
+
   it("turns a thrown model error into one error event and done, with no stack trace", async () => {
     const failure = new Error("connect ECONNREFUSED 10.0.0.7:443 key=sk-ant-secret-123");
     const { model } = fakeModel([failure]);

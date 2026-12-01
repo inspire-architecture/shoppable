@@ -8,8 +8,10 @@ import {
   designTotal,
   getAllDesigns,
   getDesign,
+  localizeDesign,
   parseDesign,
 } from "./index";
+import { designThumbs, productThumb } from "@/lib/product-thumbs";
 
 function validRaw() {
   return {
@@ -316,5 +318,63 @@ describe("parseDesign", () => {
 
   it("names the file when the content is not an object", () => {
     expect(() => parseDesign(null, "broken.json")).toThrow(/^broken\.json: /);
+  });
+});
+
+describe("German content", () => {
+  it("accepts the optional German fields and nothing else", () => {
+    const raw = validRaw();
+    const german = {
+      ...raw,
+      titleDe: "Testraum",
+      roomTypeDe: "Wohnzimmer",
+      styleDe: "Warmes Mid-Century",
+      items: [{ ...raw.items[0], nameDe: "Dreisitzer-Sofa" }, raw.items[1]],
+    };
+    expect(parseDesign(german, "test-room.json").titleDe).toBe("Testraum");
+    expect(parseDesign(raw, "test-room.json").titleDe).toBeUndefined();
+    expect(() => parseDesign({ ...raw, titleDE: "Testraum" }, "test-room.json")).toThrow(/titleDE/);
+    expect(() => parseDesign({ ...german, titleDe: " " }, "test-room.json")).toThrow(
+      "test-room.json: titleDe: must not be empty",
+    );
+  });
+
+  it("shows the German fields on German pages and the English ones elsewhere", () => {
+    const design = parseDesign(
+      { ...validRaw(), titleDe: "Testraum", roomTypeDe: "Wohnzimmer", items: [{ ...validRaw().items[0], nameDe: "Dreisitzer-Sofa" }, validRaw().items[1]] },
+      "test-room.json",
+    );
+
+    expect(localizeDesign(design, "en")).toBe(design);
+    const german = localizeDesign(design, "de");
+    expect(german.title).toBe("Testraum");
+    expect(german.roomType).toBe("Wohnzimmer");
+    // No German style: the English one.
+    expect(german.style).toBe("Warm mid-century");
+    expect(german.items.map((item) => item.name)).toEqual(["Dreisitzer-Sofa", "Floor lamp"]);
+    expect(german.items[0].price).toBe(1200);
+    expect(german.slug).toBe("test-room");
+  });
+
+  it("gives every one of the six designs and each of their items a German text that differs from the English", () => {
+    for (const design of getAllDesigns()) {
+      expect(design.titleDe, design.slug).toBeDefined();
+      expect(design.titleDe).not.toBe(design.title);
+      expect(design.roomTypeDe).not.toBe(design.roomType);
+      expect(design.styleDe, design.slug).toBeDefined();
+      for (const item of design.items) {
+        expect(item.nameDe, `${design.slug}: ${item.name}`).toBeDefined();
+        expect(item.nameDe).not.toBe(item.name);
+      }
+    }
+  });
+
+  it("finds the packshot of an item by its German name too", () => {
+    for (const design of getAllDesigns()) {
+      for (const item of design.items) {
+        expect(productThumb(item.nameDe ?? ""), item.name).toBe(productThumb(item.name));
+      }
+    }
+    expect(designThumbs(localizeDesign(getAllDesigns()[0], "de"))).toEqual(designThumbs(getAllDesigns()[0]));
   });
 });

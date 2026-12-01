@@ -219,4 +219,26 @@ describe("buildSystemPrompt", () => {
       expect(prompt, active.slug).not.toContain(siteConfig.name);
     }
   });
+
+  it("tells the agent to reply in the language of the page, in one line of its own", () => {
+    const wallTexture = tool("wall-texture");
+    const english = buildSystemPrompt(wallTexture, settings());
+    const german = buildSystemPrompt(wallTexture, settings(), "de");
+
+    expect(buildSystemPrompt(wallTexture, settings(), "en")).toBe(english);
+    expect(english.split("\n").at(-1)).toBe("- Reply in British English.");
+    expect(german.split("\n").at(-1)).toBe("- Reply in German.");
+    expect(english).not.toContain("Reply in German");
+    expect(german).not.toContain("Reply in British English");
+  });
+
+  it("changes nothing else for a German page: the scope rule and every other rule stay as they are", () => {
+    for (const active of getActiveTools()) {
+      const english = buildSystemPrompt(active, settings({ market: "DE", style: "japandi" })).split("\n");
+      const german = buildSystemPrompt(active, settings({ market: "DE", style: "japandi" }), "de").split("\n");
+
+      expect(german.slice(0, -1), active.slug).toEqual(english.slice(0, -1));
+      expect(german, active.slug).toContain(SCOPE_RULE);
+    }
+  });
 });

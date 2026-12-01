@@ -311,6 +311,7 @@ describe("Workspace: sending", () => {
     expect(calls[0].init?.credentials).toBe("same-origin");
     expect(calls[0].headers.get("content-type")).toBe("application/json");
     expect(calls[0].body).toEqual({
+      locale: "en",
       settings: {
         market: "GB",
         roomType: null,
@@ -339,7 +340,8 @@ describe("Workspace: sending", () => {
     fireEvent.keyDown(message, { key: "Enter" });
 
     await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0].body).toMatchObject({ settings: { market: "GB" } });
+    // The page's language goes with the message, and the market chosen beside it.
+    expect(calls[0].body).toMatchObject({ locale: "de", settings: { market: "GB" } });
   });
 
   it("does not block sending when no photo has been uploaded", async () => {

@@ -6,21 +6,38 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { formatDate } from "@/lib/format";
 import { itemLinkId } from "@/lib/go-link";
+import { localizedToolName } from "@/tools/localize";
 import { getTool } from "@/tools/registry";
-import { getStyle } from "@/tools/styles";
+import { roomTypeLabel } from "@/tools/room-types";
+import { getLocalizedStyle } from "@/tools/styles";
 import { pictureSrc } from "./pictures";
 import type { Currency, StoredDesign, StoredDesignWithItems, StoredItem } from "./types";
 
 // How a saved design is shown: its title, its date, the name of its tool, and
 // its items in the shape the shopping list takes.
 
+/**
+ * The title of a saved design. It is stored in English ("Living room,
+ * Japandi", or the tool's name), as the server made it; another language
+ * makes it again from the design's brief, in its own words.
+ */
 export function designTitle(design: StoredDesign, locale: Locale): string {
-  return design.title?.trim() || getDictionary(locale).account.design.untitled;
+  const stored = design.title?.trim() ?? "";
+  if (locale !== "en" && design.settings) {
+    const room = design.settings.roomType?.trim() ?? "";
+    const style = design.settings.style ? getLocalizedStyle(design.settings.style, locale)?.name : undefined;
+    if (room !== "") {
+      const label = roomTypeLabel(room, getDictionary(locale).tools.workspace.brief.roomTypes);
+      return style ? `${label}, ${style}` : label;
+    }
+    return toolName(design, locale);
+  }
+  return stored || getDictionary(locale).account.design.untitled;
 }
 
-/** The tool's name, or its slug when the tool no longer exists. */
-export function toolName(design: StoredDesign): string {
-  return getTool(design.toolSlug)?.name ?? design.toolSlug;
+/** The tool's name in the page's language, or its slug when the tool no longer exists. */
+export function toolName(design: StoredDesign, locale: Locale = "en"): string {
+  return localizedToolName(getTool(design.toolSlug), design.toolSlug, locale);
 }
 
 /** "29 November 2026", from the day (UTC) the design was made. */
@@ -59,11 +76,12 @@ function toListItem(item: StoredItem): ShoppingListItem {
 /** A saved design in the shape `ShoppingList` takes. */
 export function toShoppingListDesign(design: StoredDesignWithItems, locale: Locale): ShoppingListDesign {
   const currency = designCurrency(design);
-  const style = design.settings?.style ? getStyle(design.settings.style)?.name : undefined;
+  const style = design.settings?.style ? getLocalizedStyle(design.settings.style, locale)?.name : undefined;
+  const room = design.settings?.roomType ?? "";
   return {
     slug: design.id,
     title: designTitle(design, locale),
-    roomType: design.settings?.roomType ?? "",
+    roomType: room === "" ? "" : roomTypeLabel(room, getDictionary(locale).tools.workspace.brief.roomTypes),
     style: style ?? "",
     country: currency === "EUR" ? "DE" : "GB",
     currency,

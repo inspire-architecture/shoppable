@@ -398,17 +398,17 @@ export const de: Dictionary = {
         marketsShort: { GB: "GB", DE: "Deutschland" },
         roomType: "Raumart",
         roomTypeNone: "Nicht festgelegt",
-        roomTypes: [
-          "Wohnzimmer",
-          "Schlafzimmer",
-          "Esszimmer",
-          "Küche",
-          "Badezimmer",
-          "Arbeitszimmer",
-          "Flur",
-          "Kinderzimmer",
-          "Einzimmerwohnung",
-        ],
+        roomTypes: {
+          "Living room": "Wohnzimmer",
+          Bedroom: "Schlafzimmer",
+          "Dining room": "Esszimmer",
+          Kitchen: "Küche",
+          Bathroom: "Badezimmer",
+          "Home office": "Arbeitszimmer",
+          Hallway: "Flur",
+          "Children's room": "Kinderzimmer",
+          "Studio flat": "Einzimmerwohnung",
+        },
         style: "Stil",
         styleNone: "Keine Vorliebe",
         styleNoneDescription: "Der Assistent schlägt einen Stil vor, der zum Raum passt.",
@@ -716,6 +716,24 @@ export const de: Dictionary = {
       badMarket: "Wählen Sie einen der beiden Märkte.",
       failed: "Ihre Änderungen konnten nicht gespeichert werden. Versuchen Sie es gleich noch einmal.",
       session: "Sie sind nicht mehr angemeldet. Melden Sie sich erneut an und wiederholen Sie die Änderung.",
+    },
+  },
+  // What the agent's server says in the chat: its steps, its failures and
+  // the limits. Sent as text, in the language of the page that asked.
+  agent: {
+    searching: "Katalog wird durchsucht",
+    rendering: "Raum wird ins Bild gesetzt",
+    failed: "Der Assistent konnte nicht antworten. Bitte versuchen Sie es gleich noch einmal.",
+    refused: "Der Assistent hat diese Anfrage abgelehnt. Beschreiben Sie Ihren Wunsch am besten anders.",
+    cutOff: "Die Antwort des Assistenten brach ab, bevor sie fertig war. Bitte versuchen Sie es erneut.",
+    tooManySteps:
+      "Der Assistent hat zu viele Schritte gebraucht, ohne fertig zu werden. Bitte versuchen Sie es erneut, vielleicht mit einer einfacheren Bitte.",
+    limits: {
+      quota:
+        "Sie haben die kostenlosen Entwürfe dieses Monats aufgebraucht, daher wurde kein neues Bild erstellt. Am Ersten des nächsten Monats beginnt die Zählung von vorn.",
+      // Neither says why, and neither gives a figure.
+      paused: "Die Werkzeuge pausieren für heute. Bitte kommen Sie morgen wieder.",
+      unavailable: "Die Werkzeuge sind gerade nicht nutzbar. Bitte versuchen Sie es etwas später noch einmal.",
     },
   },
   notFound: {

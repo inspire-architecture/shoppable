@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 // to be on the page, for the right tool.
 vi.mock("@/components/workspace/workspace", () => ({
   Workspace: ({ tool }: { tool: ToolDefinition }) => (
-    <div data-testid="workspace" data-tool={tool.slug} />
+    <div data-testid="workspace" data-tool={tool.slug} data-name={tool.name} data-first={tool.brief.firstMessage} />
   ),
 }));
 
@@ -109,5 +109,20 @@ describe("tool page", () => {
 
   it("has no metadata for a planned tool", async () => {
     expect(await generateMetadata(params("garden-design"))).toEqual({});
+  });
+
+  it("is in German on a German page: name, summary, brief and the workspace's first message", async () => {
+    render(await ToolPage(params("wall-texture", "de")));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Wandgestaltung" })).toBeInTheDocument();
+    expect(screen.getByText(/Die Wände verändern/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Was es tut" })).toBeInTheDocument();
+    expect(screen.getByText(/Ändert die Oberfläche der Wände/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Werkzeuge" })).toHaveAttribute("href", "/de/tools");
+    const workspace = screen.getByTestId("workspace");
+    expect(workspace).toHaveAttribute("data-tool", "wall-texture");
+    expect(workspace).toHaveAttribute("data-name", "Wandgestaltung");
+    expect(workspace.getAttribute("data-first")).toMatch(/^Laden Sie ein Foto des Raums hoch/);
+    expect((await generateMetadata(params("wall-texture", "de"))).title).toBe("Wandgestaltung");
   });
 });

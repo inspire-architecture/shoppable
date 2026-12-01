@@ -17,7 +17,8 @@ import { BrandMark, PlusIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
 import { mediaSrc } from "@/lib/media";
-import { getStyle } from "@/tools/styles";
+import { roomTypeLabel } from "@/tools/room-types";
+import { getLocalizedStyle } from "@/tools/styles";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
 import { currencyOf } from "./budget-control";
 import { AttachmentTray, ChatLog, Composer, FileButton } from "./chat";
@@ -162,15 +163,16 @@ export function summarise(
   settings: ToolSettings,
   locale: Locale,
   labels: WorkspaceLabels["summary"],
+  roomTypes: WorkspaceLabels["brief"]["roomTypes"],
 ): string {
   const parts: string[] = [];
   for (const control of tool.controls) {
     if (control === "market") {
       parts.push(labels.markets[settings.market]);
     } else if (control === "roomType") {
-      parts.push(settings.roomType ?? labels.anyRoom);
+      parts.push(settings.roomType === null ? labels.anyRoom : roomTypeLabel(settings.roomType, roomTypes));
     } else if (control === "style") {
-      const style = settings.style === null ? undefined : getStyle(settings.style);
+      const style = settings.style === null ? undefined : getLocalizedStyle(settings.style, locale);
       parts.push(style?.name ?? labels.anyStyle);
     } else if (control === "budget") {
       const max = settings.budget.max;
@@ -509,7 +511,7 @@ export function Workspace({
       const response = await fetch(`/api/agent/${encodeURIComponent(tool.slug)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settings, turns: toTurns(history), attachments }),
+        body: JSON.stringify({ locale, settings, turns: toTurns(history), attachments }),
         cache: "no-store",
         credentials: "same-origin",
         signal: controller.signal,
@@ -773,7 +775,7 @@ export function Workspace({
             <p className="ws-summary-line">
               <span className="ws-summary-label">{labels.summary.label}</span>
               <span data-testid="brief-summary">
-                {summarise(tool, settings, locale, labels.summary)}
+                {summarise(tool, settings, locale, labels.summary, labels.brief.roomTypes)}
               </span>
             </p>
             <button

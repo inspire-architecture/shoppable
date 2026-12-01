@@ -12,11 +12,12 @@ import { type MarqueeTool, ToolMarquee } from "@/components/landing/tool-marquee
 import { Reveal } from "@/components/motion/reveal";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { PillButton } from "@/components/ui/pill-button";
-import { type Design, getAllDesigns } from "@/content/designs";
+import { type Design, getAllDesigns, localizeDesign } from "@/content/designs";
 import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 import { hasToolPageRoute } from "@/lib/routes";
+import { localizeTool } from "@/tools/localize";
 import { getActiveTools } from "@/tools/registry";
 
 // The example designs the page is built from. Each falls back to whatever
@@ -50,13 +51,15 @@ export default async function LandingPage({
   }
   const dictionary = getDictionary(locale);
   const { landing } = dictionary;
-  const designs = getAllDesigns();
+  const designs = getAllDesigns().map((design) => localizeDesign(design, locale));
   const demoDesign = pick(designs, DEMO_DESIGN);
   const storyDesign = pick(designs, STORY_DESIGN);
   const explore = `/${locale}/explore`;
 
   const linkTools = hasToolPageRoute();
-  const tools: MarqueeTool[] = getActiveTools().map((tool) => ({
+  const tools: MarqueeTool[] = getActiveTools()
+    .map((tool) => localizeTool(tool, locale))
+    .map((tool) => ({
     slug: tool.slug,
     name: tool.name,
     summary: tool.summary,

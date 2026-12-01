@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { CloseIcon, MenuIcon } from "./ui/icons";
 
 // Without JavaScript the menu button cannot open the panel, so on narrow
@@ -24,16 +24,20 @@ export type NavItem = { href: string; label: string };
 
 /**
  * The links of the pill navigation. From 768px they sit in the pill; below
- * that they are in a panel under the bar, opened with the menu button.
+ * that they are in a panel under the bar, opened with the menu button, with
+ * `panelEnd` after them.
  */
 export function SiteNav({
   label,
   items,
   labels,
+  panelEnd,
 }: {
   label: string;
   items: readonly NavItem[];
   labels: { openMenu: string; closeMenu: string };
+  /** Shown at the end of the panel on narrow screens only, such as the language switch. */
+  panelEnd?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -76,6 +80,7 @@ export function SiteNav({
             </li>
           ))}
         </ul>
+        {panelEnd ? <div className="nav-panel-end">{panelEnd}</div> : null}
       </div>
     </nav>
   );

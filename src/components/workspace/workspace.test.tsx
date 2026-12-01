@@ -327,6 +327,21 @@ describe("Workspace: sending", () => {
     expect(agentRequestSchema.safeParse(calls[0].body).success).toBe(true);
   });
 
+  it("starts a German page with the German market, which can still be changed to the UK", async () => {
+    const { calls } = stubFetch();
+    const german = getDictionary("de").tools.workspace;
+    render(<Workspace tool={getTool("interior-design")!} locale="de" labels={german} />);
+    const message = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: german.composer.label });
+
+    expect(screen.getByRole("radio", { name: "Deutschland" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Vereinigtes Königreich" }));
+    fireEvent.change(message, { target: { value: "Los." } });
+    fireEvent.keyDown(message, { key: "Enter" });
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ settings: { market: "GB" } });
+  });
+
   it("does not block sending when no photo has been uploaded", async () => {
     const { calls } = stubFetch();
     await openReady();
@@ -851,6 +866,18 @@ describe("Workspace: uploads", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The file is not an image we can use. Upload a JPEG, PNG or WebP image.",
     );
+  });
+
+  it("puts the server's English reason in German words on a German page", async () => {
+    stubFetch();
+    const german = getDictionary("de").tools.workspace;
+    render(<Workspace tool={getTool("interior-design")!} locale="de" labels={german} />);
+    await screen.findByRole("textbox", { name: german.composer.label });
+
+    await pick(german.attachments.addPhoto, imageFile("scan.jpg"));
+    await act(async () => FakeXhr.last.respond(400, { error: "The file is not an image we can use." }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(german.attachments.failed);
   });
 
   it("uploads the picture made ready in the browser, not the file that was chosen", async () => {

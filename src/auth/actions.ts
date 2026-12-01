@@ -90,7 +90,7 @@ export async function signInAction(_previous: FormState, data: FormData): Promis
 
   const result = await gateway.signInWithPassword(email, password);
   if (result === "ok") {
-    redirect(safeReturnPath(text(data, "returnTo")));
+    redirect(safeReturnPath(text(data, "returnTo"), localeOf(data)));
   }
   if (result === "rate-limited") {
     return failure(t.signIn.rateLimited, {}, typed);
@@ -123,7 +123,7 @@ export async function signUpAction(_previous: FormState, data: FormData): Promis
     return failure(null, fields, typed);
   }
 
-  const returnTo = safeReturnPath(text(data, "returnTo"));
+  const returnTo = safeReturnPath(text(data, "returnTo"), localeOf(data));
   await rememberReturnPath(returnTo);
   const result = await gateway.signUp({ email, password, redirectTo: callbackUrl() });
   if (result === "signed-in") {
@@ -204,7 +204,7 @@ export async function googleSignInAction(data: FormData): Promise<void> {
     redirect(signIn);
   }
 
-  const returnTo = safeReturnPath(text(data, "returnTo"));
+  const returnTo = safeReturnPath(text(data, "returnTo"), locale);
   const url = await gateway.googleSignInUrl(callbackUrl());
   if (url === null) {
     redirect(`${signIn}&returnTo=${encodeURIComponent(returnTo)}`);

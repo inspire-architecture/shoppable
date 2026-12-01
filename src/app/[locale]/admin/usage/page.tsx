@@ -13,7 +13,7 @@ import { describeChange } from "@/components/admin/format";
 import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
 import { StatTile } from "@/components/admin/stat-tile";
 import { Notice } from "@/components/auth/notice";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import { isLocale } from "@/i18n/locales";
 import { getTool } from "@/tools/registry";
 import { renderCostUsd } from "@/usage/prices";
@@ -38,7 +38,7 @@ export default async function AdminUsagePage({ params, searchParams }: Props) {
   const session = await requireAdmin();
   await adminInEnglish(locale, "/admin/usage", searchParams);
   const range = parseRange(await searchParams);
-  const { admin: t } = getDictionary(locale);
+  const t = adminCopy;
   const loaded = await load(() => getUsage(session, range));
 
   return (
@@ -202,7 +202,7 @@ export default async function AdminUsagePage({ params, searchParams }: Props) {
           );
         })()
       ) : (
-        <AdminFailed locale={locale} reason={loaded.reason} />
+        <AdminFailed reason={loaded.reason} />
       )}
     </AdminShell>
   );

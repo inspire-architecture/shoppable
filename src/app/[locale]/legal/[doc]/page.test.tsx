@@ -107,6 +107,16 @@ describe("legal page", () => {
     expect(line.querySelector("time")).toHaveAttribute("datetime", "2026-12-01");
   });
 
+  it("dates a German page the German way and lists the documents under their German names", async () => {
+    render(await LegalPage(params("privacy", "de")));
+
+    const line = screen.getByText(/Zuletzt aktualisiert/);
+    expect(line).toHaveTextContent("Zuletzt aktualisiert am 1. Dezember 2026");
+    const nav = screen.getByRole("navigation", { name: "Rechtliche Dokumente" });
+    expect(within(nav).getByRole("link", { name: "Impressum" })).toHaveAttribute("href", "/de/legal/imprint");
+    expect(within(nav).getByText("Datenschutzerklärung")).toHaveAttribute("aria-current", "page");
+  });
+
   it.each(Object.keys(titles))("links from %s to the other four documents", async (doc) => {
     render(await LegalPage(params(doc)));
 

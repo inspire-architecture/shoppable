@@ -36,4 +36,13 @@ describe("explore page", () => {
       getAllDesigns().map((design) => `/en/explore/${design.slug}`),
     );
   });
+
+  it("is in German on the German page, with German links", async () => {
+    render(await ExplorePage(params("de")));
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Beispielentwürfe");
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.getAttribute("href")).toMatch(/^\/de\/explore\//);
+    }
+  });
 });

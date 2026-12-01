@@ -259,7 +259,11 @@ export function Workspace({
 }) {
   const briefId = useId();
   const [standing, setStanding] = useState<Standing>("checking");
-  const [settings, setSettings] = useState(initialSettings);
+  // The market starts as the page's country and can be changed independently of the language.
+  const [settings, setSettings] = useState<ToolSettings>(() => ({
+    ...initialSettings,
+    market: locale === "de" ? "DE" : "GB",
+  }));
   const [messages, dispatch] = useReducer(logReducer, tool, openingLog);
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<AttachmentState | null>(null);
@@ -411,7 +415,12 @@ export function Workspace({
       } else if (result.reason !== "aborted") {
         setAttachment(kind, (state) =>
           state
-            ? { ...state, status: "error", error: result.message ?? labels.attachments.failed }
+            ? {
+                ...state,
+                status: "error",
+                // The server writes its reasons in English; another language gets its own words.
+                error: (locale === "en" ? result.message : null) ?? labels.attachments.failed,
+              }
             : state,
         );
       }

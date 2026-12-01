@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { companyDisplayName, siteConfig } from "@/config/site";
 import { legalDocSlugs } from "@/content/legal";
+import { countryName } from "@/i18n/countries";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { hasToolsRoute } from "@/lib/routes";
@@ -72,7 +73,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <p className="t-small mt-5 text-muted">
               {footer.operatedBy}{" "}
               <span className="text-ink">{companyDisplayName(company)}</span>,{" "}
-              {company.country}
+              {countryName(company.country, locale)}
             </p>
           </div>
         </div>

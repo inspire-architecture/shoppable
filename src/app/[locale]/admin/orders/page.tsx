@@ -14,7 +14,7 @@ import { describeChange, formatMoment } from "@/components/admin/format";
 import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
 import { StatTile } from "@/components/admin/stat-tile";
 import { Notice } from "@/components/auth/notice";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import { isLocale } from "@/i18n/locales";
 
 type Props = {
@@ -41,7 +41,7 @@ export default async function AdminOrdersPage({ params, searchParams }: Props) {
   const session = await requireAdmin();
   await adminInEnglish(locale, "/admin/orders", searchParams);
   const range = parseRange(await searchParams);
-  const { admin: t } = getDictionary(locale);
+  const t = adminCopy;
   const loaded = await load(() => getOrders(session, range));
 
   return (
@@ -199,7 +199,7 @@ export default async function AdminOrdersPage({ params, searchParams }: Props) {
           );
         })()
       ) : (
-        <AdminFailed locale={locale} reason={loaded.reason} />
+        <AdminFailed reason={loaded.reason} />
       )}
     </AdminShell>
   );

@@ -1,10 +1,15 @@
+import Link from "next/link";
 import { PillButton } from "@/components/ui/pill-button";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 
-/** The body of a 404 page: what happened, and the way back home or to Explore. */
-export function NotFoundContent({ locale }: { locale: Locale }) {
+/**
+ * The body of a 404 page: what happened, and the way back home or to Explore.
+ * Where the address says nothing about the language (`also`), the same news
+ * follows in the other languages, each with a link to its home page.
+ */
+export function NotFoundContent({ locale, also = [] }: { locale: Locale; also?: readonly Locale[] }) {
   const { notFound: t } = getDictionary(locale);
 
   return (
@@ -18,6 +23,17 @@ export function NotFoundContent({ locale }: { locale: Locale }) {
           {t.explore}
         </PillButton>
       </div>
+      {also.map((other) => {
+        const copy = getDictionary(other).notFound;
+        return (
+          <p key={other} lang={other} className="t-small mt-12 max-w-prose-text text-muted">
+            {copy.title}{" "}
+            <Link href={`/${other}`} hrefLang={other} className="link">
+              {copy.languageHome}
+            </Link>
+          </p>
+        );
+      })}
     </div>
   );
 }

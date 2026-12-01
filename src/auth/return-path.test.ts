@@ -8,6 +8,17 @@ describe("safeReturnPath", () => {
     expect(safeReturnPath("   ")).toBe("/en/account");
   });
 
+  it("defaults to the account page of the locale it is given", () => {
+    expect(safeReturnPath(null, "de")).toBe("/de/account");
+    expect(safeReturnPath("https://evil.example/de/account", "de")).toBe("/de/account");
+    expect(safeReturnPath("/en/tools", "de")).toBe("/en/tools");
+  });
+
+  it("keeps a German path", () => {
+    expect(safeReturnPath("/de/tools/wall-texture")).toBe("/de/tools/wall-texture");
+    expect(localeOfPath("/de/account?x=1")).toBe("de");
+  });
+
   it("keeps a path on this site under a known locale, with its query", () => {
     expect(safeReturnPath("/en")).toBe("/en");
     expect(safeReturnPath("/en/account/designs")).toBe("/en/account/designs");

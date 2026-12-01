@@ -1,8 +1,8 @@
-import type { Dictionary } from "@/i18n/get-dictionary";
+import type { AdminCopy } from "@/i18n/dictionaries/admin";
 
 // How the admin panel writes days, changes and percentages. No server code.
 
-type Labels = Dictionary["admin"];
+type Labels = AdminCopy;
 
 /** "14 Nov 2026", from a UTC day. */
 export function formatDay(day: string): string {

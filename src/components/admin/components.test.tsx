@@ -2,14 +2,14 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { parseRange } from "@/admin/range";
 import { formatCount, formatUsd } from "@/admin/money";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import { AdminShell } from "./admin-shell";
 import { BarChart, niceMax } from "./bar-chart";
 import { DataTable } from "./data-table";
 import { describeChange, formatDay, formatMoment, formatPercent } from "./format";
 import { StatTile } from "./stat-tile";
 
-const t = getDictionary("en").admin;
+const t = adminCopy;
 const NOW = new Date("2026-11-30T12:00:00.000Z");
 
 describe("StatTile", () => {

@@ -31,6 +31,14 @@ describe("global 404 page", () => {
     );
   });
 
+  it("repeats the news in German, with a link to the German home page", () => {
+    render(GlobalNotFound().props.children.props.children[0]);
+
+    const german = screen.getByText(/Diese Seite gibt es nicht\./);
+    expect(german).toHaveAttribute("lang", "de");
+    expect(within(german).getByRole("link", { name: "Zur deutschen Startseite" })).toHaveAttribute("href", "/de");
+  });
+
   it("has a title with the brand and asks not to be indexed", () => {
     expect(metadata.title).toBe(`This page does not exist. · ${siteConfig.name}`);
     expect(metadata.robots).toEqual({ index: false });

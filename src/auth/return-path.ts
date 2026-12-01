@@ -11,20 +11,24 @@ const MAX_LENGTH = 512;
 /** The pages a visitor is sent away from once signed in. */
 const AUTH_PAGES = new Set(["sign-in", "sign-up", "forgot-password", "reset-password"]);
 
-function defaultReturnPath(): string {
-  return `/${siteConfig.defaultLocale}/account`;
+function defaultReturnPath(locale: Locale): string {
+  return `/${locale}/account`;
 }
 
 /**
  * The path to send a visitor to after sign-in: `raw` when it is a path on this
- * site under a known locale, the account page of the default locale otherwise.
+ * site under a known locale, the account page otherwise, in `locale` (the
+ * language of the form that was sent) or else the default locale.
  *
  * Refused: absolute and protocol-relative URLs, backslashes, control
  * characters, percent-encoded slashes, backslashes and dots, dot segments,
  * fragments, and paths outside `/<locale>`.
  */
-export function safeReturnPath(raw: string | null | undefined): string {
-  const fallback = defaultReturnPath();
+export function safeReturnPath(
+  raw: string | null | undefined,
+  locale: Locale = siteConfig.defaultLocale,
+): string {
+  const fallback = defaultReturnPath(locale);
   if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_LENGTH) {
     return fallback;
   }

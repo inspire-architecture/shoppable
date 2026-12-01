@@ -89,6 +89,14 @@ describe("signInAction", () => {
     }
   });
 
+  it("goes to the German account page from the German form when there is no return path", async () => {
+    withGateway();
+
+    await expect(
+      signInAction(idleState, form({ locale: "de", email: "sam@example.com", password: PASSWORD, returnTo: "" })),
+    ).rejects.toThrow("NEXT_REDIRECT /de/account");
+  });
+
   it("validates the fields before asking the auth service", async () => {
     const gateway = withGateway();
 

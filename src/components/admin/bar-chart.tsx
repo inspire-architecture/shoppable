@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { Dictionary } from "@/i18n/get-dictionary";
+import type { AdminCopy } from "@/i18n/dictionaries/admin";
 import { formatDay, formatDayShort } from "./format";
 
 export type ChartDay = {
@@ -44,7 +44,7 @@ export function BarChart({
   format: (value: number) => string;
   /** How a value is written on the axis, when that should be shorter than `format`. */
   axisFormat?: (value: number) => string;
-  labels: Dictionary["admin"]["chart"];
+  labels: AdminCopy["chart"];
 }) {
   const id = useId();
   const hasSecondary = secondaryName !== undefined;

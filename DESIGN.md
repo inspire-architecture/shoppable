@@ -399,6 +399,10 @@ appears, and demo products are called illustrative.
 
 ## Copy
 
-British English, plain and specific. The product is in development: copy says
+British English, plain and specific; German pages in plain German that
+addresses the reader as "Sie", with German quotation marks („…“), a
+non-breaking space before units and the euro sign, and the same rules as the
+English. Long German compounds are hyphenated (`hyphens: auto` under
+`:lang(de)`). The product is in development: copy says
 "will", never "can" or "now", for anything the tool does. No retailer names,
 partnerships, user numbers, ratings or testimonials. No exclamation marks.

@@ -70,6 +70,15 @@ current path. Every public page names its other language with `hreflang`
 alternates (`en-GB`, `de-DE` and `x-default`, the English page), and the
 sitemap lists every page in both languages.
 
+The interface copy is in `src/i18n/dictionaries/`: `en.ts` gives the shape,
+and `de.ts` is declared with that type, so a key missing from the German
+copy fails the typecheck. A test checks that no German value is the English
+one, apart from a short, explained list (brand-like words, units, "Sofa").
+Prices and dates on German pages are written the German way (`1.840 €`,
+`1. Dezember 2026`); the market of a tool (UK or Germany) is chosen
+separately from the language. The admin panel's copy is English only, in
+`src/i18n/dictionaries/admin.ts`.
+
 The admin panel is in English only, at `/en/admin`: an administrator who
 opens a `/de/admin` address is redirected to the English one, and anyone else
 gets the 404 page, as at any admin address.
@@ -100,7 +109,7 @@ needed to build or to serve the public pages.
 
 ```
 src/config/site.ts            brand, company, locales, markets
-src/i18n/                     locale helpers and UI copy (English only for now)
+src/i18n/                     locales, language negotiation, UI copy in English and German
 src/content/designs/          example designs: schema, loader and JSON data
 src/content/legal/            legal pages: privacy, terms, cookies, affiliate disclosure, imprint
 src/components/               header, footer, before/after slider, shopping list

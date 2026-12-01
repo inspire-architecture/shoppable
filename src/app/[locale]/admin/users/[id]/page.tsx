@@ -9,7 +9,7 @@ import { AdminFailed, AdminPanel, AdminShell } from "@/components/admin/admin-sh
 import { DataTable } from "@/components/admin/data-table";
 import { formatDay, formatMoment } from "@/components/admin/format";
 import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import { isLocale } from "@/i18n/locales";
 import { getTool } from "@/tools/registry";
 
@@ -33,7 +33,7 @@ export default async function AdminUserPage({ params }: Props) {
   }
   const session = await requireAdmin();
   await adminInEnglish(locale, `/admin/users/${encodeURIComponent(id)}`);
-  const { admin: t } = getDictionary(locale);
+  const t = adminCopy;
   const loaded = await load(() => getUserDesigns(session, id));
   if (loaded.ok && loaded.data === null) {
     notFound();
@@ -111,7 +111,7 @@ export default async function AdminUserPage({ params }: Props) {
           </AdminPanel>
         </div>
       ) : (
-        <AdminFailed locale={locale} reason={loaded.ok ? "failed" : loaded.reason} />
+        <AdminFailed reason={loaded.ok ? "failed" : loaded.reason} />
       )}
     </AdminShell>
   );

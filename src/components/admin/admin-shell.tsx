@@ -5,7 +5,7 @@ import { Notice } from "@/components/auth/notice";
 import { Chip } from "@/components/ui/chip";
 import { EmphasisText } from "@/components/ui/emphasis";
 import { SectionLabel } from "@/components/ui/section-label";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import type { Locale } from "@/i18n/locales";
 import { formatDay } from "./format";
 
@@ -46,7 +46,7 @@ export function AdminShell({
   sample: boolean;
   children: ReactNode;
 }) {
-  const { admin: t } = getDictionary(locale);
+  const t = adminCopy;
   const carry = range ? `?${rangeQuery(range)}` : "";
   const here = adminPath(locale, section);
 
@@ -158,8 +158,8 @@ export function AdminPanel({
 }
 
 /** What a section shows when its figures could not be read: nothing, and why. */
-export function AdminFailed({ locale, reason }: { locale: Locale; reason: "failed" | "not-configured" }) {
-  const { failed } = getDictionary(locale).admin;
+export function AdminFailed({ reason }: { reason: "failed" | "not-configured" }) {
+  const { failed } = adminCopy;
   return (
     <div className="max-w-[46rem]">
       <Notice plain role="status" title={reason === "failed" ? failed.title : failed.notConfiguredTitle}>

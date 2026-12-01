@@ -5,7 +5,7 @@ import { AdminUnavailable } from "@/admin/queries";
 import { describeFailure } from "@/agent/log";
 import { isAdmin } from "@/auth/admin";
 import { getSession } from "@/auth/session";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import { isLocale, type Locale } from "@/i18n/locales";
 import type { AdminSection } from "./admin-shell";
 
@@ -39,7 +39,7 @@ export async function adminMetadata(locale: string, section: AdminSection | "use
   if (!isLocale(locale) || !isAdmin(await getSession())) {
     return {};
   }
-  const { admin } = getDictionary(locale);
+  const admin = adminCopy;
   return { title: `${admin[section].title} · ${admin.title}`, robots: { index: false, follow: false } };
 }
 

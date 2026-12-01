@@ -8,9 +8,11 @@ import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/i18n/get-dictionary";
 import "./globals.css";
 
-// The 404 page for an address that matches no route at all, such as an
-// unknown locale (/fr). It is rendered without any layout, so it is a whole
-// document of its own, in the default locale.
+// The 404 page for an address that matches no route at all: an unknown locale
+// (/fr), or a path under a locale that has no page (/de/fr). It is rendered
+// without any layout and prerendered once, so it cannot know which language
+// was meant: it is a whole document in the default locale, with the news
+// repeated in the other languages.
 const locale = siteConfig.defaultLocale;
 const dictionary = getDictionary(locale);
 
@@ -25,7 +27,7 @@ export default function GlobalNotFound() {
     <html lang={locale} className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <SiteFrame locale={locale}>
-          <NotFoundContent locale={locale} />
+          <NotFoundContent locale={locale} also={siteConfig.locales.filter((other) => other !== locale)} />
         </SiteFrame>
         <TrackPageView />
       </body>

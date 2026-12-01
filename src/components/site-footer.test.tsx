@@ -53,6 +53,14 @@ describe("SiteFooter", () => {
     );
   });
 
+  it("names the company's country in German on German pages", () => {
+    render(<SiteFooter locale="de" />);
+
+    expect(screen.getByText("Betrieben von", { exact: false })).toHaveTextContent(
+      "Betrieben von Kraftbuild1 Ltd (Крафтбилд1 ООД), Bulgarien",
+    );
+  });
+
   it("links the German footer to German pages", () => {
     render(<SiteFooter locale="de" />);
 

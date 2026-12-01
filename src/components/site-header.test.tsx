@@ -9,9 +9,10 @@ vi.mock("@/lib/routes", () => ({
   hasToolPageRoute: vi.fn(() => false),
 }));
 
+/** The links of the main navigation, without the language switch at the end of its menu. */
 function navLinks() {
   const nav = screen.getByRole("navigation", { name: "Main" });
-  return within(nav)
+  return within(nav.querySelector(".nav-list") as HTMLElement)
     .getAllByRole("link")
     .map((link) => [link.textContent, link.getAttribute("href")]);
 }
@@ -80,14 +81,20 @@ describe("SiteHeader", () => {
     expect(navLinks().map(([label]) => label)).not.toContain("Sign in");
   });
 
-  it("has a language switch before the account control, outside the main navigation", () => {
+  it("has a language switch in the bar, before the account control, and one at the end of the menu", () => {
     render(<SiteHeader locale="en" />);
 
     const banner = screen.getByRole("banner");
-    const languages = within(banner).getByRole("navigation", { name: "Language" });
-    expect(within(languages).getByRole("link", { name: "Deutsch" })).toHaveAttribute("href", "/de");
+    // The stylesheet shows the one in the bar from 768px and the one in the menu below that.
+    const [inMenu, inBar] = within(banner).getAllByRole("navigation", { name: "Language" });
+    expect(inBar).toHaveClass("lang-switch-bar");
+    expect(inMenu).toHaveClass("lang-switch-panel");
+    expect(inMenu.closest(".nav-panel")).not.toBeNull();
+    for (const languages of [inMenu, inBar]) {
+      expect(within(languages).getByRole("link", { name: "Deutsch" })).toHaveAttribute("href", "/de");
+    }
     expect(
-      languages.compareDocumentPosition(within(banner).getByRole("navigation", { name: "Account" })) &
+      inBar.compareDocumentPosition(within(banner).getByRole("navigation", { name: "Account" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(navLinks().map(([label]) => label)).not.toContain("Deutsch");
@@ -97,10 +104,21 @@ describe("SiteHeader", () => {
     vi.mocked(hasToolsRoute).mockReturnValue(true);
     render(<SiteHeader locale="de" />);
 
-    for (const [, href] of navLinks()) {
-      expect(href).toMatch(/^\/de(\/|#)/);
+    const nav = screen.getByRole("navigation", { name: "Hauptmenü" });
+    expect(
+      within(nav.querySelector(".nav-list") as HTMLElement)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Entdecken", "/de/explore"],
+      ["Werkzeuge", "/de/tools"],
+      ["So funktioniert’s", "/de#how-it-works"],
+      ["Fragen", "/de#questions"],
+    ]);
+    for (const languages of screen.getAllByRole("navigation", { name: "Sprache" })) {
+      expect(within(languages).getByRole("link", { name: "English" })).toHaveAttribute("href", "/en");
     }
-    expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/en");
+    expect(within(screen.getByRole("banner")).getByText("In Entwicklung")).toBeInTheDocument();
   });
 
   it("opens and closes the menu of the compact bar with its button", () => {

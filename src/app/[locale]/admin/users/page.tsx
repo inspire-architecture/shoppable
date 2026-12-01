@@ -10,7 +10,7 @@ import { AdminFailed, AdminPanel, AdminShell } from "@/components/admin/admin-sh
 import { DataTable } from "@/components/admin/data-table";
 import { formatDay } from "@/components/admin/format";
 import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import { isLocale } from "@/i18n/locales";
 
 type Props = {
@@ -39,7 +39,7 @@ export default async function AdminUsersPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const sort = parseUserSort(query);
   const page = parsePage(query.page);
-  const { admin: t } = getDictionary(locale);
+  const t = adminCopy;
   const loaded = await load(() => getUsers(session, { page, sort }));
 
   const base = `/${locale}/admin/users`;
@@ -133,7 +133,7 @@ export default async function AdminUsersPage({ params, searchParams }: Props) {
           );
         })()
       ) : (
-        <AdminFailed locale={locale} reason={loaded.reason} />
+        <AdminFailed reason={loaded.reason} />
       )}
     </AdminShell>
   );

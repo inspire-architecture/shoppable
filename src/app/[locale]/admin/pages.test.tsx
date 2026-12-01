@@ -8,7 +8,7 @@ import { getOverview, getUsage } from "@/admin/queries";
 import { parseRange } from "@/admin/range";
 import type { AdminSource } from "@/admin/source";
 import { getSession, type Session } from "@/auth/session";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { adminCopy } from "@/i18n/dictionaries/admin";
 import AdminLayout from "./layout";
 import OrdersPage from "./orders/page";
 import OverviewPage, { generateMetadata } from "./page";
@@ -40,7 +40,7 @@ vi.mock("@/auth/env", () => ({
 }));
 vi.mock("@/admin/current-source", () => ({ getAdminSource: vi.fn(), isSampleData: vi.fn() }));
 
-const t = getDictionary("en").admin;
+const t = adminCopy;
 const NOW = new Date("2026-11-30T12:00:00.000Z");
 const OWNER: Session = { userId: "owner", email: "owner@example.com", emailConfirmed: true, name: "Olga" };
 const SAM: Session = { userId: "sam", email: "sam@example.com", emailConfirmed: true, name: "Sam" };

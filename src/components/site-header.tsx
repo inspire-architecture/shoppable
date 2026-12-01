@@ -39,13 +39,15 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           label={nav.label}
           items={items}
           labels={{ openMenu: nav.openMenu, closeMenu: nav.closeMenu }}
+          // On a narrow screen the bar has no room for it: it is in the menu.
+          panelEnd={<LanguageSwitch locale={locale} label={nav.language} className="lang-switch-panel" />}
         />
         <div className="nav-end">
           <p className="nav-status items-center gap-2 text-[0.8125rem] font-medium whitespace-nowrap text-muted">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
             {nav.status}
           </p>
-          <LanguageSwitch locale={locale} label={nav.language} />
+          <LanguageSwitch locale={locale} label={nav.language} className="lang-switch-bar" />
           <AccountMenu locale={locale} labels={auth.menu} />
         </div>
       </div>

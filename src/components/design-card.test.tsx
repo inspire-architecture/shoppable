@@ -95,3 +95,16 @@ describe("DesignCard", () => {
     expect(within(card).queryByText("from")).toBeNull();
   });
 });
+
+describe("DesignCard on a German page", () => {
+  it("links to the German design page and writes the total the German way", () => {
+    render(<DesignCard design={design} locale="de" />);
+
+    const link = screen.getByRole("link");
+    expect(link).toHaveAttribute("href", "/de/explore/test-room");
+    // 599 + 4 × 149, with a non-breaking space before the euro sign.
+    expect(link.textContent).toContain("1.195\u00a0€");
+    expect(within(link).getByText("Beispiel")).toBeInTheDocument();
+    expect(link).toHaveTextContent("5 Teile");
+  });
+});

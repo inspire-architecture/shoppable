@@ -208,7 +208,9 @@ same commit as anything here.
 runs on the account pages, the sign-in pages, the tool pages, the admin
 pages and the routes under `/api`, `/auth` and `/go`.
 
-The page-view count sets no cookie and stores nothing in the browser.
+The page-view count sets no cookie and stores nothing in the browser. The
+only thing the site keeps in local storage is `rl-cookie-notice`, which
+remembers that the cookie notice was dismissed.
 
 ## Rate limiting
 

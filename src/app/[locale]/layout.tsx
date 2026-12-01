@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { CookieNotice } from "@/components/cookie-notice";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteConfig } from "@/config/site";
@@ -47,7 +48,7 @@ export default async function LocaleLayout({
   if (!isLocale(locale)) {
     notFound();
   }
-  const { nav } = getDictionary(locale);
+  const { nav, cookieNotice } = getDictionary(locale);
 
   return (
     <>
@@ -62,6 +63,8 @@ export default async function LocaleLayout({
         {children}
       </main>
       <SiteFooter locale={locale} />
+      {/* Last in the page: it floats, or on a tool's page lies after the footer. */}
+      <CookieNotice labels={cookieNotice} policyHref={`/${locale}/legal/cookies`} />
     </>
   );
 }

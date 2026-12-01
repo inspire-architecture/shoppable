@@ -1,5 +1,7 @@
 import { DEFAULT_COOKIE_OPTIONS } from "@supabase/ssr";
 import { render, screen, within } from "@testing-library/react";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { UPLOAD_LIFETIME_SECONDS } from "@/agent/storage";
 import { hasAuthCookie, RETURN_COOKIE, returnCookieOptions } from "@/auth/cookies";
@@ -7,6 +9,7 @@ import { LegalDocument } from "@/components/legal-document";
 import { type SiteConfig, siteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
 import { getLegalDoc, legalDocSlugs } from "@/content/legal";
+import { COOKIE_NOTICE_KEY } from "@/lib/cookie-notice";
 import LegalPage, { generateStaticParams } from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -483,6 +486,41 @@ describe("cookie policy", () => {
     expect(returnCookieOptions().maxAge).toBe(600);
     expect(back.textContent).toMatch(/10 minutes/);
     expect(back.textContent).toMatch(/Strictly necessary/);
+  });
+
+  it("lists the cookie notice's own entry in local storage", async () => {
+    const { rowOf } = await rows();
+    const row = rowOf(new RegExp(COOKIE_NOTICE_KEY));
+
+    expect(COOKIE_NOTICE_KEY).toBe("rl-cookie-notice");
+    expect(row.textContent).toMatch(/local storage/);
+    expect(row.textContent).toMatch(/cookie notice/);
+    expect(row.textContent).toMatch(/until you clear/i);
+    expect(row.textContent).toMatch(/Strictly necessary/);
+  });
+
+  it("lists everything: the notice's module is the only source file that touches browser storage", () => {
+    const touching: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(path);
+        } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+          const code = readFileSync(path, "utf8")
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/^\s*\/\/.*$/gm, "");
+          if (/\b(localStorage|sessionStorage|indexedDB)\b|document\.cookie/.test(code)) {
+            touching.push(path.replaceAll("\\", "/"));
+          }
+        }
+      }
+    };
+    walk(join(process.cwd(), "src"));
+
+    expect(touching.map((path) => path.slice(path.indexOf("src/")))).toEqual([
+      "src/lib/cookie-notice.ts",
+    ]);
   });
 
   it("says plainly that there are no advertising or analytics cookies and how page views are counted", async () => {

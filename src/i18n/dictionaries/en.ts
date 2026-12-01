@@ -959,6 +959,14 @@ export const en = {
     documents: "Legal documents",
     contents: "On this page",
   },
+  // The notice a new visitor sees once. Passed to a client component, so it
+  // holds strings only. One sentence: there is nothing to accept or refuse.
+  cookieNotice: {
+    label: "Cookies",
+    text: "This site uses only essential cookies, which keep you signed in.",
+    link: "Cookie policy",
+    ok: "OK",
+  },
   footer: {
     tagline:
       "Room designs with furniture you can buy. In development; the designs on this site are examples.",

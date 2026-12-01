@@ -324,6 +324,18 @@ Composite parts:
   row becomes a `raised` box at control radius with each value under its
   column's name, so nothing scrolls sideways. Links are text links. Nothing
   is coloured.
+- **Cookie notice** (`cookie-notice.tsx`, `styles/cookie-notice.css`): shown
+  once to a new visitor. A `surface` box at panel radius with a hairline and
+  the float shadow, never wider than 640px, centred 16px above the foot of
+  the screen: one sentence in muted 14px text, a text link to the cookie
+  policy and a small ghost "OK" pill. It is not a dialog: it blocks nothing,
+  takes no focus, comes last in the tab order and is announced politely. It
+  enters with the Reveal (fade and 12px rise) and floats, so nothing shifts.
+  On a tool's page, where the message box sits at the foot of the screen, it
+  lies in the page after the footer instead, without the shadow. It never
+  appears in the admin panel. There are no "accept" and "reject" buttons,
+  because the site sets nothing optional; a consent mode with categories is
+  a prop that is not built yet.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

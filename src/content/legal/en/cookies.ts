@@ -1,6 +1,7 @@
 import { RETURN_COOKIE, returnCookieOptions } from "@/auth/cookies";
 import type { SiteConfig } from "@/config/site";
 import type { LegalDoc, LegalText } from "@/content/legal";
+import { COOKIE_NOTICE_KEY } from "@/lib/cookie-notice";
 import { emailLink, LEGAL_UPDATED, legalLink } from "./shared";
 
 // The table must list everything the site stores in a browser, and nothing
@@ -36,6 +37,12 @@ export function cookies({ name: brand, company }: SiteConfig): LegalDoc {
       `Set when you create an account or start signing in with Google. Removed when you come back; otherwise it expires after ${returnMinutes} minutes.`,
       NECESSARY,
     ],
+    [
+      COOKIE_NOTICE_KEY,
+      "Remembers that you have seen the cookie notice, so that it is not shown again. It is an entry in your browser's local storage, not a cookie: it stays in your browser, is never sent to us and holds nothing that identifies you.",
+      "Set when you press OK on the notice. Kept until you clear this site's data in your browser.",
+      NECESSARY,
+    ],
   ];
 
   return {
@@ -51,7 +58,7 @@ export function cookies({ name: brand, company }: SiteConfig): LegalDoc {
       {
         heading: "What this site stores in your browser",
         body: [
-          "This is the complete list. “<project>” stands for the identifier of our project at the sign-in provider, which is the same for every visitor.",
+          "This is the complete list: three kinds of cookie, and one entry in your browser's local storage. “<project>” stands for the identifier of our project at the sign-in provider, which is the same for every visitor.",
           {
             type: "table",
             caption: "What this site stores in your browser",

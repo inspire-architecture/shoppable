@@ -243,6 +243,14 @@ the image service). Change the text in the same commit as anything it
 describes: what is collected or stored, which company receives it, a new
 cookie or browser-storage key, payments, retailer links.
 
+A new visitor sees a cookie notice once (`src/components/cookie-notice.tsx`):
+one sentence, a link to the cookie policy and an "OK" button. The dismissal
+is kept in local storage under `rl-cookie-notice` (`src/lib/cookie-notice.ts`),
+which the cookie policy lists. The site sets only strictly necessary cookies,
+so the notice asks for nothing. Its `mode` prop has a second value,
+`"consent"`, for the day a cookie that needs consent is added; that mode is
+not built and throws if it is used.
+
 ## Example designs
 
 Each example design is one JSON file in `src/content/designs/data/`, named

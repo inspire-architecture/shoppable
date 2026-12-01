@@ -6,6 +6,7 @@
 @import "../styles/account.css" layer(components);
 @import "../styles/admin.css" layer(components);
 @import "../styles/legal.css" layer(components);
+@import "../styles/cookie-notice.css" layer(components);
 
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use

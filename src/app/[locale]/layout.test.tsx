@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "@/config/site";
@@ -46,5 +46,21 @@ describe("locale layout", () => {
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveTextContent("Page content");
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+  });
+
+  it("ends with the cookie notice, which links to the cookie policy", async () => {
+    localStorage.clear();
+    render(await LocaleLayout(props("en")));
+
+    const notice = screen.getByRole("region", { name: "Cookies" });
+    expect(within(notice).getByRole("link", { name: "Cookie policy" })).toHaveAttribute(
+      "href",
+      "/en/legal/cookies",
+    );
+    // After the footer in the document, so it is last in the tab order.
+    expect(
+      screen.getByRole("contentinfo").compareDocumentPosition(notice) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

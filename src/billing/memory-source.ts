@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PackagePrice } from "./offers";
-import { PACKAGE_NAMES, PACKAGES, type PackageCode } from "./packages";
+import { PACKAGE_NAMES, PACKAGES } from "./packages";
 import type {
   AttachResult,
   BillingSource,
@@ -225,6 +225,10 @@ export function memoryBillingSource(
     async getProjectForDesign(designId) {
       const projectId = state.designs.get(designId)?.projectId ?? null;
       return projectId === null ? null : clone(project(projectId));
+    },
+    async isOwnPreview(userId, designId) {
+      const design = state.designs.get(designId);
+      return design !== undefined && design.userId === userId && design.preview && design.projectId === null;
     },
     async checkProject(userId, projectId, room) {
       return check(project(projectId), userId, room.trim());

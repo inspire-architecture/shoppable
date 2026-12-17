@@ -190,4 +190,17 @@ describe("supabase billing source", () => {
     const update = fake.queries.find((q) => q.table === "project_rooms");
     expect(update).toMatchObject({ op: "update", payload: { chosen_design_id: "d1" } });
   });
+
+  it("finds a free preview only among the user's own designs", async () => {
+    fake.answer("designs", { data: { id: "d1" } });
+    expect(await source.isOwnPreview("u1", "d1")).toBe(true);
+    expect(fake.queries[0].filters).toEqual([
+      ["eq", "id", "d1"],
+      ["eq", "user_id", "u1"],
+      ["eq", "preview", true],
+      ["is", "project_id", null],
+    ]);
+    fake.answer("designs", { data: null });
+    expect(await source.isOwnPreview("u1", "d2")).toBe(false);
+  });
 });

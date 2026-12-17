@@ -104,6 +104,8 @@ export interface BillingSource {
   getProject(userId: string, projectId: string): Promise<Project | null>;
   /** The project a design was made with, whoever's it is; null for a free design. */
   getProjectForDesign(designId: string): Promise<Project | null>;
+  /** Whether the design is the user's own free preview: not full size and in no project. */
+  isOwnPreview(userId: string, designId: string): Promise<boolean>;
   /** Whether a render may use the project. Reads only. */
   checkProject(userId: string, projectId: string, room: string): Promise<CheckResult>;
   attachDesign(projectId: string, userId: string, designId: string, room: string): Promise<AttachResult>;

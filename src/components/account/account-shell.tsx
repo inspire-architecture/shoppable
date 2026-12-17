@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmphasisText } from "@/components/ui/emphasis";
 import { SectionLabel } from "@/components/ui/section-label";
+import { getBillingCopy } from "@/i18n/dictionaries/billing";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 
-export type AccountTab = "overview" | "designs" | "settings";
+export type AccountTab = "overview" | "designs" | "settings" | "orders" | "projects";
 
 /**
  * The frame of the account pages: the label, the heading with a lead, and a
@@ -17,6 +18,7 @@ export function AccountShell({
   heading,
   lead,
   aside,
+  paidTabs = false,
   children,
 }: {
   locale: Locale;
@@ -26,6 +28,8 @@ export function AccountShell({
   lead: string;
   /** Sits beside the heading from 1024px: a figure, a fact. */
   aside?: ReactNode;
+  /** Adds the orders tab; set only while payments are switched on. */
+  paidTabs?: boolean;
   children: ReactNode;
 }) {
   const { account: t } = getDictionary(locale);
@@ -35,6 +39,9 @@ export function AccountShell({
     { id: "designs", href: `${base}/designs`, label: t.tabs.designs },
     { id: "settings", href: `${base}/settings`, label: t.tabs.settings },
   ];
+  if (paidTabs) {
+    tabs.splice(2, 0, { id: "orders", href: `${base}/orders`, label: getBillingCopy(locale).tabs.orders });
+  }
 
   return (
     <div className="container-page pt-12 pb-20 lg:pt-20 lg:pb-32">

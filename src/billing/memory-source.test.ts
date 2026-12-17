@@ -180,4 +180,15 @@ describe("memory billing source", () => {
     expect((await source.listOrders(ANNA)).map((o) => o.id)).toEqual([second.order.id, first.order.id]);
     expect((await source.listAllOrders({ limit: 1, before: null })).map((o) => o.id)).toEqual([second.order.id]);
   });
+
+  it("tells whether a design is the user's own free preview", async () => {
+    state.designs.set("full", { userId: ANNA, projectId: null, room: null, preview: false });
+    const { project } = await paid();
+    state.designs.set("inproject", { userId: ANNA, projectId: project.id, room: "Room 1", preview: true });
+    expect(await source.isOwnPreview(ANNA, "d1")).toBe(true);
+    expect(await source.isOwnPreview(ANNA, "d9")).toBe(false);
+    expect(await source.isOwnPreview(ANNA, "full")).toBe(false);
+    expect(await source.isOwnPreview(ANNA, "inproject")).toBe(false);
+    expect(await source.isOwnPreview(ANNA, "missing")).toBe(false);
+  });
 });

@@ -273,6 +273,21 @@ export function supabaseBillingSource(service: SupabaseClient): BillingSource {
       const projectId = row === null ? null : text(row.project_id);
       return projectId === null ? null : oneProject([["id", projectId]]);
     },
+    async isOwnPreview(userId, designId) {
+      const row = maybeRow(
+        read(
+          await service
+            .from("designs")
+            .select("id")
+            .eq("id", designId)
+            .eq("user_id", userId)
+            .eq("preview", true)
+            .is("project_id", null)
+            .maybeSingle(),
+        ),
+      );
+      return row !== null;
+    },
     async checkProject(userId, projectId, room) {
       const result = await call("check_project", { p_project: projectId, p_user: userId, p_room: room });
       return oneOf<CheckResult>(result, ["ok", "used-up", "rooms", "unavailable"]);

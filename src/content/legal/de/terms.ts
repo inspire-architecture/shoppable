@@ -1,3 +1,4 @@
+import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
 import type { LegalDoc } from "@/content/legal";
 import { countryName } from "@/i18n/countries";
@@ -6,7 +7,42 @@ import { contactFactsDe, legalLinkDe, TRANSLATION_NOTE } from "./shared";
 
 // The German text of ../en/terms.ts. Change both in the same commit.
 
-export function termsDe({ name: brand, company }: SiteConfig): LegalDoc {
+const MARKETS: readonly LiveMarket[] = ["GB", "DE"];
+const MARKET_PLACES: Record<LiveMarket, string> = { GB: "im Vereinigten Königreich", DE: "in Deutschland" };
+
+/** "In Deutschland", "Im Vereinigten Königreich und in Deutschland": the start of a sentence. */
+function places(markets: LiveMarket[]): string {
+  const joined = markets.map((market) => MARKET_PLACES[market]).join(" und ");
+  return joined.charAt(0).toUpperCase() + joined.slice(1);
+}
+
+function productsSection(live: ReadonlySet<LiveMarket>): { heading: string; body: string[] } {
+  const on = MARKETS.filter((market) => live.has(market));
+  const off = MARKETS.filter((market) => !live.has(market));
+  if (on.length === 0) {
+    return {
+      heading: "Beispielentwürfe und Demo-Produkte",
+      body: [
+        "Die Entwürfe in der Galerie sind Beispiele, und die Produkte, die die Werkzeuge derzeit einsetzen, stammen aus einem Demo-Katalog. Ihre Namen, Preise und Maße dienen der Veranschaulichung. Sie sind keine Angebote, kein Händler verkauft sie über diese Website, und sie haben keine Links.",
+      ],
+    };
+  }
+  return {
+    heading: "Beispielentwürfe und Produkte",
+    body: [
+      "Die Entwürfe in der Galerie sind Beispiele; ihre Produkte und Preise dienen der Veranschaulichung.",
+      `${places(on)} sind die Produkte, die die Werkzeuge platzieren, echte Angebote der jeweils genannten Händler, erreichbar über Affiliate-Links. Verkäufer ist der Händler, und es gilt seine eigene Website: Name, Preis, Verfügbarkeit und Lieferung entsprechen dem zuletzt vom Händler gemeldeten Stand und können sich vor dem Kauf ändern. Wir kaufen niemals etwas in Ihrem Namen.`,
+      ...(off.length > 0
+        ? [
+            `${places(off)} bleiben die Produkte illustrativ: Sie sind keine Angebote, kein Händler verkauft sie über diese Website, und sie haben keine Links.`,
+          ]
+        : []),
+    ],
+  };
+}
+
+export function termsDe({ name: brand, company }: SiteConfig, live: ReadonlySet<LiveMarket> = liveMarkets()): LegalDoc {
+  const linksLive = live.size > 0;
   const country = countryName(company.country, "de");
 
   return {
@@ -22,7 +58,9 @@ export function termsDe({ name: brand, company }: SiteConfig): LegalDoc {
             items: [
               `${brand} ist in Entwicklung und im Rahmen eines kleinen monatlichen Kontingents kostenlos nutzbar.`,
               "Die Bilder, die es erstellt, sind Illustrationen. Messen Sie nach, bevor Sie etwas kaufen.",
-              "Wir verkaufen keine Möbel. Sobald es Links zu Shops gibt, kaufen Sie beim Händler.",
+              linksLive
+                ? "Wir verkaufen keine Möbel. Wenn Sie einem Link zu einem Shop folgen, kaufen Sie beim Händler."
+                : "Wir verkaufen keine Möbel. Sobald es Links zu Shops gibt, kaufen Sie beim Händler.",
               "Ihre Fotos bleiben Ihre, und Sie können Ihre Entwürfe und Ihr Konto jederzeit löschen.",
             ],
           },
@@ -104,12 +142,7 @@ export function termsDe({ name: brand, company }: SiteConfig): LegalDoc {
           "Auch die Antworten des Assistenten können falsch sein. Prüfen Sie alles, worauf es ankommt, bevor Sie danach handeln.",
         ],
       },
-      {
-        heading: "Beispielentwürfe und Demo-Produkte",
-        body: [
-          "Die Entwürfe in der Galerie sind Beispiele, und die Produkte, die die Werkzeuge derzeit einsetzen, stammen aus einem Demo-Katalog. Ihre Namen, Preise und Maße dienen der Veranschaulichung. Sie sind keine Angebote, kein Händler verkauft sie über diese Website, und sie haben keine Links.",
-        ],
-      },
+      productsSection(live),
       {
         heading: "Kostenloses Kontingent und Grenzen",
         body: [
@@ -121,7 +154,9 @@ export function termsDe({ name: brand, company }: SiteConfig): LegalDoc {
       {
         heading: "Links zu Händlern",
         body: [
-          "Es sind noch keine Links zu Händlern aktiv. Sobald es sie gibt, führen sie zu Shops Dritter, die wir nicht betreiben.",
+          linksLive
+            ? "Links zu Händlern führen zu Shops Dritter, die wir nicht betreiben."
+            : "Es sind noch keine Links zu Händlern aktiv. Sobald es sie gibt, führen sie zu Shops Dritter, die wir nicht betreiben.",
           {
             type: "list",
             items: [

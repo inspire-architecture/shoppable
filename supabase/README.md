@@ -218,8 +218,15 @@ of that merchant is made inactive and the report says so; `--force` overrides
 this once you have checked the feed. A feed with no valid rows writes nothing
 and exits with an error.
 
-Importing does not show anything to visitors by itself: the site reads these
-products only for the markets listed in `LIVE_CATALOG_MARKETS`.
+Importing does not show anything to visitors by itself. The site reads these
+products only for the markets listed in `LIVE_CATALOG_MARKETS` (`GB`, `DE` or
+`GB,DE`; unset means none), and only products imported within the last
+`LIVE_CATALOG_MAX_AGE_DAYS` days (7 unless set, 1 to 365). A market switched on
+with no such products keeps the demo catalogue. The terms of use and the
+affiliate disclosure change with the switch; they are built with the site, so
+set the variable before a deployment, not after. Have the English and German
+texts with real products reviewed before switching a market on, and set
+`LEGAL_UPDATED` (src/content/legal/en/shared.ts) to the day they take effect.
 
 ## Tests of the schema
 

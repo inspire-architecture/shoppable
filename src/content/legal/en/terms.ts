@@ -1,12 +1,49 @@
+import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
 import type { LegalDoc } from "@/content/legal";
 import { contactFacts, LEGAL_UPDATED, legalLink } from "./shared";
 
-// These terms describe the service as it is today: free, in development, with
-// illustrative products and no retailer links. Change them in the same commit
-// as anything they describe (accounts, limits, links, payments).
+// These terms describe the service as it is today: free, in development, and
+// with illustrative products and no retailer links unless a market is switched
+// on in LIVE_CATALOG_MARKETS (src/catalog/live-markets.ts), where the tools
+// place real offers reached through affiliate links. Change them in the same
+// commit as anything they describe (accounts, limits, links, payments).
 
-export function terms({ name: brand, company }: SiteConfig): LegalDoc {
+const MARKETS: readonly LiveMarket[] = ["GB", "DE"];
+const MARKET_NAMES: Record<LiveMarket, string> = { GB: "the United Kingdom", DE: "Germany" };
+
+function places(markets: LiveMarket[]): string {
+  return markets.map((market) => MARKET_NAMES[market]).join(" and ");
+}
+
+/** "Example designs and demo products", as it reads with these markets switched on. */
+function productsSection(live: ReadonlySet<LiveMarket>): { heading: string; body: string[] } {
+  const on = MARKETS.filter((market) => live.has(market));
+  const off = MARKETS.filter((market) => !live.has(market));
+  if (on.length === 0) {
+    return {
+      heading: "Example designs and demo products",
+      body: [
+        "The designs in the gallery are examples, and the products the tools place today come from a demo catalogue. Their names, prices and sizes are illustrative. They are not offers, no retailer sells them through this site, and they have no links.",
+      ],
+    };
+  }
+  return {
+    heading: "Example designs and products",
+    body: [
+      "The designs in the gallery are examples; their products and prices are illustrative.",
+      `In ${places(on)}, the products the tools place are real offers from the retailers named with them, reached through affiliate links. The retailer is the seller, and its own website is what counts: name, price, stock and delivery are as the retailer last reported them and can change before you buy. We never buy anything on your behalf.`,
+      ...(off.length > 0
+        ? [
+            `In ${places(off)}, the products remain illustrative: they are not offers, no retailer sells them through this site, and they have no links.`,
+          ]
+        : []),
+    ],
+  };
+}
+
+export function terms({ name: brand, company }: SiteConfig, live: ReadonlySet<LiveMarket> = liveMarkets()): LegalDoc {
+  const linksLive = live.size > 0;
   return {
     title: "Terms of use",
     updated: LEGAL_UPDATED,
@@ -19,7 +56,9 @@ export function terms({ name: brand, company }: SiteConfig): LegalDoc {
             items: [
               `${brand} is in development and free to use within a small monthly allowance.`,
               "The pictures it makes are illustrations. Measure before you buy anything.",
-              "We do not sell furniture. When links to shops are added, you buy from the retailer.",
+              linksLive
+                ? "We do not sell furniture. When you follow a link to a shop, you buy from the retailer."
+                : "We do not sell furniture. When links to shops are added, you buy from the retailer.",
               "Your photos stay yours, and you can delete your designs and your account at any time.",
             ],
           },
@@ -101,12 +140,7 @@ export function terms({ name: brand, company }: SiteConfig): LegalDoc {
           "The agent's replies can be wrong too. Check anything that matters before you act on it.",
         ],
       },
-      {
-        heading: "Example designs and demo products",
-        body: [
-          "The designs in the gallery are examples, and the products the tools place today come from a demo catalogue. Their names, prices and sizes are illustrative. They are not offers, no retailer sells them through this site, and they have no links.",
-        ],
-      },
+      productsSection(live),
       {
         heading: "Free allowance and limits",
         body: [
@@ -118,7 +152,9 @@ export function terms({ name: brand, company }: SiteConfig): LegalDoc {
       {
         heading: "Links to retailers",
         body: [
-          "No retailer links are live yet. When they are added, they will lead to third-party shops that we do not run.",
+          linksLive
+            ? "Links to retailers lead to third-party shops that we do not run."
+            : "No retailer links are live yet. When they are added, they will lead to third-party shops that we do not run.",
           {
             type: "list",
             items: [

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { notFound, redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { getAdminSource, isSampleData } from "@/admin/current-source";
@@ -8,10 +8,15 @@ import { getOverview, getUsage } from "@/admin/queries";
 import { parseRange } from "@/admin/range";
 import type { AdminSource } from "@/admin/source";
 import { getSession, type Session } from "@/auth/session";
+import { paymentsEnabled } from "@/billing/config";
+import { getBillingSource } from "@/billing/current-source";
+import { emptyBillingState, memoryBillingSource } from "@/billing/memory-source";
+import type { BillingSource, Order } from "@/billing/source";
 import { adminCopy } from "@/i18n/dictionaries/admin";
 import AdminLayout from "./layout";
 import OrdersPage from "./orders/page";
 import OverviewPage, { generateMetadata } from "./page";
+import PricingPage from "./pricing/page";
 import RevenuePage from "./revenue/page";
 import TrafficPage from "./traffic/page";
 import UsagePage from "./usage/page";
@@ -31,7 +36,14 @@ vi.mock("next/navigation", () => ({
     throw new Error(`NEXT_REDIRECT ${to}`);
   }),
   usePathname: () => "/en/admin",
+  useRouter: () => ({ refresh: routerRefresh }),
 }));
+const routerRefresh = vi.fn();
+vi.mock("@/billing/config", async (original) => ({
+  ...(await original<typeof import("@/billing/config")>()),
+  paymentsEnabled: vi.fn(() => false),
+}));
+vi.mock("@/billing/current-source", () => ({ getBillingSource: vi.fn(async () => null) }));
 vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
 // The real admin check, against a fixed list of administrators.
 vi.mock("@/auth/env", () => ({
@@ -71,6 +83,8 @@ beforeEach(() => {
   vi.mocked(getSession).mockReset().mockResolvedValue(OWNER);
   vi.mocked(getAdminSource).mockReset().mockImplementation(() => source);
   vi.mocked(isSampleData).mockReset().mockReturnValue(false);
+  vi.mocked(paymentsEnabled).mockReturnValue(false);
+  vi.mocked(getBillingSource).mockReset().mockResolvedValue(null);
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -95,6 +109,7 @@ const pages: [string, () => Promise<unknown>][] = [
   ["/en/admin/orders", () => OrdersPage(props())],
   ["/en/admin/users", () => UsersPage(props())],
   ["/en/admin/users/<id>", () => UserPage({ params: Promise.resolve({ locale: "en", id: USER_ID }) })],
+  ["/en/admin/pricing", () => PricingPage(props())],
 ];
 
 function german(query: Record<string, string> = {}) {
@@ -423,5 +438,119 @@ describe("users", () => {
     await expect(
       UserPage({ params: Promise.resolve({ locale: "en", id: "99999999-9999-4999-8999-999999999999" }) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("payments in the admin panel", () => {
+  let billing: BillingSource;
+  let billingState: ReturnType<typeof emptyBillingState>;
+
+  function paymentsOn() {
+    billingState = emptyBillingState();
+    billing = memoryBillingSource(billingState);
+    vi.mocked(paymentsEnabled).mockReturnValue(true);
+    vi.mocked(getBillingSource).mockResolvedValue(billing);
+  }
+
+  async function anOrder(patch: Partial<Order>): Promise<Order> {
+    const order = await billing.createOrder({
+      userId: "11111111-1111-4111-8111-111111111111",
+      customerEmail: "sam@example.com",
+      packageCode: "smart",
+      currency: "EUR",
+      amountMinor: 990,
+      designId: null,
+      consentAt: "2026-12-17T10:00:00.000Z",
+      consentVersion: "2026-12-17",
+    });
+    const stored = billingState.orders.find((o) => o.id === order.id)!;
+    Object.assign(stored, patch);
+    return stored;
+  }
+
+  const nav = () => screen.getByRole("navigation", { name: t.nav.label });
+
+  it("has no pricing section while payments are off", async () => {
+    render(await RevenuePage(props()));
+    expect(within(nav()).queryByRole("link", { name: t.nav.pricing })).toBeNull();
+    await expect(PricingPage(props())).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("no longer says that payments are not connected on the revenue page", async () => {
+    paymentsOn();
+    render(await RevenuePage(props()));
+    expect(screen.queryByText(t.revenue.notConnectedTitle)).toBeNull();
+    expect(within(nav()).getByRole("link", { name: t.nav.pricing })).toHaveAttribute("href", "/en/admin/pricing");
+  });
+
+  it("lists every package with a price for each currency and who changed it last", async () => {
+    paymentsOn();
+    await billing.setPrice({ packageCode: "smart", currency: "EUR", amountMinor: 1290, active: false, updatedBy: "owner@example.com" });
+
+    render(await PricingPage(props()));
+
+    const table = screen.getByRole("table", { name: t.pricing.table });
+    const smart = within(table).getByText("Smart Shopping").closest("tr")!;
+    expect(within(smart).getByLabelText("Smart Shopping, EUR")).toHaveValue("12.90");
+    expect(within(smart).getByRole("checkbox", { name: "Smart Shopping, EUR, on sale" })).not.toBeChecked();
+    expect(within(smart).getByText(/owner@example\.com/)).toBeInTheDocument();
+    expect(within(smart).getByLabelText("Smart Shopping, GBP")).toHaveValue("");
+    expect(within(table).getByText("Basic").closest("tr")).toBeInTheDocument();
+    expect(within(table).getByText("Complete Home").closest("tr")).toBeInTheDocument();
+  });
+
+  it("saves a price in minor units", async () => {
+    paymentsOn();
+    const fetchMock = vi.fn(async () => Response.json({ saved: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(await PricingPage(props()));
+
+    fireEvent.change(screen.getByLabelText("Basic, EUR"), { target: { value: "5,90" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Basic, EUR" }));
+
+    await waitFor(() => expect(routerRefresh).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/admin/prices");
+    expect(JSON.parse(String(init.body))).toEqual({ package: "basic", currency: "EUR", amountMinor: 590, active: true });
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses to send an amount that is not a price", async () => {
+    paymentsOn();
+    const fetchMock = vi.fn(async () => Response.json({ saved: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(await PricingPage(props()));
+
+    fireEvent.change(screen.getByLabelText("Basic, EUR"), { target: { value: "0.10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Basic, EUR" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(t.pricing.invalid);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("lists the payments on the orders page, with a refund for a paid or charged order", async () => {
+    paymentsOn();
+    const paid = await anOrder({ status: "paid", stripeSessionId: "cs_paid", stripePaymentIntent: "pi_paid" });
+    const charged = await anOrder({ status: "failed", stripePaymentIntent: "pi_failed" });
+    const pending = await anOrder({ status: "pending", stripeSessionId: "cs_pending" });
+
+    render(await OrdersPage(props()));
+
+    const table = screen.getByRole("table", { name: t.payments.title });
+    const row = (id: string) => within(table).getByText(id).closest("tr")!;
+    expect(within(row("pi_paid")).getByText("sam@example.com")).toBeInTheDocument();
+    expect(within(row("pi_paid")).getByText("Smart Shopping")).toBeInTheDocument();
+    expect(within(row("pi_paid")).getByText("€9.90")).toBeInTheDocument();
+    expect(within(row("pi_paid")).getByRole("button", { name: t.payments.refund })).toBeInTheDocument();
+    expect(within(row("pi_failed")).getByText(t.payments.chargedNotFulfilled)).toBeInTheDocument();
+    expect(within(row("pi_failed")).getByRole("button", { name: t.payments.refund })).toBeInTheDocument();
+    expect(within(row("cs_pending")).queryByRole("button", { name: t.payments.refund })).toBeNull();
+    expect([paid, charged, pending]).toHaveLength(3);
+  });
+
+  it("shows no payments section while payments are off", async () => {
+    render(await OrdersPage(props()));
+    expect(screen.queryByRole("table", { name: t.payments.title })).toBeNull();
   });
 });

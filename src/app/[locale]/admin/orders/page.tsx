@@ -7,15 +7,84 @@ import { formatCount, formatMoney } from "@/admin/money";
 import { getOrders } from "@/admin/queries";
 import { parseRange } from "@/admin/range";
 import { requireAdmin } from "@/auth/admin";
+import { getBillingSource } from "@/billing/current-source";
+import { PACKAGE_NAMES } from "@/billing/packages";
+import type { Order } from "@/billing/source";
+import { formatMoney as formatMinor } from "@/budget/money";
 import { AdminFailed, AdminPanel, AdminShell } from "@/components/admin/admin-shell";
 import { BarChart } from "@/components/admin/bar-chart";
 import { DataTable } from "@/components/admin/data-table";
 import { describeChange, formatMoment } from "@/components/admin/format";
 import { adminInEnglish, adminMetadata, load } from "@/components/admin/load";
+import { RefundButton } from "@/components/admin/refund-button";
 import { StatTile } from "@/components/admin/stat-tile";
 import { Notice } from "@/components/auth/notice";
 import { adminCopy } from "@/i18n/dictionaries/admin";
 import { isLocale } from "@/i18n/locales";
+
+/**
+ * The orders of the paid packages, newest first, with the Stripe ids and a
+ * full refund for an order that took money. A failed order that has a
+ * payment intent was charged without a project: it needs a refund.
+ */
+function PaymentsPanel({ orders }: { orders: Order[] }) {
+  const t = adminCopy.payments;
+  const money = (minor: number, currency: Order["currency"]) => formatMinor({ minor, currency }, "en-GB");
+  return (
+    <AdminPanel title={t.title} note={t.lead}>
+      {orders.length === 0 ? (
+        <p>{t.empty}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table aria-label={t.title} className="w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th scope="col">{t.placed}</th>
+                <th scope="col">{t.customer}</th>
+                <th scope="col">{t.package}</th>
+                <th scope="col" className="text-right">
+                  {t.amount}
+                </th>
+                <th scope="col">{t.status}</th>
+                <th scope="col">{t.stripe}</th>
+                <th scope="col">{t.action}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((order) => {
+                const charged = order.status === "failed" && order.stripePaymentIntent !== null;
+                const refundable =
+                  order.stripePaymentIntent !== null &&
+                  (order.status === "paid" || order.status === "partially_refunded" || charged);
+                return (
+                  <tr key={order.id} className="border-t border-line align-top">
+                    <td className="py-3">{formatMoment(order.createdAt, adminCopy.notKnown)}</td>
+                    <td className="py-3">{order.customerEmail}</td>
+                    <td className="py-3">{PACKAGE_NAMES[order.packageCode]}</td>
+                    <td className="py-3 text-right">{money(order.amountMinor, order.currency)}</td>
+                    <td className="py-3">
+                      {charged ? <strong>{t.chargedNotFulfilled}</strong> : order.status}
+                      {order.refundedMinor > 0 ? (
+                        <span className="block text-muted">{t.refunded(money(order.refundedMinor, order.currency))}</span>
+                      ) : null}
+                    </td>
+                    <td className="py-3 font-mono text-xs">
+                      {order.stripeSessionId !== null ? <span className="block">{order.stripeSessionId}</span> : null}
+                      {order.stripePaymentIntent !== null ? (
+                        <span className="block">{order.stripePaymentIntent}</span>
+                      ) : null}
+                    </td>
+                    <td className="py-3">{refundable ? <RefundButton orderId={order.id} /> : null}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </AdminPanel>
+  );
+}
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -43,6 +112,8 @@ export default async function AdminOrdersPage({ params, searchParams }: Props) {
   const range = parseRange(await searchParams);
   const t = adminCopy;
   const loaded = await load(() => getOrders(session, range));
+  const billing = await getBillingSource();
+  const payments = billing === null ? null : await billing.listAllOrders({ limit: 50, before: null }).catch(() => null);
 
   return (
     <AdminShell
@@ -53,6 +124,11 @@ export default async function AdminOrdersPage({ params, searchParams }: Props) {
       range={range}
       sample={isSampleData()}
     >
+      {billing !== null ? (
+        <div className="mb-4 lg:mb-6">
+          {payments === null ? <AdminFailed reason="failed" /> : <PaymentsPanel orders={payments} />}
+        </div>
+      ) : null}
       {loaded.ok ? (
         (() => {
           const d = loaded.data;

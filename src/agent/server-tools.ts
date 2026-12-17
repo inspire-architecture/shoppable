@@ -3,6 +3,7 @@ import type { Locale } from "@/i18n/locales";
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { isLive } from "@/catalog/live";
 import { type Catalog, type CatalogQuery, type Product, productCategories } from "@/catalog/types";
 import { formatPrice } from "@/lib/format";
 import { currencyForMarket } from "@/tools/prompt";
@@ -197,6 +198,36 @@ function invalidInput(name: string, error: z.ZodError, expected: string): ToolRe
   return failure(`Invalid input for ${name} (${problems}). Expected ${expected}.`);
 }
 
+const LIVE_RESULTS = 8;
+
+/**
+ * Search of real products: a product the shop reports out of stock is never
+ * offered, and a style is asked only of products that state styles (feeds
+ * state none, and the filter would otherwise empty every search).
+ */
+function searchLive(catalog: Catalog, query: CatalogQuery): Product[] {
+  const { style, ...rest } = query;
+  return catalog
+    .search({ ...rest, limit: Number.MAX_SAFE_INTEGER })
+    .filter((product) => product.availability !== "out-of-stock")
+    .filter((product) => style === undefined || product.styles.length === 0 || product.styles.includes(style))
+    .slice(0, LIVE_RESULTS);
+}
+
+/** What a shop reported about a real product, and nothing it did not report. */
+function liveFacts(product: Product): Record<string, unknown> {
+  const delivery = product.delivery;
+  return {
+    retailer: product.retailer,
+    ...(product.availability === "in-stock" ? { availability: "in-stock" } : {}),
+    ...(delivery?.kind === "free"
+      ? { delivery: "free" }
+      : delivery?.kind === "known"
+        ? { delivery: delivery.minor / 100 }
+        : {}),
+  };
+}
+
 async function* searchCatalog(
   input: unknown,
   ctx: ToolContext,
@@ -228,7 +259,8 @@ async function* searchCatalog(
 
   yield { type: "status", message: getDictionary(ctx.locale ?? "en").agent.searching };
 
-  const products = ctx.catalog.search(query).map((product) => ({
+  const live = isLive(ctx.catalog);
+  const products = (live ? searchLive(ctx.catalog, query) : ctx.catalog.search(query)).map((product) => ({
     id: product.id,
     name: product.name,
     category: product.category,
@@ -236,6 +268,7 @@ async function* searchCatalog(
     widthCm: product.widthCm,
     styles: product.styles,
     illustrative: product.illustrative,
+    ...(live ? liveFacts(product) : {}),
   }));
   return {
     content: JSON.stringify({

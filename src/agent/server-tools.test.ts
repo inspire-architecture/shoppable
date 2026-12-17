@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { demoCatalog } from "@/catalog/demo";
+import { clearCatalogCache, type LiveRow, loadCatalog } from "@/catalog/live";
 import type { Catalog } from "@/catalog/types";
 import { siteConfig } from "@/config/site";
 import { styles } from "@/tools/styles";
@@ -168,6 +169,88 @@ describe("toolDefinitions", () => {
     const [search] = toolDefinitions(tool("interior-design"));
     const properties = search.input_schema.properties as Record<string, { enum?: string[] }>;
     expect(properties.style.enum).toEqual(styles.map((style) => style.slug));
+  });
+});
+
+function liveRow(id: string, over: Partial<LiveRow> = {}): LiveRow {
+  return {
+    id,
+    name: `Sofa ${id}`,
+    category: "sofa",
+    currency: "EUR",
+    price_minor: 50000,
+    delivery_cost_minor: null,
+    availability: "unknown",
+    width_cm: null,
+    images: [`https://img.example/${id}.jpg`],
+    product_url: `https://shop.example/${id}`,
+    affiliate_url: null,
+    merchant_id: "awin-501",
+    merchants: { name: "Musterhaus Möbel", delivery_fee_minor: null },
+    ...over,
+  };
+}
+
+async function liveCatalog(rows: LiveRow[]): Promise<Catalog> {
+  clearCatalogCache();
+  return loadCatalog("DE", { env: { LIVE_CATALOG_MARKETS: "DE" }, fetchRows: async () => rows });
+}
+
+async function searchLive(catalog: Catalog, input: unknown): Promise<Record<string, unknown>[]> {
+  const { result } = await run("search_catalog", input, context({ catalog, settings: settings({ market: "DE" }) }));
+  return JSON.parse(result.content).products;
+}
+
+describe("search_catalog on live products", () => {
+  it("leaves out products the shop reports out of stock, and keeps unknown stock", async () => {
+    const catalog = await liveCatalog([
+      liveRow("a", { availability: "out-of-stock", price_minor: 10000 }),
+      liveRow("b", { availability: "unknown", price_minor: 20000 }),
+      liveRow("c", { availability: "in-stock", price_minor: 30000 }),
+    ]);
+    expect((await searchLive(catalog, {})).map((p) => p.id)).toEqual(["b", "c"]);
+  });
+
+  it("still returns up to 8 when the cheapest are out of stock", async () => {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      liveRow(`p${String(i).padStart(2, "0")}`, {
+        price_minor: 1000 * (i + 1),
+        availability: i < 4 ? "out-of-stock" : "in-stock",
+      }),
+    );
+    expect((await searchLive(await liveCatalog(rows), {})).map((p) => p.id)).toEqual(
+      ["p04", "p05", "p06", "p07", "p08", "p09", "p10", "p11"],
+    );
+  });
+
+  it("ignores a style for products that have none, so results are not empty", async () => {
+    const catalog = await liveCatalog([liveRow("a")]);
+    expect((await searchLive(catalog, { style: "japandi", category: "sofa" })).map((p) => p.id)).toEqual(["a"]);
+  });
+
+  it("names the retailer, and states stock and delivery only as the shop reported them", async () => {
+    const catalog = await liveCatalog([
+      liveRow("a", { price_minor: 10000, delivery_cost_minor: 0, availability: "in-stock" }),
+      liveRow("b", { price_minor: 20000, delivery_cost_minor: 4990 }),
+      liveRow("c", { price_minor: 30000 }),
+    ]);
+    const [a, b, c] = await searchLive(catalog, {});
+    expect(a).toEqual({
+      id: "a",
+      name: "Sofa a",
+      category: "sofa",
+      price: 100,
+      widthCm: null,
+      styles: [],
+      illustrative: false,
+      retailer: "Musterhaus Möbel",
+      availability: "in-stock",
+      delivery: "free",
+    });
+    expect(b).toMatchObject({ retailer: "Musterhaus Möbel", delivery: 49.9 });
+    expect(b).not.toHaveProperty("availability");
+    expect(c).not.toHaveProperty("delivery");
+    expect(c).not.toHaveProperty("availability");
   });
 });
 

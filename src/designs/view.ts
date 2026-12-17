@@ -1,6 +1,5 @@
 import "server-only";
-import { demoCatalog } from "@/catalog/demo";
-import { productCategories } from "@/catalog/types";
+import { type Catalog, productCategories } from "@/catalog/types";
 import type { ShoppingListDesign, ShoppingListItem } from "@/components/shopping-list";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
@@ -53,7 +52,7 @@ function isHttps(url: string | null): url is string {
   return url !== null && URL.canParse(url) && new URL(url).protocol === "https:";
 }
 
-function toListItem(item: StoredItem): ShoppingListItem {
+function toListItem(item: StoredItem, catalog: Catalog): ShoppingListItem {
   const category = (productCategories as readonly string[]).includes(item.category ?? "")
     ? (item.category as ShoppingListItem["category"])
     : "decor";
@@ -65,7 +64,7 @@ function toListItem(item: StoredItem): ShoppingListItem {
     // A stored link is only ever shown when it is an https address.
     url: isHttps(item.url) ? item.url : null,
     match: "exact",
-    widthCm: item.productId === null ? null : (demoCatalog.get(item.productId)?.widthCm ?? null),
+    widthCm: item.productId === null ? null : (catalog.get(item.productId)?.widthCm ?? null),
     quantity: Math.max(1, Math.floor(item.quantity)),
     illustrative: item.illustrative,
     // The link itself goes by the item's id, through /go on this site.
@@ -73,8 +72,15 @@ function toListItem(item: StoredItem): ShoppingListItem {
   };
 }
 
-/** A saved design in the shape `ShoppingList` takes. */
-export function toShoppingListDesign(design: StoredDesignWithItems, locale: Locale): ShoppingListDesign {
+/**
+ * A saved design in the shape `ShoppingList` takes. `catalog` is the
+ * catalogue of the design's market (`loadCatalog`), for the products' widths.
+ */
+export function toShoppingListDesign(
+  design: StoredDesignWithItems,
+  locale: Locale,
+  catalog: Catalog,
+): ShoppingListDesign {
   const currency = designCurrency(design);
   const style = design.settings?.style ? getLocalizedStyle(design.settings.style, locale)?.name : undefined;
   const room = design.settings?.roomType ?? "";
@@ -88,6 +94,6 @@ export function toShoppingListDesign(design: StoredDesignWithItems, locale: Loca
     beforeImage: pictureSrc(design.id, "photo"),
     afterImage: pictureSrc(design.id, "render"),
     isExample: false,
-    items: design.items.map(toListItem),
+    items: design.items.map((item) => toListItem(item, catalog)),
   };
 }

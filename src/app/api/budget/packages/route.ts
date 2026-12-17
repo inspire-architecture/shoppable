@@ -17,7 +17,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!servesMarket(r.country, r.currency)) {
     return json({ error: "country-not-served" }, 422);
   }
-  const { candidates, unknown } = loadCandidates(r);
+  const { candidates, unknown } = await loadCandidates(r);
   const result = optimize(candidates, toBrief(r));
   // Unknown ids come in request order; sorted, the answer does not depend on it.
   const unknownSorted = [...unknown].sort((a, b) => (a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0));

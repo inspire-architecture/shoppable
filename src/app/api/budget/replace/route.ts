@@ -16,6 +16,6 @@ export async function POST(request: Request): Promise<Response> {
   if (!servesMarket(r.country, r.currency)) {
     return json({ error: "country-not-served" }, 422);
   }
-  const { candidates } = loadCandidates(r);
+  const { candidates } = await loadCandidates(r);
   return json(replace(r.selection, r.category, r.productId, candidates, toBrief(r)));
 }

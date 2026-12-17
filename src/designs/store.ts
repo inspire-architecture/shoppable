@@ -1,7 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { describeFailure } from "@/agent/log";
-import { demoCatalog } from "@/catalog/demo";
+import { loadCatalog } from "@/catalog/live";
+import type { Catalog } from "@/catalog/types";
 import { getStyle } from "@/tools/styles";
 import { getTool } from "@/tools/registry";
 import { getAccountSource } from "./current-source";
@@ -28,6 +29,8 @@ export type StoreDeps = {
   /** Where the data lives. The Supabase project unless a test passes its own. */
   source?: AccountSource;
   now?: () => Date;
+  /** The catalogue the design's products came from; the market's own when left out. */
+  catalog?: Catalog;
 };
 
 async function sourceOf(deps: StoreDeps): Promise<AccountSource> {
@@ -114,8 +117,9 @@ export async function saveDesign(
     currency: input.currency,
     createdAt,
   };
+  const catalog = deps.catalog ?? (await loadCatalog(input.currency === "EUR" ? "DE" : "GB"));
   const items: StoredItem[] = input.items.map((item, position) => {
-    const product = demoCatalog.get(item.productId);
+    const product = catalog.get(item.productId);
     return {
       id: randomUUID(),
       position,

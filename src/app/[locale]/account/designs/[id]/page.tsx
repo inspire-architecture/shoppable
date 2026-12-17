@@ -9,9 +9,10 @@ import { AccountNotConfigured } from "@/components/account/not-configured";
 import { Notice } from "@/components/auth/notice";
 import { BeforeAfter } from "@/components/before-after";
 import { ShoppingList } from "@/components/shopping-list";
+import { loadCatalog } from "@/catalog/live";
 import { pictureSrc } from "@/designs/pictures";
 import { getDesign } from "@/designs/store";
-import { designDate, designTitle, toolName, toShoppingListDesign } from "@/designs/view";
+import { designCurrency, designDate, designTitle, toolName, toShoppingListDesign } from "@/designs/view";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 
@@ -56,7 +57,8 @@ export default async function AccountDesignPage({ params }: Props) {
   const dictionary = getDictionary(locale);
   const { account: t, design: designText } = dictionary;
   const title = designTitle(design, locale);
-  const view = toShoppingListDesign(design, locale);
+  const catalog = await loadCatalog(designCurrency(design) === "EUR" ? "DE" : "GB");
+  const view = toShoppingListDesign(design, locale, catalog);
   const hasRender = design.stored && design.renderPath !== null;
   const hasPhoto = design.stored && design.photoPath !== null;
 

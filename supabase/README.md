@@ -187,6 +187,40 @@ psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0002_products.sql
 psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/products-rls.sql
 ```
 
+## Importing a product feed
+
+`npm run import:feed` reads one Awin product feed for one market (GB or DE)
+and writes it into those tables. It needs `NEXT_PUBLIC_SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` in the environment, except with `--dry-run`, which
+checks the feed and prints the same report without writing anything.
+
+```
+npm run import:feed -- --network awin --market DE --file ./feed.csv.gz --dry-run
+npm run import:feed -- --network awin --market DE --file ./feed.csv.gz
+npm run import:feed -- --network awin --market GB --url-env AWIN_FEED_URL_GB
+```
+
+`--file` takes a CSV, plain or gzipped. `--url-env` names the environment
+variable that holds the feed's download URL: the URL carries the Awin API key,
+so it is never typed on the command line or printed (errors name the host
+only). It must be `https://`, and the host must be allowed by the network the
+command runs in.
+
+Each row is checked before anything is written: an id, a name, a price above
+zero in the market's currency (`12.99`; `12,99` is refused), `https://`
+product and image links, and a furniture category we recognise. Rows that fail
+are listed by reason and line, five per reason. Accepted products are created or
+updated, each price is added to the price history, a merchant seen for the
+first time is added, and products of a merchant in this feed that are no
+longer in it are made inactive. If a merchant's feed has fewer than half as
+many valid rows as it has active products (a cut-off download, say), nothing
+of that merchant is made inactive and the report says so; `--force` overrides
+this once you have checked the feed. A feed with no valid rows writes nothing
+and exits with an error.
+
+Importing does not show anything to visitors by itself: the site reads these
+products only for the markets listed in `LIVE_CATALOG_MARKETS`.
+
 ## Tests of the schema
 
 `tests/rls.sql` checks, as two users and as a visitor who is not signed in,

@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type RecordedQuery = {
   table: string;
-  op: "select" | "insert";
+  op: "select" | "insert" | "update" | "upsert" | "rpc";
   columns?: string;
   options?: unknown;
   payload?: unknown;
@@ -53,6 +53,17 @@ export function fakeSupabase() {
         query.payload = payload;
         return chain;
       },
+      update(payload: unknown) {
+        query.op = "update";
+        query.payload = payload;
+        return chain;
+      },
+      upsert(payload: unknown, options?: unknown) {
+        query.op = "upsert";
+        query.payload = payload;
+        query.options = options;
+        return chain;
+      },
       eq: filter("eq"),
       gte: filter("gte"),
       lt: filter("lt"),
@@ -75,6 +86,10 @@ export function fakeSupabase() {
         query.single = true;
         return Promise.resolve(answerFor(query));
       },
+      single() {
+        query.single = true;
+        return Promise.resolve(answerFor(query));
+      },
       then<T>(resolve: (value: QueuedAnswer) => T, reject?: (reason: unknown) => T) {
         return Promise.resolve(answerFor(query)).then(resolve, reject);
       },
@@ -82,8 +97,15 @@ export function fakeSupabase() {
     return chain;
   }
 
+  /** A database function call, recorded as the table `rpc:<name>` with its arguments as the payload. */
+  function rpc(name: string, args?: unknown) {
+    const query: RecordedQuery = { table: `rpc:${name}`, op: "rpc", payload: args, filters: [], order: [] };
+    queries.push(query);
+    return Promise.resolve(answerFor(query));
+  }
+
   return {
-    client: { from } as unknown as SupabaseClient,
+    client: { from, rpc } as unknown as SupabaseClient,
     queries,
     /** Queues the answer to the next query of a table. */
     answer(table: string, answer: QueuedAnswer) {

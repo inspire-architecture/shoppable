@@ -95,7 +95,20 @@ export default async function AccountDesignPage({ params }: Props) {
       <header className="mt-8 grid gap-x-8 gap-y-8 lg:mt-12 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
           <h1 className="t-title">{title}</h1>
-          {paid ? <p className="t-label mt-3">{getBillingCopy(locale).unlock.paid}</p> : null}
+          {paid ? (
+            <p className="t-label mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span>{getBillingCopy(locale).unlock.paid}</span>
+              {hasRender ? (
+                <a
+                  href={`/api/designs/${design.id}/picture?kind=render&size=full&download=1`}
+                  download
+                  className="pill pill-ghost pill-sm"
+                >
+                  {getBillingCopy(locale).unlock.download}
+                </a>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         <dl className="t-small flex flex-wrap gap-x-10 gap-y-4 lg:col-span-5 lg:justify-end">
           <div>

@@ -3,7 +3,8 @@ import type { LimitReason } from "@/agent/events";
 // The event rows of the site: what the tools cost, which pages were viewed and
 // which retailer links were followed. This file has no server code in it.
 
-export type UsageKind = "model" | "render" | "upload";
+/** "project-render" is a picture made with a paid project: it costs, but is not a free design. */
+export type UsageKind = "model" | "render" | "project-render" | "upload";
 
 /** One row of `usage_events`. */
 export type UsageEvent = {

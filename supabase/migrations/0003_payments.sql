@@ -124,6 +124,23 @@ drop policy if exists "design_items: owner updates" on public.design_items;
 -- Pictures are read by the server only.
 drop policy if exists "designs bucket: owner reads" on storage.objects;
 
+-- A picture made with a paid project costs like any other, but is not one of
+-- the month's free designs: it is recorded as its own kind.
+alter table public.usage_events drop constraint if exists usage_events_kind_check;
+alter table public.usage_events add constraint usage_events_kind_check
+  check (kind in ('model', 'render', 'project-render', 'upload'));
+
+create or replace view public.admin_daily_user_usage
+with (security_invoker = true) as
+select
+  (created_at at time zone 'utc')::date as day,
+  user_id,
+  count(*) as events,
+  count(*) filter (where kind in ('render', 'project-render')) as renders,
+  coalesce(sum(cost_usd), 0) as cost_usd
+from public.usage_events
+group by 1, 2;
+
 -- ---------------------------------------------------------------------------
 -- Functions (service role only)
 -- ---------------------------------------------------------------------------

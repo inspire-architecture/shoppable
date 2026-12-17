@@ -218,6 +218,18 @@ describe("project page", () => {
     expect(screen.getByText(t.projects.revoked)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: t.projects.choose })).toBeNull();
   });
+
+  it("shows neither the breakdown nor the home list of a revoked package", async () => {
+    const project = await paidProject("complete");
+    inRoom(project, "Hall", {}, true);
+    project.status = "revoked";
+
+    render(await ProjectPage(projectProps(project.id)));
+
+    expect(screen.queryByRole("heading", { name: t.projects.breakdownTitle })).toBeNull();
+    expect(screen.queryByRole("heading", { name: t.projects.homeListTitle })).toBeNull();
+    expect(screen.queryByRole("link", { name: t.projects.csv })).toBeNull();
+  });
 });
 
 describe("design page while payments are on", () => {
@@ -249,6 +261,10 @@ describe("design page while payments are on", () => {
     render(await DesignPage(designProps(paid.id)));
     expect(screen.getByText(t.unlock.paid)).toBeInTheDocument();
     expect(screen.queryByTestId("unlock")).toBeNull();
+    expect(screen.getByRole("link", { name: t.unlock.download })).toHaveAttribute(
+      "href",
+      `/api/designs/${paid.id}/picture?kind=render&size=full&download=1`,
+    );
   });
 
   it("offers to unlock a design of a revoked project again", async () => {

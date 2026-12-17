@@ -44,9 +44,10 @@ export function usageRecorder(input: {
         costUsd: modelCostUsd(input.model, usage),
       });
     },
-    render(): Promise<void> {
+    /** A picture; with `project`, one made with a paid project, which the free allowance does not count. */
+    render(options: { project?: boolean } = {}): Promise<void> {
       return write({
-        kind: "render",
+        kind: options.project ? "project-render" : "render",
         model: null,
         inputTokens: null,
         outputTokens: null,

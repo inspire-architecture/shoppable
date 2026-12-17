@@ -5,7 +5,7 @@ import { loadCatalog } from "@/catalog/live";
 import type { Catalog } from "@/catalog/types";
 import { getStyle } from "@/tools/styles";
 import { getTool } from "@/tools/registry";
-import { getBillingSource } from "@/billing/current-source";
+import { getBillingRecords } from "@/billing/current-source";
 import type { BillingSource } from "@/billing/source";
 import { getAccountSource } from "./current-source";
 import { fetchRemotePicture, PictureCopyError, picturePath } from "./pictures";
@@ -238,7 +238,8 @@ export async function openDesignPicture(
   }
   let full = true;
   if (kind === "render" && (design.preview || design.projectId !== null)) {
-    const billing = deps.billing === undefined ? await getBillingSource() : deps.billing;
+    // Read with the switch ignored: what was paid for stays full size while selling is paused.
+    const billing = deps.billing === undefined ? await getBillingRecords() : deps.billing;
     const project = billing === null ? null : await billing.getProjectForDesign(design.id);
     full = designShownFull(design, project);
   }

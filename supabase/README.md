@@ -23,7 +23,13 @@ Paste `migrations/0001_accounts.sql`, then `0002_products.sql` and
 project with the Supabase CLI and run `supabase db push`. It creates the
 nine tables, the trigger that gives every new user a profile, the row-level
 security policies, the ten `admin_*` views and the private bucket `designs`.
-It can be run again without harm.
+Each file can be run again without harm; running 0001 again after 0003 keeps
+what 0003 closed (customers do not write designs or read the bucket).
+
+**Apply 0003 before deploying the code that comes with it**, even with
+payments off: the site reads and writes the `designs` columns `project_id`,
+`room` and `preview` that 0003 adds. Deployed first, it cannot list or save
+any design until 0003 has run.
 
 The Supabase advisor will flag the views `admin_user_totals` and
 `admin_daily_signups` as "security definer views". That is intended: they

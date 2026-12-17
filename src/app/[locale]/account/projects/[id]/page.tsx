@@ -67,7 +67,7 @@ export default async function ProjectPage({ params }: Props) {
   ].filter((room, index, all) => all.indexOf(room) === index);
   const byRoom = (room: string): StoredDesign[] => designs.filter((d) => d.room === room);
 
-  const chosen = project.budgetBreakdown || project.homeList ? await chosenDesigns(session.userId, project) : [];
+  const chosen = active && (project.budgetBreakdown || project.homeList) ? await chosenDesigns(session.userId, project) : [];
   const breakdown = project.budgetBreakdown && chosen.length > 0 ? breakdownOf(chosen) : null;
   const lead = active
     ? `${t.designsLeft(Math.max(project.designsTotal - project.designsUsed, 0))} · ${t.roomsLeft(
@@ -113,7 +113,7 @@ export default async function ProjectPage({ params }: Props) {
           </section>
         ))}
 
-        {project.budgetBreakdown ? (
+        {active && project.budgetBreakdown ? (
           <section aria-labelledby="breakdown-title" className="grid gap-4 print:hidden">
             <h2 id="breakdown-title" className="t-heading">
               {t.breakdownTitle}
@@ -162,7 +162,7 @@ export default async function ProjectPage({ params }: Props) {
           </section>
         ) : null}
 
-        {project.homeList ? (
+        {active && project.homeList ? (
           <section aria-labelledby="home-list-title" className="grid gap-4">
             <h2 id="home-list-title" className="t-heading">
               {t.homeListTitle}

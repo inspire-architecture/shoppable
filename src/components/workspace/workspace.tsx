@@ -276,6 +276,8 @@ export function Workspace({
   const [dragOver, setDragOver] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [project, setProject] = useState<ProjectChoice>(null);
+  /** The customer chose a free design over a paid project themselves. */
+  const [pickedFree, setPickedFree] = useState(false);
 
   const counter = useRef(0);
   const request = useRef<AbortController | null>(null);
@@ -302,18 +304,39 @@ export function Workspace({
   const projects = typeof standing === "string" ? undefined : standing.projects;
   const billing = projects === undefined ? null : getBillingCopy(locale);
   /**
+   * With the month's free designs used up, a customer with a paid project
+   * designs with it: the first project with designs left is chosen for them,
+   * unless they chose a free design themselves.
+   */
+  const firstUsable = projects?.find((p) => p.designsLeft > 0);
+  const chosenProject: ProjectChoice =
+    project ??
+    (account === "quota" && !pickedFree && firstUsable !== undefined && billing !== null
+      ? { id: firstUsable.id, room: firstUsable.rooms[0] ?? billing.defaultRoom }
+      : null);
+  const chooseProject = (next: ProjectChoice) => {
+    setProject(next);
+    setPickedFree(next === null);
+  };
+  /**
    * The project the next design is for, as the request carries it: only a
    * project that still has designs left, and a room name that is not blank.
    */
   const projectOf = (): { project?: { id: string; room: string } } => {
-    const current = project === null ? undefined : projects?.find((p) => p.id === project.id && p.designsLeft > 0);
-    if (project === null || current === undefined || billing === null) {
+    const current =
+      chosenProject === null ? undefined : projects?.find((p) => p.id === chosenProject.id && p.designsLeft > 0);
+    if (chosenProject === null || current === undefined || billing === null) {
       return {};
     }
-    return { project: { id: current.id, room: project.room.trim() || billing.defaultRoom } };
+    return { project: { id: current.id, room: chosenProject.room.trim() || billing.defaultRoom } };
   };
-  /** The chat can be used: connected, signed in, and no limit in the way. */
-  const ready = connection === "connected" && account === "ok";
+  /**
+   * The chat can be used: connected, signed in, and no limit in the way. A
+   * paid project with designs left is not held back by the free allowance.
+   */
+  const ready =
+    connection === "connected" &&
+    (account === "ok" || (account === "quota" && projectOf().project !== undefined));
 
   /** The server said something new about this visitor: signed out, or at a limit. */
   const setAccount = (next: ToolAccount) =>
@@ -751,7 +774,7 @@ export function Workspace({
         </div>
       ) : null}
 
-      {connection === "connected" && account === "quota" ? (
+      {connection === "connected" && account === "quota" && !ready ? (
         <div role="status" className="ws-notice ws-gate" data-gate="quota">
           <p className="ws-notice-title">{labels.account.quotaTitle}</p>
           <p className="ws-notice-body">
@@ -899,7 +922,7 @@ export function Workspace({
             <p className="ws-field-hint">{labels.brief.note}</p>
           </div>
           {projects !== undefined && billing !== null ? (
-            <ProjectPicker projects={projects} value={project} onChange={setProject} copy={billing} />
+            <ProjectPicker projects={projects} value={chosenProject} onChange={chooseProject} copy={billing} />
           ) : null}
           <ControlsPanel
             tool={tool}

@@ -122,6 +122,7 @@ const en = {
   },
   unlock: {
     paid: "Paid",
+    download: "Download full resolution",
     title: "Unlock this design",
     lead: "This is a preview. Unlock it to get the full resolution.",
     useProject: (name: string) => `Use one design from ${name}`,
@@ -252,6 +253,7 @@ const de: BillingCopy = {
   },
   unlock: {
     paid: "Bezahlt",
+    download: "In voller Auflösung herunterladen",
     title: "Diesen Entwurf freischalten",
     lead: "Dies ist eine Vorschau. Schalten Sie sie frei, um die volle Auflösung zu erhalten.",
     useProject: (name: string) => `Einen Entwurf aus ${name} verwenden`,

@@ -183,6 +183,22 @@ begin
 end;
 $$;
 
+-- 0001 is meant to be run again without harm: doing so after 0003 must not
+-- reopen what 0003 closed. Run it again here, before the customer's checks.
+\ir ../migrations/0001_accounts.sql
+
+-- A picture made with a paid project is recorded as its own kind of usage.
+do $$
+declare n int;
+begin
+  insert into public.usage_events (user_id, tool_slug, kind, cost_usd)
+  values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'interior-design', 'project-render', 0.03);
+  select renders into n from public.admin_daily_user_usage
+  where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and day = (now() at time zone 'utc')::date;
+  assert n = 1, 'the admin view counts a project render as a render';
+end;
+$$;
+
 -- What a signed-in customer may do with their own session.
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "role": "authenticated"}';

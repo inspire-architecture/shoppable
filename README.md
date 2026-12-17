@@ -286,6 +286,10 @@ breakdown and a list for the whole home). Everything sits behind
 sees changes: the billing pages answer 404, the billing API routes answer 503
 `{"error":"payments-off"}`, and the legal texts are the ones without payments.
 
+Before deploying this code, apply `supabase/migrations/0003_payments.sql`,
+even with payments off: the designs are read and written with columns that
+0003 adds, and without them no design can be listed or saved.
+
 It is on only when `PAYMENTS_ENABLED=1`, the Stripe key and webhook secret have
 the right shape (a live key also needs `PAYMENTS_ALLOW_LIVE=1`) and
 `SUPABASE_SERVICE_ROLE_KEY` is set (`src/billing/config.ts`). With it on, free

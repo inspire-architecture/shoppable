@@ -84,6 +84,14 @@ describe("usageRecorder", () => {
     ]);
   });
 
+  it("writes a render made with a paid project as a project-render, which the free allowance does not count", async () => {
+    await recorder().render({ project: true });
+
+    expect(state.usage).toEqual([expect.objectContaining({ kind: "project-render", costUsd: 0.03 })]);
+    expect(await memoryUsageSource(state).countRenders(USER, "2026-11-01T00:00:00.000Z")).toBe(0);
+    expect(await memoryUsageSource(state).spendSince("2026-11-30")).toBeCloseTo(0.03);
+  });
+
   it("never throws: a row that cannot be written is logged, without its contents", async () => {
     state.down = true;
     const record = recorder();

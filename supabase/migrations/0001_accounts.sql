@@ -394,7 +394,8 @@ select
   (created_at at time zone 'utc')::date as day,
   user_id,
   count(*) as events,
-  count(*) filter (where kind = 'render') as renders,
+  -- 'project-render' (a picture made with a paid project) comes with 0003.
+  count(*) filter (where kind in ('render', 'project-render')) as renders,
   coalesce(sum(cost_usd), 0) as cost_usd
 from public.usage_events
 group by 1, 2;
@@ -464,3 +465,20 @@ create policy "designs bucket: owner reads" on storage.objects
     bucket_id = 'designs'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+
+-- Once 0003 (paid packages) is in place, a customer may no longer write their
+-- designs or read the bucket directly: the server does both. Running this
+-- file again must not reopen what 0003 closed, so its own grants and
+-- policies above are taken back here whenever the orders table exists.
+do $$
+begin
+  if to_regclass('public.orders') is not null then
+    revoke insert, update on public.designs, public.design_items from authenticated;
+    drop policy if exists "designs: owner inserts" on public.designs;
+    drop policy if exists "designs: owner updates" on public.designs;
+    drop policy if exists "design_items: owner inserts" on public.design_items;
+    drop policy if exists "design_items: owner updates" on public.design_items;
+    drop policy if exists "designs bucket: owner reads" on storage.objects;
+  end if;
+end;
+$$;

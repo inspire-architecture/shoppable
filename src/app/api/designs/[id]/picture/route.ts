@@ -1,5 +1,6 @@
 import "server-only";
 import { getSession } from "@/auth/session";
+import { getBillingSource } from "@/billing/current-source";
 import { isStorablePictureType } from "@/designs/pictures";
 import { openDesignPicture } from "@/designs/store";
 import { isPictureKind } from "@/designs/types";
@@ -64,11 +65,15 @@ export async function GET(
     return notFound();
   }
 
+  // While payments are on, a render's size changes when it is paid for or
+  // refunded at the same address: the browser checks again every time.
+  const paid = kind === "render" && (await getBillingSource().catch(() => null)) !== null;
+
   return new Response(picture.body, {
     headers: {
       "Content-Type": type,
       // The owner's own picture: their browser may keep it, a shared cache may not.
-      "Cache-Control": "private, max-age=3600",
+      "Cache-Control": paid ? "private, no-cache" : "private, max-age=3600",
       "Content-Disposition": download ? `attachment; filename="design-${id}.jpg"` : "inline",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'; sandbox",

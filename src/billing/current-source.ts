@@ -17,3 +17,15 @@ export async function getBillingSource(): Promise<BillingSource | null> {
   const service = env === null ? null : createServiceSupabase(env);
   return service === null ? null : supabaseBillingSource(service);
 }
+
+/**
+ * The billing records with the switch ignored: for reading what a customer
+ * already bought, which stays theirs while selling is paused. Null without
+ * the service role. Anything that sells, charges or refunds uses
+ * `getBillingSource` instead.
+ */
+export async function getBillingRecords(): Promise<BillingSource | null> {
+  const env = readAuthEnv();
+  const service = env === null ? null : createServiceSupabase(env);
+  return service === null ? null : supabaseBillingSource(service);
+}

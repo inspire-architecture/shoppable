@@ -127,7 +127,7 @@ describe("usage and cost", () => {
     usage({ events: 10, inputTokens: 100_000, outputTokens: 8000, costUsd: 0.28 }),
     usage({ kind: "render", model: null, events: 4, costUsd: 0.12 }),
     usage({ day: "2026-11-11", toolSlug: "wall-texture", events: 5, inputTokens: 40_000, outputTokens: 2000, costUsd: 0.1 }),
-    usage({ day: "2026-11-11", toolSlug: "wall-texture", kind: "render", model: null, events: 1, costUsd: 0.03 }),
+    usage({ day: "2026-11-11", toolSlug: "wall-texture", kind: "project-render", model: null, events: 1, costUsd: 0.03 }),
     usage({ day: "2026-11-12", model: "model-b", events: 3, inputTokens: 9000, outputTokens: 300, costUsd: 0, unpriced: 3 }),
     // The period before, and a day outside both.
     usage({ day: "2026-11-08", events: 2, inputTokens: 5000, outputTokens: 100, costUsd: 0.011 }),

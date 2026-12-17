@@ -1136,6 +1136,30 @@ describe("Workspace: paid projects", () => {
     expect(await screen.findByRole("link", { name: billing.orders.toPricing })).toHaveAttribute("href", "/en/pricing");
   });
 
+  it("lets a customer with no free designs left design with a paid project, chosen for them", async () => {
+    const { calls } = stubFetch({ status: { account: "quota", designs: { used: 3, limit: 3 }, projects: [project] } });
+    open();
+
+    const select = await screen.findByRole("combobox", { name: billing.picker.label });
+    expect(select).toHaveValue(project.id);
+    expect(screen.queryByText(labels.account.quotaTitle)).toBeNull();
+    say("Furnish it.");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect((calls[0].body as { project?: unknown }).project).toEqual({ id: project.id, room: "Kitchen" });
+  });
+
+  it("shows the quota notice again when such a customer chooses a free design", async () => {
+    stubFetch({ status: { account: "quota", designs: { used: 3, limit: 3 }, projects: [project] } });
+    open();
+
+    const select = await screen.findByRole("combobox", { name: billing.picker.label });
+    fireEvent.change(select, { target: { value: "" } });
+
+    expect(await screen.findByText(labels.account.quotaTitle)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: billing.picker.label })).toBeInTheDocument();
+  });
+
   it("keeps the quota notice without a packages link while payments are off", async () => {
     stubFetch({ status: { account: "quota", designs: { used: 3, limit: 3 } } });
     open();

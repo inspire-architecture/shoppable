@@ -169,7 +169,7 @@ export async function POST(
       // A picture that was made is counted, then kept in the user's history.
       // Neither step may cost the user the picture they are about to see.
       async afterRender(rendered) {
-        await record.render();
+        await record.render({ project: project !== undefined });
         if (accounts === null) {
           return payments ? { designId: null, imageUrl: await previewOrBlank(rendered.imageUrl), preview: true } : { designId: null };
         }

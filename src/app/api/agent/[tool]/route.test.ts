@@ -836,6 +836,9 @@ describe("POST /api/agent/[tool] while payments are on", () => {
     const shown = events.find((e) => e.type === "render");
     expect(shown).toMatchObject({ imageUrl: RENDER, designId: DESIGN_ID });
     expect(shown).not.toHaveProperty("preview");
+    // The picture costs, but it is not one of the month's free designs.
+    expect(usage.usage.filter((e) => e.kind === "render")).toHaveLength(0);
+    expect(usage.usage.filter((e) => e.kind === "project-render")).toHaveLength(1);
   });
 
   // Review Focus 5

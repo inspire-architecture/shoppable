@@ -47,7 +47,7 @@ export const CATEGORY_RULES: readonly CategoryRule[] = [
 ];
 
 /** Texts that look like a category but are not furniture: they map to nothing. */
-const NOT_FURNITURE = ["bettwäsche", "bettdecke", "bettlaken", "bedding", "duvet", "tischdecke", "tablecloth", "lampenschirm", "lampshade", "bulb", "leuchtmittel"];
+const NOT_FURNITURE = ["kühlschrank", "gefrierschrank", "kühlgerät", "fridge", "freezer", "bettwäsche", "bettdecke", "bettlaken", "bedding", "duvet", "tischdecke", "tablecloth", "lampenschirm", "lampshade", "bulb", "leuchtmittel"];
 
 function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

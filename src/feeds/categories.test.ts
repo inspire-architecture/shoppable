@@ -31,6 +31,12 @@ describe("mapCategory", () => {
     expect(mapCategory([null, "Furniture", "Oak dining chair"])).toBe("chair");
   });
 
+  it("does not take kitchen appliances for storage", () => {
+    expect(mapCategory(["Küche > Kühlgeräte", "Kitchen", "Kühlschrank Kombi"])).toBeNull();
+    expect(mapCategory(["Gefrierschrank"])).toBeNull();
+    expect(mapCategory(["Fridge freezer"])).toBeNull();
+  });
+
   it("does not match inside unrelated words", () => {
     // "bed" in "bedding", "rug" in "drug"
     expect(mapCategory(["Bedding sets"])).toBeNull();

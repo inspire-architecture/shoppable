@@ -26,4 +26,15 @@ describe("parseDimensions", () => {
     expect(parseDimensions(null)).toEqual(none);
     expect(parseDimensions(undefined)).toEqual(none);
   });
+
+  it.each(["1.200 x 900 x 800 mm", "1,200 x 900 x 800 mm", "Breite: 1.200 mm", "0 x 0 x 0 cm", "W0 x D90 x H80 cm", "2 x 3 x 4 mm"])(
+    "never invents a size from %j",
+    (text) => {
+      expect(parseDimensions(text)).toEqual({ widthCm: null, depthCm: null, heightCm: null });
+    },
+  );
+
+  it("still reads decimal sizes", () => {
+    expect(parseDimensions("1,5 x 0,9 x 0,75 m")).toEqual({ widthCm: 150, depthCm: 90, heightCm: 75 });
+  });
 });

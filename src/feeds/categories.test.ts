@@ -41,4 +41,53 @@ describe("mapCategory", () => {
     // "bed" in "bedding", "rug" in "drug"
     expect(mapCategory(["Bedding sets"])).toBeNull();
   });
+
+  it.each([
+    [["Esstischstühle"], "chair"],
+    [["Heimtextilien > Sofakissen"], "decor"],
+    [["Sofakissen"], "decor"],
+    [["Chair cushion"], "decor"],
+    [["Stuhlkissen"], "decor"],
+    [["Nachttischlampe"], "lighting"],
+    [["Table lamp"], "lighting"],
+    [["Sofa bed"], "sofa"],
+    [["Bettsofa"], "sofa"],
+    [["Bedside tables"], "table"],
+    [["Tischleuchte"], "lighting"],
+    [["Möbel > Tische > Esstischstühle"], "chair"],
+    [["Möbel > Sofas > Angebote"], "sofa"],
+    [["Ecksofa Bergen mit Hocker"], "sofa"],
+    [["Samtsofa Oslo, Dreisitzer"], "sofa"],
+    [["Kissen für Sofa"], "decor"],
+  ] as const)("takes the head noun: %j is %s", (texts, category) => {
+    expect(mapCategory([...texts])).toBe(category);
+  });
+
+  it.each([
+    "Betten & Matratzen > Matratzen",
+    "Taschenfederkernmatratze",
+    "Mattress topper",
+    "Hundebett",
+    "Pet bed",
+    "Doll bed",
+    "Puppenbett",
+    "Sofa cover",
+    "Sofabezug",
+    "Sofa legs",
+    "Tischbeine",
+    "Bed linen",
+    "Teppichunterlage",
+    "Rug pad",
+    "Sofas > Zubehör",
+    "Sessel-Überwurf",
+    "Stuhlauflage",
+  ])("does not take %j for furniture", (text) => {
+    expect(mapCategory([text])).toBeNull();
+  });
+
+  it("lets the next text decide when a list names two categories", () => {
+    expect(mapCategory(["Sofas & Sessel", null, "Sessel Bergen"])).toBe("armchair");
+    expect(mapCategory(["Sofas & Sessel"])).toBeNull();
+    expect(mapCategory(["Sofas und Ecksofas"])).toBe("sofa");
+  });
 });

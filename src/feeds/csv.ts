@@ -7,9 +7,21 @@ import { createGunzip } from "node:zlib";
 
 export type CsvRecord =
   | { line: number; fields: Record<string, string> }
-  | { line: number; error: "column-count" | "unterminated-quote" };
+  | { line: number; error: "column-count" | "unterminated-quote" | "unterminated-line" };
 
-export async function* readCsv(input: AsyncIterable<Uint8Array | string>): AsyncGenerator<CsvRecord> {
+export type ReadCsvOptions = {
+  /**
+   * Report a last record that is not followed by a line break as an error
+   * instead of reading it. A download cut off inside the last column still has
+   * the right number of columns, with a shortened value ("1299.00" → "12").
+   */
+  requireFinalNewline?: boolean;
+};
+
+export async function* readCsv(
+  input: AsyncIterable<Uint8Array | string>,
+  options: ReadCsvOptions = {},
+): AsyncGenerator<CsvRecord> {
   const decoder = new TextDecoder("utf-8");
   let header: string[] | null = null;
   let row: string[] = [];
@@ -105,7 +117,13 @@ export async function* readCsv(input: AsyncIterable<Uint8Array | string>): Async
     yield { line: rowStart, error: "unterminated-quote" };
     return;
   }
-  if (field !== "" || row.length > 0 || quotedField) yield* finishRow();
+  if (field !== "" || row.length > 0 || quotedField) {
+    if (options.requireFinalNewline && header !== null) {
+      yield { line: rowStart, error: "unterminated-line" };
+      return;
+    }
+    yield* finishRow();
+  }
 }
 
 /** Decompresses gzip input (it starts with 1f 8b); passes anything else through. */

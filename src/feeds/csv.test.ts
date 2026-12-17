@@ -33,6 +33,19 @@ describe("readCsv", () => {
     ]);
   });
 
+  it("can refuse a last record that has no line break, since a cut-off download looks like that", async () => {
+    const strict = async (text: string) => {
+      const out = [];
+      for await (const r of readCsv(chunks(text), { requireFinalNewline: true })) out.push(r);
+      return out;
+    };
+    expect(await strict("a,b\n1,2\n3,4")).toEqual([
+      { line: 2, fields: { a: "1", b: "2" } },
+      { line: 3, error: "unterminated-line" },
+    ]);
+    expect(await strict("a,b\r\n1,2\r\n")).toEqual([{ line: 2, fields: { a: "1", b: "2" } }]);
+  });
+
   it("splits records across chunk boundaries", async () => {
     const text = 'a,b\n"Möbel, ""groß""",2\nx,"y\nz"\n';
     expect(await all(text, 1)).toEqual(await all(text));

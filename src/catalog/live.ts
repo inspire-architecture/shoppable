@@ -37,12 +37,17 @@ export type FetchRows = (market: LiveMarket, since: Date) => Promise<LiveRow[]>;
 type Deps = { env?: Env; fetchRows?: FetchRows; now?: () => Date };
 
 const CACHE_MS = 5 * 60_000;
+/** A read that takes longer is given up, so a hanging database cannot hold up a page. */
+const READ_TIMEOUT_MS = 8_000;
+/** While reads fail, the last snapshot is offered for at most this long after it was read. */
+const STALE_MS = 60 * 60_000;
 const MAX_ROWS = 10_000;
 const PAGE = 1000;
 const DEFAULT_LIMIT = 8;
 const CURRENCY: Record<LiveMarket, Product["currency"]> = { GB: "GBP", DE: "EUR" };
 
-type Entry = { catalog: Catalog; at: number };
+/** `at`: the last attempt to read; `readAt`: when `catalog` was read (null for a fallback). */
+type Entry = { catalog: Catalog; at: number; readAt: number | null };
 const cache = new Map<LiveMarket, Entry>();
 const pending = new Map<LiveMarket, Promise<Catalog>>();
 const liveSnapshots = new WeakSet<Catalog>();
@@ -79,21 +84,25 @@ export async function loadCatalog(market: LiveMarket, deps: Deps = {}): Promise<
   const load = (async () => {
     try {
       const since = new Date(now.getTime() - maxAgeDays(env) * 86_400_000);
-      const products = (await fetchRows(market, since)).flatMap((row) => toProduct(row, market));
+      const rows = await withTimeout(fetchRows(market, since), READ_TIMEOUT_MS);
+      const products = rows.flatMap((row) => toProduct(row, market));
       const catalog = products.length === 0 ? demoCatalog : snapshot(products);
-      cache.set(market, { catalog, at: now.getTime() });
+      cache.set(market, { catalog, at: now.getTime(), readAt: now.getTime() });
       return catalog;
     } catch (error) {
+      // The last snapshot while it is recent, else the demo catalogue; either is
+      // kept for the usual five minutes, so an outage is retried and logged
+      // once per five minutes, not on every request.
+      const recent =
+        cached !== undefined && cached.readAt !== null && now.getTime() - cached.readAt <= STALE_MS ? cached : null;
+      const fallback = recent?.catalog ?? demoCatalog;
       // Never the error's message: it can quote the request.
-      const fallback = cached?.catalog ?? demoCatalog;
       console.error(
         `[catalog] products for ${market} could not be read (${describeFailure(error)}); showing the ${
-          cached === undefined ? "demo catalogue" : "last products read"
+          recent === null ? "demo catalogue" : "last products read"
         }`,
       );
-      if (cached !== undefined) {
-        cache.set(market, { catalog: fallback, at: now.getTime() });
-      }
+      cache.set(market, { catalog: fallback, at: now.getTime(), readAt: recent?.readAt ?? null });
       return fallback;
     } finally {
       pending.delete(market);
@@ -101,6 +110,17 @@ export async function loadCatalog(market: LiveMarket, deps: Deps = {}): Promise<
   })();
   pending.set(market, load);
   return load;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(Object.assign(new Error("read timed out"), { name: "CatalogTimeout" })),
+      ms,
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 function isHttps(url: string | null | undefined): url is string {
@@ -219,7 +239,8 @@ async function readRows(client: SupabaseClient, market: LiveMarket, since: Date)
       .not("price_minor", "is", null)
       .order("price_minor", { ascending: true })
       .order("id", { ascending: true })
-      .range(from, Math.min(from + PAGE, MAX_ROWS) - 1);
+      .range(from, Math.min(from + PAGE, MAX_ROWS) - 1)
+      .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
     if (error) {
       throw Object.assign(new Error("products query failed"), { name: "CatalogReadError" });
     }

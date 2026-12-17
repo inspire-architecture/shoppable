@@ -40,7 +40,7 @@ async function main(): Promise<number> {
 
   const products: FeedProduct[] = [];
   const rejections: Rejection[] = [];
-  for await (const r of normalizeFeed(readCsv(maybeGunzip(body)), awinAdapter, args.market)) {
+  for await (const r of normalizeFeed(readCsv(maybeGunzip(body), { requireFinalNewline: true }), awinAdapter, args.market)) {
     if ("reason" in r) rejections.push(r);
     else products.push(r);
   }

@@ -5,7 +5,8 @@
 export type Dimensions = { widthCm: number | null; depthCm: number | null; heightCm: number | null };
 
 const NONE: Dimensions = { widthCm: null, depthCm: null, heightCm: null };
-const NUM = "(\\d+(?:[.,]\\d+)?)";
+// At most two decimals: "1.200" is a German thousand, never 1.2.
+const NUM = "(\\d+(?:[.,]\\d{1,2})?)";
 const UNIT = "(cm|mm|m)";
 const FACTOR: Record<string, number> = { cm: 1, mm: 0.1, m: 100 };
 
@@ -20,15 +21,25 @@ const PLAIN = new RegExp(`^${NUM}\\s*[x×]\\s*${NUM}\\s*[x×]\\s*${NUM}\\s*${UNI
 // Breite: 200 cm / Width: 180cm
 const WIDTH_ONLY = new RegExp(`^(?:breite|width)\\s*:?\\s*${NUM}\\s*${UNIT}$`, "i");
 
+/** Under 1 cm is a typing slip or a placeholder, not a piece of furniture. */
+function plausible(cm: number): boolean {
+  return cm >= 1;
+}
+
 export function parseDimensions(text: string | null | undefined): Dimensions {
   const t = (text ?? "").trim();
   if (t === "") return NONE;
   const triple = LABELLED.exec(t) ?? PLAIN.exec(t);
   if (triple) {
     const unit = triple[4].toLowerCase();
-    return { widthCm: toCm(triple[1], unit), depthCm: toCm(triple[2], unit), heightCm: toCm(triple[3], unit) };
+    const sizes = [toCm(triple[1], unit), toCm(triple[2], unit), toCm(triple[3], unit)];
+    if (!sizes.every(plausible)) return NONE;
+    return { widthCm: sizes[0], depthCm: sizes[1], heightCm: sizes[2] };
   }
   const width = WIDTH_ONLY.exec(t);
-  if (width) return { widthCm: toCm(width[1], width[2].toLowerCase()), depthCm: null, heightCm: null };
+  if (width) {
+    const widthCm = toCm(width[1], width[2].toLowerCase());
+    return plausible(widthCm) ? { widthCm, depthCm: null, heightCm: null } : NONE;
+  }
   return NONE;
 }

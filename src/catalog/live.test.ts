@@ -183,4 +183,47 @@ describe("loadCatalog: the cache", () => {
     expect(await loadCatalog("DE", d.deps)).toBe(demoCatalog);
     expect(error).toHaveBeenCalledTimes(1);
   });
+
+  it("does not read again for 5 minutes after a failed first read, and logs it once", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const d = deps(async () => {
+      throw new Error("connection refused");
+    });
+    await loadCatalog("DE", d.deps);
+    d.advance(60_000);
+    expect(await loadCatalog("DE", d.deps)).toBe(demoCatalog);
+    expect(d.fetchRows).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    d.advance(5 * 60_000);
+    await loadCatalog("DE", d.deps);
+    expect(d.fetchRows).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops offering a snapshot more than an hour old while reads keep failing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = false;
+    const d = deps(async () => {
+      if (fail) throw new Error("connection refused");
+      return [row()];
+    });
+    const first = await loadCatalog("DE", d.deps);
+    fail = true;
+    d.advance(30 * 60_000);
+    expect(await loadCatalog("DE", d.deps)).toBe(first);
+    d.advance(31 * 60_000);
+    expect(await loadCatalog("DE", d.deps)).toBe(demoCatalog);
+  });
+
+  it("does not wait for a database that does not answer", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const d = deps(() => new Promise<LiveRow[]>(() => {}));
+      const loading = loadCatalog("DE", d.deps);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await loading).toBe(demoCatalog);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

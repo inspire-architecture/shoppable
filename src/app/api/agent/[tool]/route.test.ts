@@ -830,7 +830,8 @@ describe("POST /api/agent/[tool] while payments are on", () => {
       await POST(...renderRequest({ project: { id: PROJECT_ID, room: "  Living room  " } })),
     );
     expect(check).toHaveBeenCalledWith(SAM.userId, PROJECT_ID, "Living room");
-    expect(vi.mocked(saveDesign).mock.calls[0][0]).toMatchObject({ preview: false });
+    // Saved as a preview; attaching it to the project is what shows it in full.
+    expect(vi.mocked(saveDesign).mock.calls[0][0]).toMatchObject({ preview: true });
     expect(attach).toHaveBeenCalledWith(PROJECT_ID, SAM.userId, DESIGN_ID, "Living room");
     const shown = events.find((e) => e.type === "render");
     expect(shown).toMatchObject({ imageUrl: RENDER, designId: DESIGN_ID });
@@ -844,6 +845,8 @@ describe("POST /api/agent/[tool] while payments are on", () => {
     expect(events.find((e) => e.type === "render")).toMatchObject({ preview: true, designId: DESIGN_ID });
     expect(events.some((e) => e.type === "error")).toBe(false);
     expect(raw).not.toContain(RENDER);
+    // Saved as a preview: a design that is in no project is never shown in full.
+    expect(vi.mocked(saveDesign).mock.calls[0][0]).toMatchObject({ preview: true });
   });
 
   it("refuses with 409 when the project has no designs left", async () => {

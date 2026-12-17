@@ -28,7 +28,7 @@ export function AccountShell({
   lead: string;
   /** Sits beside the heading from 1024px: a figure, a fact. */
   aside?: ReactNode;
-  /** Adds the orders tab; set only while payments are switched on. */
+  /** Adds the orders and projects tabs; set only while payments are switched on. */
   paidTabs?: boolean;
   children: ReactNode;
 }) {
@@ -40,7 +40,13 @@ export function AccountShell({
     { id: "settings", href: `${base}/settings`, label: t.tabs.settings },
   ];
   if (paidTabs) {
-    tabs.splice(2, 0, { id: "orders", href: `${base}/orders`, label: getBillingCopy(locale).tabs.orders });
+    const billing = getBillingCopy(locale).tabs;
+    tabs.splice(
+      2,
+      0,
+      { id: "orders", href: `${base}/orders`, label: billing.orders },
+      { id: "projects", href: `${base}/projects`, label: billing.projects },
+    );
   }
 
   return (

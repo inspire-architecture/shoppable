@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { notFound, redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isAuthAvailable } from "@/auth/env";
+import { paymentsEnabled } from "@/billing/config";
 import { getAuthGateway } from "@/auth/server";
 import { fakeGateway } from "@/auth/test-helpers";
 import { getAccountSource } from "@/designs/current-source";
@@ -26,6 +27,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/auth/env", () => ({ isAuthAvailable: vi.fn() }));
 vi.mock("@/auth/server", () => ({ getAuthGateway: vi.fn() }));
 vi.mock("@/designs/current-source", () => ({ getAccountSource: vi.fn() }));
+vi.mock("@/billing/config", async (original) => ({
+  ...(await original<typeof import("@/billing/config")>()),
+  paymentsEnabled: vi.fn(() => false),
+}));
 // No usage store unless a test provides one: the overview then counts designs.
 vi.mock("@/usage/current-source", () => ({ getUsageSource: vi.fn(async () => null) }));
 vi.mock("@/designs/actions", () => ({
@@ -63,6 +68,7 @@ function designProps(id: string, locale = "en") {
 
 beforeEach(() => {
   vi.mocked(isAuthAvailable).mockReset().mockReturnValue(true);
+  vi.mocked(paymentsEnabled).mockReturnValue(false);
   vi.mocked(redirect).mockClear();
   vi.mocked(notFound).mockClear();
   state = stateWith([
@@ -387,5 +393,31 @@ describe("settings page", () => {
     expect(within(section).getByLabelText(t.settings.deleteConfirmLabel)).toHaveValue("");
     expect(within(section).getByRole("button", { name: t.settings.deleteSubmit })).toBeInTheDocument();
     expect(section.querySelector('input[name="userId"], input[name="id"]')).toBeNull();
+  });
+});
+
+describe("account navigation", () => {
+  const nav = () => screen.getByRole("navigation", { name: t.tabs.label });
+
+  it.each([
+    ["overview", () => AccountPage(props())],
+    ["history", () => DesignsPage(props())],
+    ["settings", () => SettingsPage(props())],
+  ] as const)("%s: has no Orders or Projects while payments are off", async (_name, page) => {
+    vi.mocked(paymentsEnabled).mockReturnValue(false);
+    render(await page());
+    expect(within(nav()).queryByRole("link", { name: "Orders" })).toBeNull();
+    expect(within(nav()).queryByRole("link", { name: "Projects" })).toBeNull();
+  });
+
+  it.each([
+    ["overview", () => AccountPage(props())],
+    ["history", () => DesignsPage(props())],
+    ["settings", () => SettingsPage(props())],
+  ] as const)("%s: links to Orders and Projects while payments are on", async (_name, page) => {
+    vi.mocked(paymentsEnabled).mockReturnValue(true);
+    render(await page());
+    expect(within(nav()).getByRole("link", { name: "Orders" })).toHaveAttribute("href", "/en/account/orders");
+    expect(within(nav()).getByRole("link", { name: "Projects" })).toHaveAttribute("href", "/en/account/projects");
   });
 });

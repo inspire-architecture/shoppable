@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentEvent } from "@/agent/events";
 import { agentRequestSchema } from "@/agent/request";
+import { getBillingCopy } from "@/i18n/dictionaries/billing";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getTool } from "@/tools/registry";
 import {
@@ -24,6 +25,7 @@ type Standing = {
   connected?: boolean;
   account?: string;
   designs?: { used: number; limit: number } | null;
+  projects?: unknown[];
 };
 
 /**
@@ -1065,5 +1067,80 @@ describe("Workspace: the brief at a glance", () => {
 
     expect(screen.getByRole("button", { name: labels.brief.hide })).toHaveAttribute("aria-expanded", "true");
     expect(region).toHaveAttribute("data-brief-open", "true");
+  });
+});
+
+describe("Workspace: paid projects", () => {
+  const billing = getBillingCopy("en");
+  const project = {
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "Complete Home",
+    packageCode: "complete",
+    designsLeft: 10,
+    rooms: ["Kitchen"],
+    roomsLeft: 4,
+  };
+
+  it("shows no project choice while payments are off", async () => {
+    stubFetch();
+    await openReady();
+    expect(screen.queryByTestId("project-picker")).toBeNull();
+  });
+
+  it("sends the chosen project and room with the message", async () => {
+    const { calls } = stubFetch({ status: { projects: [project] } });
+    await openReady();
+
+    fireEvent.change(screen.getByRole("combobox", { name: billing.picker.label }), { target: { value: project.id } });
+    fireEvent.change(screen.getByLabelText(billing.picker.room), { target: { value: "  Bedroom " } });
+    say("Make it calmer.");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect((calls[0].body as { project?: unknown }).project).toEqual({ id: project.id, room: "Bedroom" });
+    expect(agentRequestSchema.safeParse(calls[0].body).success).toBe(true);
+  });
+
+  it("sends no project when a free design is chosen", async () => {
+    const { calls } = stubFetch({ status: { projects: [project] } });
+    await openReady();
+
+    say("Make it calmer.");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).not.toHaveProperty("project");
+  });
+
+  it("counts a design made for a project against the project, not the free designs", async () => {
+    const designId = "99999999-9999-4999-8999-999999999999";
+    stubFetch({
+      status: { designs: { used: 1, limit: 3 }, projects: [project] },
+      agent: () => streamResponse([{ ...renderEvent, designId } as AgentEvent, { type: "done" }]),
+    });
+    await openReady();
+    const select = screen.getByRole("combobox", { name: billing.picker.label });
+    fireEvent.change(select, { target: { value: project.id } });
+    fireEvent.change(screen.getByLabelText(billing.picker.room), { target: { value: "Bedroom" } });
+
+    say("Furnish it.");
+
+    await screen.findByRole("link", { name: "Saved to My designs" });
+    expect(screen.getByTestId("designs-left")).toHaveTextContent("2 of 3 free designs left this month");
+    expect(screen.getByRole("option", { name: "Complete Home (9 left)" })).toBeInTheDocument();
+    expect(document.querySelectorAll("datalist option")).toHaveLength(2);
+  });
+
+  it("links the quota notice to the packages while payments are on", async () => {
+    stubFetch({ status: { account: "quota", designs: { used: 3, limit: 3 }, projects: [] } });
+    open();
+
+    expect(await screen.findByRole("link", { name: billing.orders.toPricing })).toHaveAttribute("href", "/en/pricing");
+  });
+
+  it("keeps the quota notice without a packages link while payments are off", async () => {
+    stubFetch({ status: { account: "quota", designs: { used: 3, limit: 3 } } });
+    open();
+
+    await screen.findByText(labels.account.quotaTitle);
+    expect(screen.queryByRole("link", { name: billing.orders.toPricing })).toBeNull();
   });
 });

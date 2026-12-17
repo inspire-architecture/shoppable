@@ -1,5 +1,7 @@
 import { isConnected, readAgentEnv } from "@/agent/config";
-import type { AgentStatus } from "@/agent/status";
+import { toActiveProjects } from "@/billing/active-projects";
+import type { AgentStatus, StatusProject } from "@/agent/status";
+import { getBillingSource } from "@/billing/current-source";
 import { isAuthAvailable } from "@/auth/env";
 import { getSession } from "@/auth/session";
 import { checkLimits } from "@/usage/limits";
@@ -21,6 +23,16 @@ function answer(status: AgentStatus): Response {
  * `designs` how many of the month's free designs a signed-in user has used.
  * No figure of the site's spending is ever part of the answer.
  */
+/** The user's active projects with what is left of them; null while payments are off. */
+async function activeProjects(userId: string): Promise<StatusProject[] | null> {
+  const billing = await getBillingSource().catch(() => null);
+  if (billing === null) {
+    return null;
+  }
+  const projects = await billing.listProjects(userId).catch(() => []);
+  return toActiveProjects(projects);
+}
+
 export async function GET(): Promise<Response> {
   if (!isAuthAvailable()) {
     return answer({ connected: false, account: "not-configured", designs: null });
@@ -36,9 +48,11 @@ export async function GET(): Promise<Response> {
   }
 
   const verdict = await checkLimits(session);
+  const projects = await activeProjects(session.userId);
   return answer({
     connected,
     account: verdict.allowed ? "ok" : verdict.reason,
     designs: verdict.designs,
+    ...(projects === null ? {} : { projects }),
   });
 }

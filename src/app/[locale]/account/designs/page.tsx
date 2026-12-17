@@ -1,3 +1,4 @@
+import { paymentsEnabled } from "@/billing/config";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isAuthAvailable } from "@/auth/env";
@@ -54,7 +55,7 @@ export default async function DesignsPage({ params, searchParams }: Props) {
     noticeKey === "deleted" ? t.designs.deleted : noticeKey === "delete-failed" ? t.designs.deleteFailed : null;
 
   return (
-    <AccountShell locale={locale} current="designs" heading={t.designs.heading} lead={t.designs.lead}>
+    <AccountShell paidTabs={paymentsEnabled()} locale={locale} current="designs" heading={t.designs.heading} lead={t.designs.lead}>
       {notice ? (
         <div className="mb-8 max-w-[46rem]">
           <Notice plain role="status">

@@ -13,6 +13,7 @@ import {
   getDesign,
   getProfile,
   listDesigns,
+  listProjectDesigns,
   openDesignPicture,
   saveDesign,
   updateProfile,
@@ -260,6 +261,28 @@ describe("listDesigns", () => {
     const page = await listDesigns(ANNA, { limit: 5000, before: "'; drop table designs; --" }, { source });
 
     expect(page.designs).toHaveLength(3);
+  });
+});
+
+describe("listProjectDesigns", () => {
+  const PROJECT = "33333333-3333-4333-8333-333333333333";
+
+  it("lists the user's designs of one project, oldest first", async () => {
+    state = stateWith([
+      design({ id: "00000000-0000-4000-8000-00000000000a", projectId: PROJECT, room: "Kitchen", createdAt: "2026-11-20T10:00:00.000Z" }),
+      design({ id: "00000000-0000-4000-8000-00000000000b", projectId: PROJECT, room: "Kitchen", createdAt: "2026-11-10T10:00:00.000Z" }),
+      design({ id: "00000000-0000-4000-8000-00000000000c", createdAt: "2026-11-11T10:00:00.000Z" }),
+      design({ id: "00000000-0000-4000-8000-0000000000b1", userId: BEN, projectId: PROJECT, createdAt: "2026-11-12T10:00:00.000Z" }),
+    ]);
+    source = memorySource(state);
+
+    const rows = await listProjectDesigns(ANNA, PROJECT, { source });
+
+    expect(rows.map((row) => row.id.slice(-1))).toEqual(["b", "a"]);
+  });
+
+  it("is empty for an id that is not a project id", async () => {
+    expect(await listProjectDesigns(ANNA, "nope", { source })).toEqual([]);
   });
 });
 

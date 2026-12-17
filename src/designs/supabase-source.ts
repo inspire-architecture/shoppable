@@ -216,6 +216,19 @@ export function supabaseSource(user: SupabaseClient, service: SupabaseClient | n
       return data.map(toDesign).filter((design): design is StoredDesign => design !== null);
     },
 
+    async listProjectDesigns(userId, projectId) {
+      const { data, error } = await user
+        .from("designs")
+        .select(DESIGN_COLUMNS)
+        .eq("user_id", userId)
+        .eq("project_id", projectId)
+        .order("created_at", { ascending: true });
+      if (error || !Array.isArray(data)) {
+        return [];
+      }
+      return data.map(toDesign).filter((design): design is StoredDesign => design !== null);
+    },
+
     async countDesigns(userId, since) {
       const { count, error } = await user
         .from("designs")

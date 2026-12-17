@@ -3,16 +3,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAuthAvailable } from "@/auth/env";
+import { toActiveProjects } from "@/billing/active-projects";
+import { getBillingSource } from "@/billing/current-source";
 import { requireUser } from "@/auth/session";
 import { DeleteDesign } from "@/components/account/delete-design";
 import { AccountNotConfigured } from "@/components/account/not-configured";
 import { Notice } from "@/components/auth/notice";
+import { Unlock } from "@/components/billing/unlock";
 import { BeforeAfter } from "@/components/before-after";
 import { ShoppingList } from "@/components/shopping-list";
 import { loadCatalog } from "@/catalog/live";
 import { pictureSrc } from "@/designs/pictures";
+import { designShownFull } from "@/designs/preview";
 import { getDesign } from "@/designs/store";
 import { designCurrency, designDate, designTitle, toolName, toShoppingListDesign } from "@/designs/view";
+import { getBillingCopy } from "@/i18n/dictionaries/billing";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 
@@ -62,6 +67,13 @@ export default async function AccountDesignPage({ params }: Props) {
   const hasRender = design.stored && design.renderPath !== null;
   const hasPhoto = design.stored && design.photoPath !== null;
 
+  // While payments are on: a paid design is marked, and a preview can be unlocked.
+  const billing = await getBillingSource();
+  const project = billing !== null && design.projectId !== null ? await billing.getProjectForDesign(design.id) : null;
+  const paid = billing !== null && design.projectId !== null && designShownFull(design, project);
+  const unlockable = billing !== null && !designShownFull(design, project);
+  const projects = unlockable && billing !== null ? toActiveProjects(await billing.listProjects(session.userId)) : [];
+
   return (
     <div className="container-page pt-8 pb-20 lg:pt-12 lg:pb-28">
       <nav aria-label={t.design.breadcrumb} className="t-small text-muted">
@@ -83,6 +95,7 @@ export default async function AccountDesignPage({ params }: Props) {
       <header className="mt-8 grid gap-x-8 gap-y-8 lg:mt-12 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
           <h1 className="t-title">{title}</h1>
+          {paid ? <p className="t-label mt-3">{getBillingCopy(locale).unlock.paid}</p> : null}
         </div>
         <dl className="t-small flex flex-wrap gap-x-10 gap-y-4 lg:col-span-5 lg:justify-end">
           <div>
@@ -141,6 +154,11 @@ export default async function AccountDesignPage({ params }: Props) {
           )}
         </div>
         <div className="lg:col-span-5">
+          {unlockable ? (
+            <div className="mb-6">
+              <Unlock locale={locale} designId={design.id} projects={projects} />
+            </div>
+          ) : null}
           <ShoppingList design={view} locale={locale} />
         </div>
       </div>

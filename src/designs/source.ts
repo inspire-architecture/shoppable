@@ -18,6 +18,8 @@ export interface AccountSource {
   insertDesign(design: StoredDesign, items: StoredItem[]): Promise<void>;
   /** Newest first. `before` is an ISO timestamp: only designs made earlier are returned. */
   listDesigns(userId: string, options: { limit: number; before: string | null }): Promise<StoredDesign[]>;
+  /** The user's designs of one paid project, oldest first. */
+  listProjectDesigns(userId: string, projectId: string): Promise<StoredDesign[]>;
   /** How many designs the user made at or after `since`, an ISO timestamp. */
   countDesigns(userId: string, since: string): Promise<number>;
   getDesign(userId: string, id: string): Promise<StoredDesignWithItems | null>;

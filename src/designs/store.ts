@@ -174,6 +174,20 @@ export async function listDesigns(
   };
 }
 
+/** The user's designs of one paid project, oldest first; empty for an id that is not one. */
+export async function listProjectDesigns(
+  userId: string,
+  projectId: string,
+  deps: StoreDeps = {},
+): Promise<StoredDesign[]> {
+  if (!isDesignId(projectId)) {
+    return [];
+  }
+  const source = await sourceOf(deps);
+  const rows = await source.listProjectDesigns(userId, projectId);
+  return rows.filter((design) => design.userId === userId && design.projectId === projectId);
+}
+
 /** A cursor from a query string: an ISO timestamp, or nothing. */
 export function parseCursor(raw: string | null | undefined): string | null {
   if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/.test(raw)) {

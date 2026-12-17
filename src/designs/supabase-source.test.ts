@@ -214,6 +214,26 @@ describe("supabaseSource: rows are read and written as the user, and only the us
     expect(await supabaseSource(user.client, service.client).getDesign(ANNA, row.id)).toBeNull();
   });
 
+  it("lists a user's designs of one project oldest first, by the user's id", async () => {
+    user.answer("designs", { data: [row] });
+
+    const rows = await supabaseSource(user.client, service.client).listProjectDesigns(
+      ANNA,
+      "33333333-3333-4333-8333-333333333333",
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(user.calls[0]).toMatchObject({
+      table: "designs",
+      op: "select",
+      filters: [
+        ["eq", "user_id", ANNA],
+        ["eq", "project_id", "33333333-3333-4333-8333-333333333333"],
+      ],
+      order: ["created_at", { ascending: true }],
+    });
+  });
+
   it("lists a user's designs newest first, before a cursor, by the user's id", async () => {
     user.answer("designs", { data: [row] });
 

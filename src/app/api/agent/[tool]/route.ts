@@ -185,7 +185,10 @@ export async function POST(
               items: rendered.items,
               total: rendered.total,
               currency: rendered.currency,
-              ...(payments ? { preview: project === undefined } : {}),
+              // Always a preview while payments are on: attaching it to a
+              // project is what shows it in full, so a design whose attach
+              // fails stays a preview.
+              ...(payments ? { preview: true } : {}),
             },
             { source: accounts, catalog },
           );

@@ -164,6 +164,29 @@ pictures from the bucket, then the user; the database removes the profile,
 the designs and their items with it. Event rows stay, with the user set to
 null.
 
+## Product catalogue (0002)
+
+`migrations/0002_products.sql` adds three tables for the budget engine:
+`merchants`, `products` and `product_prices` (one row each time a source
+reports a product's price and availability). Prices are whole cents or pence
+(`*_minor`); a missing price stays null rather than being guessed. Product and
+affiliate links must be `https://`. Visitors and signed-in users can read
+active merchants and active products and nothing else; writing, and the price
+history, are for the service role only. Nothing reads these tables yet: the
+engine still uses the illustrative demo catalogue until a real product source
+is connected. Run it after 0001, the same way; it can be run again without
+harm.
+
+`tests/products-rls.sql` checks those rules, the constraints (negative price,
+plain `http` link, unknown category or currency, the same source product
+twice) and that deleting a merchant removes its products and price history.
+Run it after `tests/rls.sql` in either setup below, with 0002 applied:
+
+```
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0002_products.sql
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/products-rls.sql
+```
+
 ## Tests of the schema
 
 `tests/rls.sql` checks, as two users and as a visitor who is not signed in,

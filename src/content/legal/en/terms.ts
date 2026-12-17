@@ -1,13 +1,16 @@
+import { paymentsEnabled } from "@/billing/config";
 import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
-import type { LegalDoc } from "@/content/legal";
-import { contactFacts, LEGAL_UPDATED, legalLink } from "./shared";
+import type { LegalBlock, LegalDoc } from "@/content/legal";
+import { contactFacts, emailLink, LEGAL_UPDATED, legalLink } from "./shared";
 
 // These terms describe the service as it is today: free, in development, and
 // with illustrative products and no retailer links unless a market is switched
 // on in LIVE_CATALOG_MARKETS (src/catalog/live-markets.ts), where the tools
 // place real offers reached through affiliate links. Change them in the same
 // commit as anything they describe (accounts, limits, links, payments).
+// With payments switched on (src/billing/config.ts) they also describe the
+// paid packages and the right to cancel; with it off they read as before.
 
 const MARKETS: readonly LiveMarket[] = ["GB", "DE"];
 const MARKET_NAMES: Record<LiveMarket, string> = { GB: "the United Kingdom", DE: "Germany" };
@@ -42,7 +45,63 @@ function productsSection(live: ReadonlySet<LiveMarket>): { heading: string; body
   };
 }
 
-export function terms({ name: brand, company }: SiteConfig, live: ReadonlySet<LiveMarket> = liveMarkets()): LegalDoc {
+/** "Free allowance and limits", or with payments on, the paid packages too. */
+function allowanceSection(payments: boolean): { heading: string; body: LegalBlock[] } {
+  const allowance =
+    "Each account has a free allowance of designs in a calendar month; your account page shows the current number and how many you have used. We also limit what the tools may cost us in a day, and pause them for the rest of that day once the limit is reached.";
+  if (!payments) {
+    return {
+      heading: "Free allowance and limits",
+      body: [
+        "The service is free. There are no payments and nothing to subscribe to.",
+        allowance,
+        "The allowance and the limits can change at any time. If paid plans are ever offered, these terms will be updated first and nothing will be charged without your agreement.",
+      ],
+    };
+  }
+  return {
+    heading: "Free allowance and paid packages",
+    body: [
+      allowance,
+      "A design made within the free allowance is a preview at a lower resolution. You can also buy a design package. You pay once; there is no subscription. The packages are:",
+      {
+        type: "list",
+        items: [
+          "Basic: one design at full resolution, for one room, with basic recommendations.",
+          "Smart Shopping: three designs at full resolution for one room, with real furniture, a shopping list with purchase links and a budget breakdown.",
+          "Complete Home: up to fifteen designs at full resolution for up to five rooms, with a budget for each room and one shopping list for the whole home.",
+        ],
+      },
+      "Smart Shopping and Complete Home are sold only where the tools place real offers from retailers. The pricing page shows what is on sale for your country and what each package costs.",
+      "Prices include VAT. Payment is processed by Stripe; we do not see or keep your card details. Your order page shows each order and its status.",
+      "What you buy from us is the design service only. We do not sell furniture: you buy it from the retailers, under their terms, as described below.",
+      "A package's designs stay unlocked while the package is active. If a payment is refunded in full or disputed, its designs become previews again.",
+    ],
+  };
+}
+
+/** "Your right to cancel": only while payments are on. */
+function cancelSection(company: SiteConfig["company"]): { heading: string; body: LegalBlock[] } {
+  return {
+    heading: "Your right to cancel",
+    body: [
+      "As a consumer you normally have 14 days to cancel a contract for digital content or a digital service, without giving a reason.",
+      "A package starts as soon as it is paid for: its designs can be made and unlocked at once. Before you pay, you confirm this request: “I want my package to start immediately. I understand that once it starts I lose my right to cancel within 14 days.” Because you ask for the package to start at once and acknowledge this, the right to cancel ends when the package starts.",
+      "This does not affect your statutory rights if the service is faulty or not as described.",
+      [
+        "If something has gone wrong with a package, or you want to ask for a refund, write to us at ",
+        emailLink(company.contactEmail),
+        " with the date of the order. We answer every request.",
+      ],
+    ],
+  };
+}
+
+export function terms(
+  { name: brand, company }: SiteConfig,
+  live: ReadonlySet<LiveMarket> = liveMarkets(),
+  payments: boolean = paymentsEnabled(),
+): LegalDoc {
   const linksLive = live.size > 0;
   return {
     title: "Terms of use",
@@ -54,7 +113,9 @@ export function terms({ name: brand, company }: SiteConfig, live: ReadonlySet<Li
           {
             type: "list",
             items: [
-              `${brand} is in development and free to use within a small monthly allowance.`,
+              payments
+                ? `${brand} is in development. It is free to use within a small monthly allowance, and offers paid design packages.`
+                : `${brand} is in development and free to use within a small monthly allowance.`,
               "The pictures it makes are illustrations. Measure before you buy anything.",
               linksLive
                 ? "We do not sell furniture. When you follow a link to a shop, you buy from the retailer."
@@ -141,14 +202,8 @@ export function terms({ name: brand, company }: SiteConfig, live: ReadonlySet<Li
         ],
       },
       productsSection(live),
-      {
-        heading: "Free allowance and limits",
-        body: [
-          "The service is free. There are no payments and nothing to subscribe to.",
-          "Each account has a free allowance of designs in a calendar month; your account page shows the current number and how many you have used. We also limit what the tools may cost us in a day, and pause them for the rest of that day once the limit is reached.",
-          "The allowance and the limits can change at any time. If paid plans are ever offered, these terms will be updated first and nothing will be charged without your agreement.",
-        ],
-      },
+      allowanceSection(payments),
+      ...(payments ? [cancelSection(company)] : []),
       {
         heading: "Links to retailers",
         body: [
@@ -172,7 +227,9 @@ export function terms({ name: brand, company }: SiteConfig, live: ReadonlySet<Li
       {
         heading: "Our responsibility to you",
         body: [
-          "We provide the service with reasonable care, but it is free, unfinished and provided as it is. We do not promise that it will always be available, that a picture will be accurate, or that a design will be kept for ever.",
+          payments
+            ? "We provide the service with reasonable care. The free service is provided as it is. For paid packages your statutory rights as a consumer apply. We do not promise that the service will always be available, that a picture will be accurate, or that a design will be kept for ever."
+            : "We provide the service with reasonable care, but it is free, unfinished and provided as it is. We do not promise that it will always be available, that a picture will be accurate, or that a design will be kept for ever.",
           "Nothing in these terms limits or excludes our liability where the law does not allow it. That includes liability for death or personal injury caused by our negligence, for fraud, for intent and gross negligence, and any rights you have as a consumer that cannot be taken away.",
           "Apart from that, and as far as the law allows, we are liable only for loss that was a foreseeable result of our breaking a duty that is essential to the service. We are not liable for what you buy from a retailer, for a product that does not fit or look as it did in a picture, or for loss arising from your own breach of these terms.",
         ],

@@ -1,9 +1,10 @@
+import { paymentsEnabled } from "@/billing/config";
 import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
-import type { LegalDoc } from "@/content/legal";
+import type { LegalBlock, LegalDoc } from "@/content/legal";
 import { countryName } from "@/i18n/countries";
 import { LEGAL_UPDATED } from "../en/shared";
-import { contactFactsDe, legalLinkDe, TRANSLATION_NOTE } from "./shared";
+import { contactFactsDe, emailLinkDe, legalLinkDe, TRANSLATION_NOTE } from "./shared";
 
 // The German text of ../en/terms.ts. Change both in the same commit.
 
@@ -41,7 +42,63 @@ function productsSection(live: ReadonlySet<LiveMarket>): { heading: string; body
   };
 }
 
-export function termsDe({ name: brand, company }: SiteConfig, live: ReadonlySet<LiveMarket> = liveMarkets()): LegalDoc {
+/** "Kostenloses Kontingent und Grenzen", oder bei eingeschalteten Zahlungen auch die Pakete. */
+function allowanceSectionDe(payments: boolean): { heading: string; body: LegalBlock[] } {
+  const allowance =
+    "Jedes Konto hat pro Kalendermonat ein kostenloses Kontingent an Entwürfen; Ihre Kontoseite zeigt die aktuelle Zahl und wie viele Sie verbraucht haben. Außerdem begrenzen wir, was uns die Werkzeuge an einem Tag kosten dürfen, und pausieren sie für den Rest des Tages, sobald die Grenze erreicht ist.";
+  if (!payments) {
+    return {
+      heading: "Kostenloses Kontingent und Grenzen",
+      body: [
+        "Der Dienst ist kostenlos. Es gibt keine Zahlungen und nichts zu abonnieren.",
+        allowance,
+        "Das Kontingent und die Grenzen können sich jederzeit ändern. Falls jemals kostenpflichtige Tarife angeboten werden, werden diese Bedingungen vorher aktualisiert, und ohne Ihre Zustimmung wird nichts berechnet.",
+      ],
+    };
+  }
+  return {
+    heading: "Kostenloses Kontingent und kostenpflichtige Pakete",
+    body: [
+      allowance,
+      "Ein Entwurf aus dem kostenlosen Kontingent ist eine Vorschau in geringerer Auflösung. Sie können auch ein Entwurfspaket kaufen. Sie zahlen einmal; es gibt kein Abonnement. Die Pakete sind:",
+      {
+        type: "list",
+        items: [
+          "Basic: ein Entwurf in voller Auflösung für einen Raum, mit grundlegenden Empfehlungen.",
+          "Smart Shopping: drei Entwürfe in voller Auflösung für einen Raum, mit echten Möbeln, einer Einkaufsliste mit Kauflinks und einer Budgetaufteilung.",
+          "Complete Home: bis zu fünfzehn Entwürfe in voller Auflösung für bis zu fünf Räume, mit einem Budget pro Raum und einer Einkaufsliste für die ganze Wohnung.",
+        ],
+      },
+      "Smart Shopping und Complete Home werden nur dort verkauft, wo die Werkzeuge echte Angebote von Händlern platzieren. Die Preisseite zeigt, was für Ihr Land angeboten wird und was jedes Paket kostet.",
+      "Die Preise enthalten die Mehrwertsteuer. Die Zahlung wird von Stripe abgewickelt; wir sehen und speichern Ihre Kartendaten nicht. Ihre Bestellseite zeigt jede Bestellung und ihren Status.",
+      "Was Sie bei uns kaufen, ist nur die Entwurfsleistung. Wir verkaufen keine Möbel: Sie kaufen sie bei den Händlern, zu deren Bedingungen, wie unten beschrieben.",
+      "Die Entwürfe eines Pakets bleiben freigeschaltet, solange das Paket aktiv ist. Wird eine Zahlung vollständig erstattet oder angefochten, werden seine Entwürfe wieder zu Vorschauen.",
+    ],
+  };
+}
+
+/** "Ihr Widerrufsrecht": nur bei eingeschalteten Zahlungen. */
+function cancelSectionDe(company: SiteConfig["company"]): { heading: string; body: LegalBlock[] } {
+  return {
+    heading: "Ihr Widerrufsrecht",
+    body: [
+      "Als Verbraucher haben Sie bei einem Vertrag über digitale Inhalte oder eine digitale Dienstleistung in der Regel 14 Tage Zeit, ihn ohne Angabe von Gründen zu widerrufen.",
+      "Ein Paket beginnt, sobald es bezahlt ist: Seine Entwürfe können sofort erstellt und freigeschaltet werden. Vor dem Bezahlen bestätigen Sie diese Erklärung: „Ich möchte, dass mein Paket sofort beginnt. Mir ist bekannt, dass ich mit Beginn mein Widerrufsrecht von 14 Tagen verliere.“ Weil Sie den sofortigen Beginn verlangen und dies bestätigen, erlischt das Widerrufsrecht mit Beginn des Pakets.",
+      "Ihre gesetzlichen Rechte, wenn die Leistung mangelhaft ist oder nicht der Beschreibung entspricht, bleiben davon unberührt.",
+      [
+        "Wenn bei einem Paket etwas schiefgegangen ist oder Sie eine Erstattung erbitten möchten, schreiben Sie uns an ",
+        emailLinkDe(company.contactEmail),
+        " und nennen Sie das Datum der Bestellung. Wir beantworten jede Anfrage.",
+      ],
+    ],
+  };
+}
+
+export function termsDe(
+  { name: brand, company }: SiteConfig,
+  live: ReadonlySet<LiveMarket> = liveMarkets(),
+  payments: boolean = paymentsEnabled(),
+): LegalDoc {
   const linksLive = live.size > 0;
   const country = countryName(company.country, "de");
 
@@ -56,7 +113,9 @@ export function termsDe({ name: brand, company }: SiteConfig, live: ReadonlySet<
           {
             type: "list",
             items: [
-              `${brand} ist in Entwicklung und im Rahmen eines kleinen monatlichen Kontingents kostenlos nutzbar.`,
+              payments
+                ? `${brand} ist in Entwicklung. Es ist im Rahmen eines kleinen monatlichen Kontingents kostenlos nutzbar und bietet kostenpflichtige Entwurfspakete an.`
+                : `${brand} ist in Entwicklung und im Rahmen eines kleinen monatlichen Kontingents kostenlos nutzbar.`,
               "Die Bilder, die es erstellt, sind Illustrationen. Messen Sie nach, bevor Sie etwas kaufen.",
               linksLive
                 ? "Wir verkaufen keine Möbel. Wenn Sie einem Link zu einem Shop folgen, kaufen Sie beim Händler."
@@ -143,14 +202,8 @@ export function termsDe({ name: brand, company }: SiteConfig, live: ReadonlySet<
         ],
       },
       productsSection(live),
-      {
-        heading: "Kostenloses Kontingent und Grenzen",
-        body: [
-          "Der Dienst ist kostenlos. Es gibt keine Zahlungen und nichts zu abonnieren.",
-          "Jedes Konto hat pro Kalendermonat ein kostenloses Kontingent an Entwürfen; Ihre Kontoseite zeigt die aktuelle Zahl und wie viele Sie verbraucht haben. Außerdem begrenzen wir, was uns die Werkzeuge an einem Tag kosten dürfen, und pausieren sie für den Rest des Tages, sobald die Grenze erreicht ist.",
-          "Das Kontingent und die Grenzen können sich jederzeit ändern. Falls jemals kostenpflichtige Tarife angeboten werden, werden diese Bedingungen vorher aktualisiert, und ohne Ihre Zustimmung wird nichts berechnet.",
-        ],
-      },
+      allowanceSectionDe(payments),
+      ...(payments ? [cancelSectionDe(company)] : []),
       {
         heading: "Links zu Händlern",
         body: [
@@ -174,7 +227,9 @@ export function termsDe({ name: brand, company }: SiteConfig, live: ReadonlySet<
       {
         heading: "Unsere Verantwortung Ihnen gegenüber",
         body: [
-          "Wir erbringen den Dienst mit angemessener Sorgfalt, aber er ist kostenlos, unfertig und wird so bereitgestellt, wie er ist. Wir versprechen nicht, dass er immer verfügbar ist, dass ein Bild zutrifft oder dass ein Entwurf für immer aufbewahrt wird.",
+          payments
+            ? "Wir erbringen den Dienst mit angemessener Sorgfalt. Der kostenlose Dienst wird so bereitgestellt, wie er ist. Für kostenpflichtige Pakete gelten Ihre gesetzlichen Rechte als Verbraucher. Wir versprechen nicht, dass der Dienst immer verfügbar ist, dass ein Bild zutrifft oder dass ein Entwurf für immer aufbewahrt wird."
+            : "Wir erbringen den Dienst mit angemessener Sorgfalt, aber er ist kostenlos, unfertig und wird so bereitgestellt, wie er ist. Wir versprechen nicht, dass er immer verfügbar ist, dass ein Bild zutrifft oder dass ein Entwurf für immer aufbewahrt wird.",
           "Nichts in diesen Bedingungen beschränkt oder schließt unsere Haftung aus, wo das Gesetz es nicht erlaubt. Dazu gehören die Haftung für Tod oder Körperverletzung durch unsere Fahrlässigkeit, für Betrug, für Vorsatz und grobe Fahrlässigkeit sowie alle Rechte, die Ihnen als Verbraucher zustehen und nicht genommen werden können.",
           "Im Übrigen haften wir, soweit das Gesetz es erlaubt, nur für Schäden, die eine vorhersehbare Folge davon waren, dass wir eine für den Dienst wesentliche Pflicht verletzt haben. Wir haften nicht für das, was Sie bei einem Händler kaufen, für ein Produkt, das nicht passt oder anders aussieht als auf einem Bild, oder für Schäden, die aus Ihrem eigenen Verstoß gegen diese Bedingungen entstehen.",
         ],

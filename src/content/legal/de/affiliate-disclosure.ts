@@ -1,3 +1,4 @@
+import { paymentsEnabled } from "@/billing/config";
 import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
@@ -14,6 +15,7 @@ const hasRetailerLinks = getAllDesigns().some((design) =>
 export function affiliateDisclosureDe(
   { name: brand, company }: SiteConfig,
   live: ReadonlySet<LiveMarket> = liveMarkets(),
+  payments: boolean = paymentsEnabled(),
 ): LegalDoc {
   return {
     title: "Hinweis zu Affiliate-Links",
@@ -23,7 +25,7 @@ export function affiliateDisclosureDe(
       {
         heading: "Wie diese Website Geld verdient",
         body: [
-          `${brand} ist kostenlos und soll sich über Affiliate-Provisionen finanzieren. Links aus einer Einkaufsliste zu einem Händler sind Affiliate-Links. Wenn Sie einem davon folgen und einen qualifizierten Kauf tätigen, zahlt der Händler oder das Affiliate-Netzwerk, mit dem er zusammenarbeitet, dem Betreiber dieser Website, ${companyDisplayName(company)}, eine Provision.`,
+          `${payments ? `${brand} hat kostenlose und kostenpflichtige Teile; Links zu Händlern können uns eine Provision einbringen.` : `${brand} ist kostenlos und soll sich über Affiliate-Provisionen finanzieren.`} Links aus einer Einkaufsliste zu einem Händler sind Affiliate-Links. Wenn Sie einem davon folgen und einen qualifizierten Kauf tätigen, zahlt der Händler oder das Affiliate-Netzwerk, mit dem er zusammenarbeitet, dem Betreiber dieser Website, ${companyDisplayName(company)}, eine Provision.`,
         ],
       },
       {

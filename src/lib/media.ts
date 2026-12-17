@@ -32,6 +32,11 @@ export function parseMediaUrl(raw: string): URL | null {
  * address is not shown at all.
  */
 export function mediaSrc(raw: string): string | null {
+  // Pictures this site serves itself: a design's picture through its own
+  // route, and a small preview sent inline. Both pass unchanged.
+  if (/^\/api\/designs\/[0-9a-zA-Z-]+\/picture\?/.test(raw) || raw.startsWith("data:image/jpeg;base64,")) {
+    return raw;
+  }
   const url = parseMediaUrl(raw);
   return url === null ? null : `/api/media?url=${encodeURIComponent(url.href)}`;
 }

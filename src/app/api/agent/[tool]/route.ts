@@ -7,8 +7,11 @@ import { createModelClient } from "@/agent/model";
 import { createProductImageStore } from "@/agent/product-images";
 import { createRenderFn } from "@/agent/render";
 import { agentRequestSchema, describeIssues } from "@/agent/request";
+import { paymentsEnabled } from "@/billing/config";
+import { getBillingSource } from "@/billing/current-source";
 import { loadCatalog } from "@/catalog/live";
 import { getAccountSource } from "@/designs/current-source";
+import { previewDataUrl } from "@/designs/preview";
 import { saveDesign } from "@/designs/store";
 import { getTool } from "@/tools/registry";
 import { getUsageSource } from "@/usage/current-source";
@@ -64,6 +67,17 @@ function eventStream(events: AsyncGenerator<AgentEvent>): ReadableStream<Uint8Ar
  * The order matters: who is asking, then whether the limits allow it, and
  * only then is a model or image client made.
  */
+/**
+ * A free design's picture at preview size, or an empty picture when it cannot
+ * be made: the image service's own address is never shown while payments are on.
+ */
+async function previewOrBlank(imageUrl: string): Promise<string> {
+  return (await previewDataUrl(imageUrl)) ?? BLANK_PICTURE;
+}
+
+/** A transparent 1×1 GIF. */
+const BLANK_PICTURE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
 export async function POST(
   request: Request,
   context: { params: Promise<{ tool: string }> },
@@ -105,11 +119,17 @@ export async function POST(
   // usage store and the account's data are taken hold of here, while the
   // request's cookies can still be read; the stream runs after this returns.
   const usage = await getUsageSource().catch(() => null);
-  const limits = { source: usage };
-  const { locale } = parsed.data;
+  const { locale, project } = parsed.data;
+  // While payments are on, a free design is kept as a preview, and a design
+  // made with a paid project is attached to it; while they are off, nothing
+  // here differs from before.
+  const payments = paymentsEnabled();
+  const billing = payments || project !== undefined ? await getBillingSource().catch(() => null) : null;
+  const limits = project === undefined ? { source: usage } : { source: usage, project, billing };
   const verdict = await checkLimits(session, limits);
   if (!verdict.allowed) {
-    return refuse(verdict.reason === "quota" ? 429 : 503, limitMessage(verdict.reason, locale), verdict.reason);
+    const status = verdict.reason === "quota" ? 429 : verdict.reason.startsWith("project-") ? 409 : 503;
+    return refuse(status, limitMessage(verdict.reason, locale), verdict.reason);
   }
   const accounts = await getAccountSource().catch(() => null);
   const record = usageRecorder({
@@ -151,10 +171,11 @@ export async function POST(
       async afterRender(rendered) {
         await record.render();
         if (accounts === null) {
-          return { designId: null };
+          return payments ? { designId: null, imageUrl: await previewOrBlank(rendered.imageUrl), preview: true } : { designId: null };
         }
+        let saved: { id: string; stored: boolean };
         try {
-          const saved = await saveDesign(
+          saved = await saveDesign(
             {
               userId: session.userId,
               toolSlug: tool.slug,
@@ -164,15 +185,36 @@ export async function POST(
               items: rendered.items,
               total: rendered.total,
               currency: rendered.currency,
+              ...(payments ? { preview: project === undefined } : {}),
             },
             { source: accounts, catalog },
           );
-          return { designId: saved.id };
         } catch (error) {
           // Never the error's message: it can quote an address of a picture.
           console.error(`[agent] a design was not saved to the history: ${describeFailure(error)}`);
-          return { designId: null };
+          return payments ? { designId: null, imageUrl: await previewOrBlank(rendered.imageUrl), preview: true } : { designId: null };
         }
+        if (!payments) {
+          return { designId: saved.id };
+        }
+        if (project !== undefined && billing !== null) {
+          const attached = await billing
+            .attachDesign(project.id, session.userId, saved.id, project.room)
+            .catch(() => "failed" as const);
+          if (attached === "ok") {
+            return { designId: saved.id };
+          }
+          // Another tab took the last right, or the project changed: the
+          // design stays a free preview, without an error.
+          console.error(`[agent] a design was not attached to its project: ${attached}`);
+        }
+        return {
+          designId: saved.id,
+          imageUrl: saved.stored
+            ? `/api/designs/${saved.id}/picture?kind=render`
+            : await previewOrBlank(rendered.imageUrl),
+          preview: true,
+        };
       },
     },
   });

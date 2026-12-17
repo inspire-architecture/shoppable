@@ -69,3 +69,17 @@ describe("mediaSrc", () => {
     expect(mediaSrc("https://fal.media.evil.com/render.jpg")).toBeNull();
   });
 });
+
+describe("mediaSrc for pictures served by this site", () => {
+  it("passes a design picture path and a JPEG data URL through unchanged", () => {
+    expect(mediaSrc("/api/designs/x/picture?kind=render")).toBe("/api/designs/x/picture?kind=render");
+    expect(mediaSrc("data:image/jpeg;base64,AAAA")).toBe("data:image/jpeg;base64,AAAA");
+  });
+
+  it("does not pass other paths or data URLs", () => {
+    expect(mediaSrc("/api/other")).toBeNull();
+    expect(mediaSrc("data:text/html;base64,AAAA")).toBeNull();
+    expect(mediaSrc("//evil.example/api/designs/x")).toBeNull();
+  });
+});
+

@@ -897,6 +897,20 @@ describe("render_room hooks", () => {
     });
   });
 
+  it("shows the picture afterRender gives in place of the image service's, marked as a preview", async () => {
+    const ctx = context({
+      afterRender: async () => ({ designId: "d1", imageUrl: "/api/designs/d1/picture?kind=render", preview: true }),
+    });
+    const { events } = await run("render_room", input, ctx);
+    expect(events.at(-1)).toMatchObject({
+      type: "render",
+      imageUrl: "/api/designs/d1/picture?kind=render",
+      designId: "d1",
+      preview: true,
+    });
+    expect(JSON.stringify(events)).not.toContain(RENDER_URL);
+  });
+
   it("still shows the picture when afterRender fails or saves nothing", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const failing = await run(

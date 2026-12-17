@@ -726,6 +726,9 @@ export const en = {
       // Neither says why, and neither gives a figure.
       paused: "The tools are paused for today. Please come back tomorrow.",
       unavailable: "The tools cannot be used right now. Please try again a little later.",
+      "project-used-up": "Your package has no designs left, so no new picture was made.",
+      "project-rooms": "Your package has no room left for another room. Pick one of its rooms.",
+      "project-unavailable": "This package cannot be used right now, so no new picture was made.",
     },
   },
   notFound: {

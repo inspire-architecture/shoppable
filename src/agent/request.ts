@@ -88,6 +88,9 @@ export const agentRequestSchema = z.strictObject({
       message: "must end with a message from the user",
     }),
   attachments: attachmentsSchema,
+  // A paid project to make the picture with, and the room it is for. Only
+  // sent while payments are on; the server checks the user's rights itself.
+  project: z.strictObject({ id: z.uuid(), room: z.string().trim().min(1).max(60) }).optional(),
 });
 
 export type AgentRequestBody = z.infer<typeof agentRequestSchema>;

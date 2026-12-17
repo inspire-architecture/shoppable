@@ -231,3 +231,79 @@ describe("limitMessage", () => {
     }
   });
 });
+
+describe("checkLimits with a paid project", () => {
+  const PROJECT = { id: "33333333-3333-4333-8333-333333333333", room: "Room 1" };
+
+  function billingWith(result: "ok" | "used-up" | "rooms" | "unavailable") {
+    const calls: unknown[] = [];
+    const billing = {
+      checkProject: async (...args: unknown[]) => {
+        calls.push(args);
+        return result;
+      },
+    } as unknown as import("@/billing/source").BillingSource;
+    return { billing, calls };
+  }
+
+  function full() {
+    state.usage.push(
+      render("2026-11-01T00:00:00.000Z"),
+      render("2026-11-02T00:00:00.000Z"),
+      render("2026-11-03T00:00:00.000Z"),
+    );
+  }
+
+  it("skips the monthly allowance for a project with rights left", async () => {
+    full();
+    const { billing, calls } = billingWith("ok");
+    const verdict = await checkLimits(SAM, { source: memoryUsageSource(state), now, project: PROJECT, billing });
+    expect(verdict).toMatchObject({ allowed: true });
+    expect(calls).toEqual([[SAM.userId, PROJECT.id, PROJECT.room]]);
+  });
+
+  it("names why the project cannot be used", async () => {
+    for (const [result, reason] of [
+      ["used-up", "project-used-up"],
+      ["rooms", "project-rooms"],
+      ["unavailable", "project-unavailable"],
+    ] as const) {
+      const { billing } = billingWith(result);
+      expect(await checkLimits(SAM, { source: memoryUsageSource(state), now, project: PROJECT, billing })).toMatchObject({
+        allowed: false,
+        reason,
+      });
+    }
+  });
+
+  it("refuses a project while payments are off", async () => {
+    expect(
+      await checkLimits(SAM, { source: memoryUsageSource(state), now, project: PROJECT, billing: null }),
+    ).toMatchObject({ allowed: false, reason: "project-unavailable" });
+  });
+
+  it("still applies the day's cap to a project", async () => {
+    state.usage.push(turn("2026-11-30T09:00:00.000Z", 25));
+    const { billing } = billingWith("ok");
+    expect(await checkLimits(SAM, { source: memoryUsageSource(state), now, project: PROJECT, billing })).toMatchObject({
+      allowed: false,
+      reason: "paused",
+    });
+  });
+
+  it("applies the project's rules to an administrator too", async () => {
+    vi.mocked(isAdmin).mockReturnValue(true);
+    const { billing } = billingWith("used-up");
+    expect(await checkLimits(SAM, { source: memoryUsageSource(state), now, project: PROJECT, billing })).toMatchObject({
+      allowed: false,
+      reason: "project-used-up",
+    });
+  });
+
+  it("has a message for each project reason in both languages", () => {
+    for (const reason of ["project-used-up", "project-rooms", "project-unavailable"] as const) {
+      expect(limitMessage(reason, "en").length).toBeGreaterThan(10);
+      expect(limitMessage(reason, "de")).not.toBe(limitMessage(reason, "en"));
+    }
+  });
+});

@@ -203,4 +203,14 @@ describe("RenderResult", () => {
     expect(screen.queryByText(labels.failed)).toBeNull();
     expect(screen.getByRole("img", { name: "The room after AI Interior Design" })).toBeInTheDocument();
   });
+
+  it("shows a preview from this site and offers no full-size link for it", () => {
+    setup({ imageUrl: "/api/designs/d1/picture?kind=render", preview: true });
+    expect(screen.getByRole("img", { name: /AI Interior Design/ })).toHaveAttribute(
+      "src",
+      "/api/designs/d1/picture?kind=render",
+    );
+    expect(screen.queryByRole("link", { name: labels.open })).toBeNull();
+  });
 });
+

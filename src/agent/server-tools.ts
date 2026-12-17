@@ -54,7 +54,13 @@ export type FinishedRender = {
  * to keep it in the user's history. `designId` is the saved design, or null.
  * If it fails, the picture is shown all the same.
  */
-export type AfterRender = (render: FinishedRender) => Promise<{ designId: string | null }>;
+export type AfterRender = (render: FinishedRender) => Promise<{
+  designId: string | null;
+  /** Shown in place of the image service's address, e.g. a preview of a free design. */
+  imageUrl?: string;
+  /** The picture shown is a preview. */
+  preview?: boolean;
+}>;
 
 export type ToolContext = {
   tool: ToolDefinition;
@@ -449,15 +455,28 @@ async function* renderRoom(
   }));
 
   let designId: string | null = null;
+  let shownUrl = imageUrl;
+  let preview = false;
   if (ctx.afterRender) {
     try {
-      designId = (await ctx.afterRender({ imageUrl, photoUrl, items, total, currency })).designId;
+      const after = await ctx.afterRender({ imageUrl, photoUrl, items, total, currency });
+      designId = after.designId;
+      shownUrl = after.imageUrl ?? imageUrl;
+      preview = after.preview === true;
     } catch (error) {
       // The picture exists and the user sees it; only the bookkeeping failed.
       console.error(`[agent] a finished render was not recorded: ${describeFailure(error)}`);
     }
   }
-  yield { type: "render", imageUrl, items, total, currency, ...(designId === null ? {} : { designId }) };
+  yield {
+    type: "render",
+    imageUrl: shownUrl,
+    items,
+    total,
+    currency,
+    ...(designId === null ? {} : { designId }),
+    ...(preview ? { preview: true as const } : {}),
+  };
 
   const list =
     items.length === 0

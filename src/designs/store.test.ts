@@ -1,4 +1,7 @@
 // @vitest-environment node
+import sharp from "sharp";
+import { emptyBillingState, memoryBillingSource, type BillingState } from "@/billing/memory-source";
+import type { BillingSource } from "@/billing/source";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoCatalog } from "@/catalog/demo";
 import { emptyMemoryState, type MemoryState, memorySource } from "./memory-source";
@@ -431,8 +434,8 @@ describe("openDesignPicture", () => {
   });
 
   it("opens the render and the photo of a user's own design", async () => {
-    const render = await openDesignPicture(ANNA, annas.id, "render", { source });
-    const photo = await openDesignPicture(ANNA, annas.id, "photo", { source });
+    const render = await openDesignPicture(ANNA, annas.id, "render", "shown", { source, billing: null });
+    const photo = await openDesignPicture(ANNA, annas.id, "photo", "shown", { source, billing: null });
 
     expect(render?.headers.get("content-type")).toBe("image/jpeg");
     expect(photo).not.toBeNull();
@@ -441,8 +444,8 @@ describe("openDesignPicture", () => {
   it("does not open a picture of another user's design", async () => {
     const spy = vi.spyOn(source, "openPicture");
 
-    expect(await openDesignPicture(ANNA, bens.id, "render", { source })).toBeNull();
-    expect(await openDesignPicture(ANNA, bens.id, "photo", { source })).toBeNull();
+    expect(await openDesignPicture(ANNA, bens.id, "render", "shown", { source, billing: null })).toBeNull();
+    expect(await openDesignPicture(ANNA, bens.id, "photo", "shown", { source, billing: null })).toBeNull();
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -457,8 +460,8 @@ describe("openDesignPicture", () => {
     );
     const spy = vi.spyOn(source, "openPicture");
 
-    expect(await openDesignPicture(ANNA, "00000000-0000-4000-8000-00000000000e", "render", { source })).toBeNull();
-    expect(await openDesignPicture(ANNA, "00000000-0000-4000-8000-00000000000e", "photo", { source })).toBeNull();
+    expect(await openDesignPicture(ANNA, "00000000-0000-4000-8000-00000000000e", "render", "shown", { source, billing: null })).toBeNull();
+    expect(await openDesignPicture(ANNA, "00000000-0000-4000-8000-00000000000e", "photo", "shown", { source, billing: null })).toBeNull();
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -467,6 +470,89 @@ describe("openDesignPicture", () => {
       design({ id: "00000000-0000-4000-8000-00000000000f", stored: false, photoPath: null, renderPath: null }),
     );
 
-    expect(await openDesignPicture(ANNA, "00000000-0000-4000-8000-00000000000f", "render", { source })).toBeNull();
+    expect(await openDesignPicture(ANNA, "00000000-0000-4000-8000-00000000000f", "render", "shown", { source, billing: null })).toBeNull();
+  });
+});
+
+
+describe("openDesignPicture with payments on", () => {
+  const PROJECT = "11111111-0000-4000-8000-000000000001";
+  let billingState: BillingState;
+  let billing: BillingSource;
+
+  async function big(): Promise<Blob> {
+    const bytes = await sharp({ create: { width: 2048, height: 1536, channels: 3, background: "#c8b4a0" } })
+      .jpeg()
+      .toBuffer();
+    return new Blob([new Uint8Array(bytes)], { type: "image/jpeg" });
+  }
+
+  async function widthOf(response: Response | null): Promise<number | undefined> {
+    expect(response).not.toBeNull();
+    return (await sharp(new Uint8Array(await response!.arrayBuffer())).metadata()).width;
+  }
+
+  async function withPicture(patch: Parameters<typeof design>[0]) {
+    const made = design({ id: "00000000-0000-4000-8000-0000000000c1", ...patch });
+    state = stateWith([made]);
+    state.pictures.set(made.renderPath!, await big());
+    source = memorySource(state);
+    return made;
+  }
+
+  beforeEach(() => {
+    billingState = emptyBillingState();
+    billing = memoryBillingSource(billingState);
+  });
+
+  async function activeProject(status: "active" | "revoked" = "active") {
+    billingState.projects.push({
+      id: PROJECT,
+      userId: ANNA,
+      orderId: "o1",
+      packageCode: "smart",
+      name: "Smart Shopping",
+      designsTotal: 3,
+      designsUsed: 1,
+      roomsTotal: 1,
+      budgetBreakdown: true,
+      homeList: false,
+      status,
+      createdAt: "2026-12-17T00:00:00.000Z",
+      rooms: [],
+    });
+  }
+
+  it("serves a free preview at 1024 px as a JPEG, and not at full size", async () => {
+    const made = await withPicture({ preview: true });
+    const shown = await openDesignPicture(ANNA, made.id, "render", "shown", { source, billing });
+    expect(shown?.headers.get("content-type")).toBe("image/jpeg");
+    expect(await widthOf(shown)).toBe(1024);
+    expect(await openDesignPicture(ANNA, made.id, "render", "full", { source, billing })).toBeNull();
+  });
+
+  it("serves a design of an active project at full size, and a preview once it is revoked", async () => {
+    await activeProject("active");
+    const made = await withPicture({ preview: true, projectId: PROJECT, room: "Room 1" });
+    billingState.designs.set(made.id, { userId: ANNA, projectId: PROJECT, room: "Room 1", preview: true });
+    expect(await widthOf(await openDesignPicture(ANNA, made.id, "render", "full", { source, billing }))).toBe(2048);
+    expect(await widthOf(await openDesignPicture(ANNA, made.id, "render", "shown", { source, billing }))).toBe(2048);
+
+    billingState.projects[0].status = "revoked";
+    expect(await widthOf(await openDesignPicture(ANNA, made.id, "render", "shown", { source, billing }))).toBe(1024);
+    expect(await openDesignPicture(ANNA, made.id, "render", "full", { source, billing })).toBeNull();
+  });
+
+  it("serves a design made before payments at full size, with its stored bytes", async () => {
+    const made = await withPicture({ preview: false });
+    const stored = new Uint8Array(await state.pictures.get(made.renderPath!)!.arrayBuffer());
+    const served = await openDesignPicture(ANNA, made.id, "render", "full", { source, billing: null });
+    expect(new Uint8Array(await served!.arrayBuffer())).toEqual(stored);
+  });
+
+  it("always serves the customer's own photo as it was uploaded", async () => {
+    const made = await withPicture({ preview: true });
+    state.pictures.set(made.photoPath!, await big());
+    expect(await widthOf(await openDesignPicture(ANNA, made.id, "photo", "shown", { source, billing }))).toBe(2048);
   });
 });

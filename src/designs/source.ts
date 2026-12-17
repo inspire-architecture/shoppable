@@ -26,8 +26,8 @@ export interface AccountSource {
 
   /** Stores a picture at `path` (`<user id>/<design id>/<file>`). Throws when it cannot. */
   putPicture(path: string, picture: Blob): Promise<void>;
-  /** The picture at `path` as the signed-in user may read it, or null. */
-  openPicture(path: string): Promise<Response | null>;
+  /** The picture at `path`, which must be in the user's own folder; otherwise null. */
+  openPicture(userId: string, path: string): Promise<Response | null>;
   /** Removes pictures. Throws when the storage refuses. */
   removePictures(paths: string[]): Promise<void>;
   /** Removes every picture under the user's folder. Throws when the storage refuses. */

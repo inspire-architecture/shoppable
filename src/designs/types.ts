@@ -53,6 +53,12 @@ export type StoredDesign = {
   currency: Currency | null;
   /** ISO timestamp. */
   createdAt: string;
+  /** The paid project the design was made with; null for a free design. */
+  projectId: string | null;
+  /** The room of the project it belongs to. */
+  room: string | null;
+  /** A free design made while payments are on: shown at preview size unless paid. */
+  preview: boolean;
 };
 
 export type StoredDesignWithItems = StoredDesign & { items: StoredItem[] };
@@ -69,6 +75,8 @@ export type SaveDesignInput = {
   items: RenderedItem[];
   total: number;
   currency: Currency;
+  /** Saved as a free preview: set while payments are on and no project paid for it. */
+  preview?: boolean;
 };
 
 export type PictureKind = "photo" | "render";

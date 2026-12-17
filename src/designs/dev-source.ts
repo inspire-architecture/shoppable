@@ -44,6 +44,9 @@ function seed(mode: DevFakeMode): MemoryState {
     const made = new Date(Date.now() - DAYS_AGO[index % DAYS_AGO.length] * 86_400_000);
     const design: StoredDesignWithItems = {
       id: uuid(index),
+      projectId: null,
+      room: null,
+      preview: false,
       userId: DEV_USER.id,
       toolSlug: TOOL_OF[example.slug] ?? "interior-design",
       settings: {

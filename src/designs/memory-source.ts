@@ -78,7 +78,10 @@ export function memorySource(
       state.pictures.set(path, picture);
     },
 
-    async openPicture(path) {
+    async openPicture(userId, path) {
+      if (!path.startsWith(`${userId}/`)) {
+        return null;
+      }
       const picture = state.pictures.get(path) ?? (await readPicture(path));
       return picture === null
         ? null

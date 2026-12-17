@@ -8,6 +8,8 @@ import { GET } from "./route";
 
 vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/designs/current-source", () => ({ getAccountSource: vi.fn() }));
+// Payments are off unless a test says otherwise.
+vi.mock("@/billing/current-source", () => ({ getBillingSource: vi.fn(async () => null) }));
 
 const annas = design({ id: "00000000-0000-4000-8000-00000000000a" });
 const bens = design({ id: "00000000-0000-4000-8000-0000000000b1", userId: BEN });
@@ -139,5 +141,21 @@ describe("GET /api/designs/[id]/picture", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect((await get(annas.id)).status).toBe(404);
+  });
+
+  it("serves the full size with size=full and offers it as a download", async () => {
+    signIn(ANNA);
+    const full = await get(annas.id, "?kind=render&size=full&download=1");
+    expect(full.status).toBe(200);
+    expect(full.headers.get("content-disposition")).toBe(`attachment; filename="design-${annas.id}.jpg"`);
+    expect((await get(annas.id, "?kind=render")).headers.get("content-disposition")).toBe("inline");
+  });
+
+  it("answers 404 to size=full for a free preview", async () => {
+    signIn(ANNA);
+    const preview = design({ id: "00000000-0000-4000-8000-0000000000a9", preview: true });
+    state.designs.push(preview);
+    const response = await get(preview.id, "?kind=render&size=full");
+    expect(response.status).toBe(404);
   });
 });

@@ -6,8 +6,10 @@ import type { Profile, StoredDesign, StoredDesignWithItems, StoredItem } from ".
 // The account data of the Supabase project. `user` is the client that acts as
 // the signed-in visitor: row-level security applies to everything it does, and
 // on top of that every query here names the user's id. `service` holds the
-// service-role key and is used for three things only: putting pictures into
-// the private bucket, taking them out, and deleting the user.
+// service-role key and is used for writing designs (customers may only read
+// theirs, so that nobody can mark their own design as paid), for the pictures
+// in the private bucket, and for deleting the user. Every service call names
+// the user's id or checks that a path lies in the user's folder.
 //
 // Errors thrown here carry a fixed message. A database or storage message can
 // quote a row or a path, so it is never passed on.
@@ -17,7 +19,7 @@ const BUCKET = "designs";
 const SIGNED_URL_SECONDS = 60;
 
 const DESIGN_COLUMNS =
-  "id, user_id, tool_slug, settings, title, photo_path, render_path, stored, total, currency, created_at";
+  "id, user_id, tool_slug, settings, title, photo_path, render_path, stored, total, currency, created_at, project_id, room, preview";
 const ITEM_COLUMNS =
   "id, position, product_id, name, category, price, quantity, currency, illustrative, retailer, url";
 
@@ -46,6 +48,10 @@ const designRow = z.object({
   total: z.coerce.number().nullable(),
   currency,
   created_at: z.string(),
+  // Absent before migration 0003: a design is then free and full size.
+  project_id: z.string().nullable().optional(),
+  room: z.string().nullable().optional(),
+  preview: z.boolean().nullable().optional(),
 });
 
 const itemRow = z.object({
@@ -85,6 +91,9 @@ function toDesign(raw: unknown): StoredDesign | null {
     total: row.total,
     currency: row.currency,
     createdAt: iso(row.created_at),
+    projectId: row.project_id ?? null,
+    room: row.room ?? null,
+    preview: row.preview === true,
   };
 }
 
@@ -149,7 +158,10 @@ export function supabaseSource(user: SupabaseClient, service: SupabaseClient | n
     },
 
     async insertDesign(design, items) {
-      const { error } = await user.from("designs").insert({
+      if (service === null) {
+        throw new Error("The design could not be saved");
+      }
+      const { error } = await service.from("designs").insert({
         id: design.id,
         user_id: design.userId,
         tool_slug: design.toolSlug,
@@ -161,6 +173,7 @@ export function supabaseSource(user: SupabaseClient, service: SupabaseClient | n
         total: design.total,
         currency: design.currency,
         created_at: design.createdAt,
+        preview: design.preview,
       });
       if (error) {
         throw new Error("The design could not be saved");
@@ -168,7 +181,7 @@ export function supabaseSource(user: SupabaseClient, service: SupabaseClient | n
       if (items.length === 0) {
         return;
       }
-      const { error: itemsError } = await user.from("design_items").insert(
+      const { error: itemsError } = await service.from("design_items").insert(
         items.map((item) => ({
           id: item.id,
           design_id: design.id,
@@ -186,7 +199,7 @@ export function supabaseSource(user: SupabaseClient, service: SupabaseClient | n
       );
       if (itemsError) {
         // A design without its list would be half a design: take it out again.
-        await user.from("designs").delete().eq("id", design.id).eq("user_id", design.userId);
+        await service.from("designs").delete().eq("id", design.id).eq("user_id", design.userId);
         throw new Error("The design's items could not be saved");
       }
     },
@@ -254,10 +267,14 @@ export function supabaseSource(user: SupabaseClient, service: SupabaseClient | n
       }
     },
 
-    async openPicture(path) {
-      // Signed as the visitor, so the bucket's policy decides: a path outside
-      // the visitor's own folder is not signed at all.
-      const { data, error } = await user.storage.from(BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
+    async openPicture(userId, path) {
+      // Customers cannot read the bucket themselves (migration 0003), so that
+      // a paid-for picture is only ever served through the picture route. The
+      // path must lie in the user's own folder before the service role signs it.
+      if (service === null || !path.startsWith(`${userId}/`) || path.split("/").includes("..")) {
+        return null;
+      }
+      const { data, error } = await service.storage.from(BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
       if (error || !data?.signedUrl) {
         return null;
       }

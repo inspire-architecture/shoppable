@@ -62,6 +62,9 @@ export function design(patch: Partial<StoredDesignWithItems> = {}): StoredDesign
     total: 896,
     currency: "GBP",
     createdAt: "2026-11-20T10:00:00.000Z",
+    projectId: null,
+    room: null,
+    preview: false,
     items: [
       {
         id: `${id.slice(0, -1)}a`,

@@ -18,8 +18,9 @@ Create a project at supabase.com in an EU region. Note the project reference
 
 ## 2. Run the migration
 
-Paste `migrations/0001_accounts.sql` into the SQL editor and run it, or link
-the project with the Supabase CLI and run `supabase db push`. It creates the
+Paste `migrations/0001_accounts.sql`, then `0002_products.sql` and
+`0003_payments.sql`, into the SQL editor and run them in order, or link the
+project with the Supabase CLI and run `supabase db push`. It creates the
 nine tables, the trigger that gives every new user a profile, the row-level
 security policies, the ten `admin_*` views and the private bucket `designs`.
 It can be run again without harm.
@@ -130,17 +131,21 @@ longer read and can be deleted from the host's settings.
 
 - `profiles`: one row per user (name, market), created by a trigger when the
   user is created.
-- `designs` and `design_items`: a user's history. The site reads and writes
-  them with the anon key and the user's session, so row-level security
-  applies; every query also names the user's id, taken from the session.
+- `designs` and `design_items`: a user's history. The site reads them with
+  the anon key and the user's session, so row-level security applies; every
+  query also names the user's id, taken from the session. Since 0003 only the
+  server writes them, with the service role: whether a design is paid
+  (`project_id`, `preview`) must not be the user's to change. A user may still
+  delete their own designs.
 - Bucket `designs` (private): the room photo and the render of each design,
   at `<user id>/<design id>/photo.jpg` and `render.jpg`. The image service
   deletes its own copies after a day, so they are copied here when a design
-  is saved. A user may read the objects under their own folder; only the
-  server, with the service role, writes and removes them. Pictures reach the
+  is saved. Since 0003 only the server, with the service role, reads,
+  writes and removes them: the full-size render is a paid deliverable. Pictures reach the
   browser through `/api/designs/<id>/picture`, which checks the session,
-  has the storage sign the path for a minute and passes the bytes on. The
-  browser never sees a Supabase address.
+  has the storage sign the path for a minute and passes the bytes on (a
+  1024 px preview for a free design while payments are on). The browser
+  never sees a Supabase address.
 - `usage_events`: one row per model turn of a tool (user, tool, model, input
   and output tokens, cost in US dollars) and one per picture made (the fixed
   price of a render). The monthly allowance counts a user's `render` rows of
@@ -153,9 +158,9 @@ longer read and can be deleted from the host's settings.
   address, the design and product it belongs to, the retailer, and the user
   when signed in.
 - `design_items.id` doubles as the id of the item's outbound link.
-- `subscriptions`, `payments`, `affiliate_orders`: created now and read by the
-  admin panel, which shows them empty; nothing writes to them until payments
-  and an affiliate network are connected.
+- `subscriptions`, `affiliate_orders`: created now and read by the admin
+  panel, which shows them empty; nothing writes to them yet.
+- `payments`: one row per paid order (0003), written by the payment webhook.
 - All of these and the `admin_*` views are closed to everyone but the service
   role.
 
@@ -229,6 +234,43 @@ set the variable before a deployment, not after. Have the English and German
 texts with real products reviewed before switching a market on, and set
 `LEGAL_UPDATED` (src/content/legal/en/shared.ts) to the day they take effect.
 
+## Paid packages (0003)
+
+`migrations/0003_payments.sql` adds the tables for paid design packages:
+
+- `package_prices`: the price of each package per currency, including tax, in
+  minor units. Seeded with EUR 490, 990 and 2490; there are no GBP prices
+  until the admin sets them.
+- `orders`: one row per Checkout, with the amount copied from the price when
+  the order is made, the customer's email, the consent time and the Stripe
+  ids. Kept when the account is deleted (`user_id` becomes null), for tax
+  records.
+- `projects` and `project_rooms`: what a paid order buys (designs and rooms
+  left, and the chosen design of each room). `designs` gains `project_id`,
+  `room` and `preview`.
+- `stripe_events`: each webhook event once, so that a repeated event does
+  nothing.
+
+All of them are for the service role only. The changes of state are
+functions, each one transaction with row locks: `fulfil_order`,
+`attach_design`, `check_project`, `record_refund` and `set_project_status`.
+0003 also stops a signed-in user from inserting or updating designs and from
+reading the bucket (see "What is stored where").
+
+`tests/payments.sql` checks the functions (a repeated or mismatched payment, a
+foreign session, an expired order paid later, rooms and designs used up,
+partial and full refunds, disputes), that a signed-in user reads none of the
+billing tables and cannot mark a design as paid, and that deleting an account
+keeps its orders. `tests/payments-race.sh` runs two fulfilments of one order,
+and two uses of a project's last design, at the same moment: one of each must
+win. Run them with every migration applied:
+
+```
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0003_payments.sql
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/payments.sql
+PSQL='psql roomlinq_rls' bash supabase/tests/payments-race.sh
+```
+
 ## Tests of the schema
 
 `tests/rls.sql` checks, as two users and as a visitor who is not signed in,
@@ -250,6 +292,8 @@ roles, `auth.users`, `auth.uid()` and storage tables:
 createdb roomlinq_rls
 psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/local-stub.sql
 psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0001_accounts.sql
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0002_products.sql
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0003_payments.sql
 psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/rls.sql
 ```
 

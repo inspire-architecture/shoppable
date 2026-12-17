@@ -1,4 +1,7 @@
--- Row-level security tests for migrations/0001_accounts.sql.
+-- Row-level security tests for migrations/0001_accounts.sql, as changed by
+-- 0003_payments.sql: since 0003 a signed-in user no longer inserts or updates
+-- designs and their items, and no longer reads the bucket; the server does both
+-- with the service role. Apply every migration before running it.
 --
 -- Run with psql against a database that has the migration applied and that
 -- you can throw away: a local `supabase start` stack, or plain Postgres
@@ -177,17 +180,21 @@ begin
   assert (select count(*) from public.design_items where design_id = ben_design) = 0, 'Anna sees Ben''s items';
 
   -- Writes to Ben's rows change nothing.
-  update public.designs set title = 'taken over' where id = ben_design;
-  get diagnostics n = row_count;
-  assert n = 0, 'Anna updated Ben''s design';
+  begin
+    update public.designs set title = 'taken over' where id = ben_design;
+    raise exception 'TEST FAILED: Anna updated a design';
+  exception when insufficient_privilege then null;
+  end;
 
   delete from public.designs where id = ben_design;
   get diagnostics n = row_count;
   assert n = 0, 'Anna deleted Ben''s design';
 
-  update public.design_items set name = 'taken over' where design_id = ben_design;
-  get diagnostics n = row_count;
-  assert n = 0, 'Anna updated Ben''s items';
+  begin
+    update public.design_items set name = 'taken over' where design_id = ben_design;
+    raise exception 'TEST FAILED: Anna updated items';
+  exception when insufficient_privilege then null;
+  end;
 
   delete from public.design_items where design_id = ben_design;
   get diagnostics n = row_count;
@@ -233,21 +240,27 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  -- Her own rows: she may insert, update and delete.
-  insert into public.designs (id, user_id, tool_slug, title)
-  values ('a0000000-0000-4000-8000-000000000002', anna, 'style-transfer', 'Second design');
-  insert into public.design_items (design_id, position, name)
-  values ('a0000000-0000-4000-8000-000000000002', 0, 'A lamp');
-  update public.designs set title = 'Renamed' where id = 'a0000000-0000-4000-8000-000000000002';
-  get diagnostics n = row_count;
-  assert n = 1, 'Anna could not update her own design';
+  -- Her own designs: only the server writes them (0003), so that she cannot
+  -- mark one as paid. She may still update her profile.
+  begin
+    insert into public.designs (id, user_id, tool_slug, title)
+    values ('a0000000-0000-4000-8000-000000000002', anna, 'style-transfer', 'Second design');
+    raise exception 'TEST FAILED: Anna inserted a design';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.designs set title = 'Renamed' where id = anna_design;
+    raise exception 'TEST FAILED: Anna updated her own design';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.design_items (design_id, position, name) values (anna_design, 9, 'A lamp');
+    raise exception 'TEST FAILED: Anna inserted an item into her own design';
+  exception when insufficient_privilege then null;
+  end;
   update public.profiles set display_name = 'Anna L.', market = 'DE' where id = anna;
   get diagnostics n = row_count;
   assert n = 1, 'Anna could not update her own profile';
-  delete from public.designs where id = 'a0000000-0000-4000-8000-000000000002';
-  get diagnostics n = row_count;
-  assert n = 1, 'Anna could not delete her own design';
-  assert (select count(*) from public.design_items) = 1, 'deleting a design did not delete its items';
 
   -- A market the site does not have is refused by the table itself.
   begin
@@ -296,17 +309,15 @@ begin
 end;
 $$;
 
--- Storage: she can read the objects under her own folder, and only those;
--- she cannot add, change or remove any object, not even her own.
+-- Storage: since 0003 she reads no object, not even her own (the server
+-- serves her pictures and decides their size); she cannot add, change or
+-- remove any object either.
 do $$
 declare
   n int;
 begin
-  assert (select count(*) from storage.objects where bucket_id = 'designs') = 2,
-    'Anna does not see exactly her two pictures';
-  assert (select count(*) from storage.objects
-          where bucket_id = 'designs' and name like 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/%') = 0,
-    'Anna sees Ben''s pictures';
+  assert (select count(*) from storage.objects where bucket_id = 'designs') = 0,
+    'Anna reads pictures straight from the bucket';
 
   begin
     insert into storage.objects (bucket_id, name)
@@ -351,11 +362,8 @@ begin
     'Ben sees Anna''s design';
   assert (select name from public.design_items) = 'Ben''s table', 'Ben''s items were changed by Anna';
   assert (select display_name from public.profiles) = 'Ben Test', 'Ben''s profile was changed by Anna';
-  assert (select count(*) from storage.objects where bucket_id = 'designs') = 2,
-    'Ben does not see exactly his two pictures';
-  assert (select count(*) from storage.objects
-          where bucket_id = 'designs' and name like 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/%') = 0,
-    'Ben sees Anna''s pictures';
+  assert (select count(*) from storage.objects where bucket_id = 'designs') = 0,
+    'Ben reads pictures straight from the bucket';
 end;
 $$;
 

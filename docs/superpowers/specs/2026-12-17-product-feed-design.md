@@ -37,6 +37,8 @@ switching to a real feed is configuration, not code.
 ## Non-goals
 
 - No admin UI or dashboard for imports; the report goes to the terminal.
+- No market is switched on by this stage; that is the owner's step once a
+  real feed is imported and the legal texts are approved.
 - No scheduled runs (a cron job comes once a real feed exists).
 - No adapters other than Awin.
 - No AI enrichment: styles are not guessed, descriptions are not rewritten.
@@ -253,7 +255,34 @@ npm run import:feed -- --network awin --market GB --url-env AWIN_FEED_URL_GB
 - A saved design keeps the name, price and link it was saved with. A later
   import does not rewrite history.
 
-### 7. Tests
+### 7. Customer-facing and legal text
+
+*(The owner decided on 2026-12-17: "Да, подготви ги". The texts are drafted
+in this stage. The owner or their lawyer approves them before any market is
+switched on.)*
+
+- **Shared source.** One helper reads `LIVE_CATALOG_MARKETS`. The catalogue
+  and the legal pages both use it, so they cannot disagree. With no market
+  switched on, every text stays exactly as it is today.
+- **Terms of use, EN and DE** (`src/content/legal/{en,de}/terms.ts`, section
+  "Example designs and demo products"). When at least one market is on, the
+  section names those markets and says:
+  - the products placed there are real offers from the named retailers,
+    reached through affiliate links;
+  - the retailer is the seller, and its site is what counts;
+  - name, price, stock and delivery are as the retailer last reported, and
+    can change before purchase;
+  - we never buy anything on the user's behalf;
+  - in the other markets, products stay illustrative, with today's wording.
+- **Affiliate disclosure, EN and DE.** `hasRetailerLinks` is also true when a
+  market is switched on. The existing "links are live" wording then shows.
+- **Other screens.** `LEGAL_UPDATED` moves to the date of the change. The
+  file-header comments and the admin dictionary lines that say "demo catalogue
+  only" are updated to match.
+- **Review.** The PR lists the new paragraphs side by side in EN and DE for
+  the owner's legal review. This is not legal advice.
+
+### 8. Tests
 
 - **Unit tests** (Vitest) cover:
   - the CSV reader: quotes, embedded newlines and commas, gzip, a broken line;
@@ -265,6 +294,8 @@ npm run import:feed -- --network awin --market GB --url-env AWIN_FEED_URL_GB
     `--force`;
   - the live catalogue: mapping, the demo fallback, no mixing, the cache, and
     the cache surviving a database error;
+  - the market switch, and the legal texts with no market, one market and
+    both markets switched on;
   - `toCandidate` with live fields.
 - **Fixture:** `src/feeds/fixtures/awin-sample.csv`, a hand-written, clearly
   fictitious feed of about 20 rows, covering each rule. It names no real

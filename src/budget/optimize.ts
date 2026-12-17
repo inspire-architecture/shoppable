@@ -130,20 +130,45 @@ function valueOf(kind: PackageKind, e: Eligible, heroes: ReadonlySet<Category>):
 }
 
 /**
+ * What a line costs for choosing it. With `withFee`, the product's merchant
+ * fee is added to every line from that merchant. That can count one fee
+ * twice, never less than once, so a selection that fits on these costs also
+ * fits on its exact total.
+ */
+function lineCost(e: Eligible, quantity: number, withFee: boolean): number {
+  const fee = withFee && e.merchantId !== null && e.merchantFeeMinor !== null ? e.merchantFeeMinor : 0;
+  return e.unitCostMinor * quantity + fee;
+}
+
+/** The lower exact total wins; on a tie, the first. */
+function cheaper(a: PackageLine[] | null, b: PackageLine[] | null): PackageLine[] | null {
+  if (a === null) return b;
+  if (b === null) return a;
+  return exactTotal(b) < exactTotal(a) ? b : a;
+}
+
+/**
  * Best Value: the cheapest piece meeting the style floor in every required
- * category; optional categories stay empty.
+ * category; optional categories stay empty. Pieces are ranked once without
+ * and once with their merchant fee, and the selection with the lower exact
+ * total is kept, so a fee cannot make a dearer-looking choice win.
  */
 function cheapestLines(eligible: Eligible[], brief: Brief, styleFloor: number): PackageLine[] | null {
+  return cheaper(rankedLines(eligible, brief, styleFloor, false), rankedLines(eligible, brief, styleFloor, true));
+}
+
+function rankedLines(eligible: Eligible[], brief: Brief, styleFloor: number, withFee: boolean): PackageLine[] | null {
   const lines: PackageLine[] = [];
   for (const need of [...brief.required].sort(byPriorityThenName)) {
     let best: Eligible | null = null;
     for (const e of eligible) {
       if (e.category !== need.category || e.styleScore < styleFloor) continue;
+      const cost = lineCost(e, need.quantity, withFee);
+      const bestCost = best === null ? 0 : lineCost(best, need.quantity, withFee);
       if (
         best === null ||
-        e.unitCostMinor < best.unitCostMinor ||
-        (e.unitCostMinor === best.unitCostMinor &&
-          e.styleScore + e.qualityScore > best.styleScore + best.qualityScore)
+        cost < bestCost ||
+        (cost === bestCost && e.styleScore + e.qualityScore > best.styleScore + best.qualityScore)
       ) {
         best = e;
       }
@@ -164,6 +189,7 @@ function knapsackLines(
   eligible: Eligible[],
   brief: Brief,
   capacityUnits: number,
+  withFee: boolean,
 ): PackageLine[] | null {
   if (capacityUnits < 0) return null;
   const heroes = heroCategories(brief.roomType);
@@ -174,7 +200,9 @@ function knapsackLines(
   value[0] = 0;
   // choice[k][j]: the index in `eligible` chosen for step k when ending at j, or -1 for none.
   const choice: Int32Array[] = [];
-  const costUnits = eligible.map((e) => wholeUnitsUp(money(e.unitCostMinor, brief.budget.currency)));
+  // A whole line (all its pieces) is rounded up once, not each piece.
+  const units = (e: Eligible, quantity: number): number =>
+    wholeUnitsUp(money(lineCost(e, quantity, withFee), brief.budget.currency));
 
   for (const { need, required } of steps) {
     const next = new Float64Array(width).fill(-Infinity);
@@ -190,7 +218,7 @@ function knapsackLines(
     for (let i = 0; i < eligible.length; i++) {
       const e = eligible[i];
       if (e.category !== need.category) continue;
-      const cost = costUnits[i] * need.quantity;
+      const cost = units(e, need.quantity);
       if (cost > capacityUnits) continue;
       const v = valueOf(kind, e, heroes);
       for (let j = 0; j + cost < width; j++) {
@@ -219,14 +247,14 @@ function knapsackLines(
     if (i === -1) continue;
     const quantity = steps[k].need.quantity;
     lines.push(toLine(eligible[i], quantity));
-    j -= costUnits[i] * quantity;
+    j -= units(eligible[i], quantity);
   }
   return lines.reverse();
 }
 
 /**
- * The lines of one package within `capacityUnits`, merchant fees included,
- * or null when none fits.
+ * The lines of one package whose exact total, merchant fees included, is at
+ * most spendable, or null when none fits.
  */
 export function packageFor(
   kind: PackageKind,
@@ -234,14 +262,37 @@ export function packageFor(
   brief: Brief,
   capacityUnits: number,
 ): PackageLine[] | null {
-  const limitMinor = capacityUnits * 100;
+  const limitMinor = limits(brief).spendable.minor;
   if (kind === "best-value") {
     const lines = cheapestLines(eligible, brief, BEST_VALUE_STYLE_FLOOR);
     return lines !== null && exactTotal(lines) <= limitMinor ? lines : null;
   }
+  // Two solves: one on prices alone, tightened while fees push it over, and
+  // one with every fee already counted, which always fits when it finds
+  // anything. The higher value wins; on a tie, the lower total.
+  const plain = resolveForFees(kind, eligible, brief, capacityUnits, limitMinor);
+  const feeAware = knapsackLines(kind, eligible, brief, capacityUnits, true);
+  const fitting = feeAware !== null && exactTotal(feeAware) <= limitMinor ? feeAware : null;
+  if (plain === null || fitting === null) return plain ?? fitting;
+  const heroes = heroCategories(brief.roomType);
+  const valueOfLines = (lines: PackageLine[]): number =>
+    lines.reduce((s, l) => s + valueOf(kind, eligible.find((e) => e.productId === l.productId)!, heroes), 0);
+  const a = valueOfLines(plain);
+  const b = valueOfLines(fitting);
+  if (a !== b) return b > a ? fitting : plain;
+  return cheaper(plain, fitting);
+}
+
+function resolveForFees(
+  kind: "balanced" | "premium",
+  eligible: Eligible[],
+  brief: Brief,
+  capacityUnits: number,
+  limitMinor: number,
+): PackageLine[] | null {
   let capacity = capacityUnits;
   for (let attempt = 0; attempt <= MAX_FEE_RESOLVES; attempt++) {
-    const lines = knapsackLines(kind, eligible, brief, capacity);
+    const lines = knapsackLines(kind, eligible, brief, capacity, false);
     if (lines === null) return null;
     const total = exactTotal(lines);
     if (total <= limitMinor) return lines;

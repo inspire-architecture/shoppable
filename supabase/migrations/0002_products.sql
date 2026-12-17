@@ -102,10 +102,15 @@ create policy "merchants: anyone reads active" on public.merchants
   for select to anon, authenticated
   using (active);
 
+-- A product is shown only while it and its merchant are both active. The
+-- merchants policy limits the subquery to active merchants as well.
 drop policy if exists "products: anyone reads active" on public.products;
 create policy "products: anyone reads active" on public.products
   for select to anon, authenticated
-  using (active);
+  using (
+    active
+    and exists (select 1 from public.merchants m where m.id = merchant_id and m.active)
+  );
 
 -- product_prices has row-level security on, no grant to anon or
 -- authenticated and no policy: only the service role, which bypasses it, can

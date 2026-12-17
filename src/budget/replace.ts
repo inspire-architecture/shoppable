@@ -14,7 +14,13 @@ export type ReplaceResult =
   | { status: "over-budget"; overage: Money; alternatives: PackageLine[] }
   | {
       status: "invalid";
-      reason: "unknown-product" | "not-eligible" | "category-mismatch" | "category-not-selected";
+      reason:
+        | "unknown-product"
+        | "not-eligible"
+        | "category-mismatch"
+        | "category-not-selected"
+        | "category-not-requested"
+        | "duplicate-selection";
     };
 
 const MAX_ALTERNATIVES = 5;
@@ -35,7 +41,20 @@ export function replace(
   if (wanted === undefined || selection.some((s) => !known.has(s.productId))) {
     return { status: "invalid", reason: "unknown-product" };
   }
-  if (wanted.category !== category) return { status: "invalid", reason: "category-mismatch" };
+  if (wanted.category !== category || selection.some((s) => known.get(s.productId)!.category !== s.category)) {
+    return { status: "invalid", reason: "category-mismatch" };
+  }
+  const requested = new Set([...brief.required, ...brief.optional].map((n) => n.category));
+  if (!requested.has(category) || selection.some((s) => !requested.has(s.category))) {
+    return { status: "invalid", reason: "category-not-requested" };
+  }
+  // The selection is the client's: one product per category, each product once.
+  if (
+    new Set(selection.map((s) => s.category)).size !== selection.length ||
+    new Set(selection.map((s) => s.productId)).size !== selection.length
+  ) {
+    return { status: "invalid", reason: "duplicate-selection" };
+  }
   if (!selection.some((s) => s.category === category)) {
     return { status: "invalid", reason: "category-not-selected" };
   }

@@ -35,6 +35,13 @@ function req(body: unknown, headers: Record<string, string> = {}): Request {
 }
 
 describe("POST /api/budget/packages", () => {
+  it("gives the same answer whatever order the ids come in, unknown ids included", async () => {
+    const ids = [...LIVING_ROOM_GB, "zz-not-a-product", "aa-not-a-product"];
+    const a = await (await POST(req({ ...validBody, productIds: ids }))).text();
+    const b = await (await POST(req({ ...validBody, productIds: [...ids].reverse() }))).text();
+    expect(b).toBe(a);
+  });
+
   it("returns packages within the budget for the demo catalogue", async () => {
     const res = await POST(req(validBody));
     expect(res.status).toBe(200);

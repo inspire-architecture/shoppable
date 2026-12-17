@@ -34,7 +34,10 @@ values
   ('c0000000-0000-4000-8000-000000000001', 'rls-open', 'DE', 'rls-test', 'open-1', 'Open sofa', 'sofa',
    49900, 'EUR', 'https://example.com/open-sofa', true),
   ('c0000000-0000-4000-8000-000000000002', 'rls-closed', 'DE', 'rls-test', 'closed-1', 'Hidden sofa', 'sofa',
-   59900, 'EUR', 'https://example.com/hidden-sofa', false);
+   59900, 'EUR', 'https://example.com/hidden-sofa', false),
+  -- Active itself, but its merchant is not: it must stay hidden too.
+  ('c0000000-0000-4000-8000-000000000003', 'rls-closed', 'DE', 'rls-test', 'closed-2', 'Orphan sofa', 'sofa',
+   69900, 'EUR', 'https://example.com/orphan-sofa', true);
 
 insert into public.product_prices (product_id, price_minor, currency, availability)
 values ('c0000000-0000-4000-8000-000000000001', 49900, 'EUR', 'in-stock');
@@ -129,6 +132,8 @@ begin
   assert (select count(*) from public.products where source = 'rls-test' and active) = 2,
     'a visitor does not see the active products';
   assert (select count(*) from public.products where not active) = 0, 'a visitor sees an inactive product';
+  assert (select count(*) from public.products where merchant_id = 'rls-closed') = 0,
+    'a visitor sees a product of an inactive merchant';
 
   begin
     perform count(*) from public.product_prices;
@@ -165,6 +170,8 @@ do $$
 begin
   assert (select count(*) from public.merchants) = 1, 'a signed-in user does not see exactly the active merchant';
   assert (select count(*) from public.products where not active) = 0, 'a signed-in user sees an inactive product';
+  assert (select count(*) from public.products where merchant_id = 'rls-closed') = 0,
+    'a signed-in user sees a product of an inactive merchant';
   assert (select count(*) from public.products where source_product_id = 'open-1') = 1,
     'a signed-in user does not see the active product';
 

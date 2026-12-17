@@ -19,5 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const { candidates, unknown } = loadCandidates(r);
   const result = optimize(candidates, toBrief(r));
-  return json({ ...result, excluded: [...unknown, ...result.excluded] });
+  // Unknown ids come in request order; sorted, the answer does not depend on it.
+  const unknownSorted = [...unknown].sort((a, b) => (a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0));
+  return json({ ...result, excluded: [...unknownSorted, ...result.excluded] });
 }

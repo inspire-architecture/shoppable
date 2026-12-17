@@ -1,3 +1,4 @@
+import type { Delivery } from "@/budget/types";
 import type { DesignItem } from "@/content/designs";
 
 /** Every product category, in the order of the design schema. */
@@ -33,6 +34,15 @@ export type Product = {
   url: string | null;
   /** True for example products that no retailer sells. Shown as a label. */
   illustrative: boolean;
+  // Set on every product from a retailer feed (src/catalog/live.ts), never on
+  // demo products: the exact price in cents or pence, and what the feed said
+  // about delivery, stock and the merchant. Unknown stays unknown.
+  priceMinor?: number;
+  delivery?: Delivery;
+  availability?: "in-stock" | "out-of-stock" | "unknown";
+  merchantId?: string;
+  /** The merchant's delivery fee per order, or null when the feed does not state one. */
+  merchantFeeMinor?: number | null;
 };
 
 export type CatalogQuery = {
@@ -49,8 +59,8 @@ export type CatalogQuery = {
 };
 
 /**
- * Where the agents get products from. The demo catalogue implements it now;
- * a retailer feed replaces it later without changes to the agents.
+ * Where the agents get products from: the demo catalogue, or, for a market
+ * switched on, the products imported from retailer feeds (src/catalog/live.ts).
  */
 export interface Catalog {
   /** Matching products of one market, cheapest first. */

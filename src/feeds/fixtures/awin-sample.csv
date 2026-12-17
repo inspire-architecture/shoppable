@@ -1,0 +1,20 @@
+aw_product_id,merchant_product_id,merchant_id,merchant_name,product_name,description,merchant_category,category_name,search_price,store_price,rrp_price,currency,delivery_cost,in_stock,stock_status,merchant_deep_link,aw_deep_link,merchant_image_url,aw_image_url,colour,dimensions
+1001,MM-SOFA-1,501,Musterhaus Möbel,Samtsofa Oslo,"Dreisitzer, Samt",Wohnzimmer > Sofas,Sofas,899.00,899.00,999.00,EUR,0,1,,https://musterhaus.example/sofa-oslo,https://www.awin1.example/cread.php?p=1001,https://musterhaus.example/img/sofa-oslo.jpg,,Grün,W200 x D90 x H80 cm
+1002,MM-TISCH-2,501,Musterhaus Möbel,Couchtisch Eiche,,Wohnzimmer > Couchtische,Tables,249.90,249.90,199.00,EUR,4.95,0,,https://musterhaus.example/couchtisch,https://www.awin1.example/cread.php?p=1002,https://musterhaus.example/img/couchtisch.jpg,,Eiche,Breite: 110 cm
+1003,EI-CH-3,502,Example Interiors,Oak dining chair,,Furniture,,89.5,,,EUR,,,Auf Lager,https://interiors.example/oak-chair,http://www.awin1.example/cread.php?p=1003,,https://images.awin.example/1003.jpg,Oak,
+1004,MM-LAMP-4,501,Musterhaus Möbel,Stehleuchte Arc,,Beleuchtung > Stehleuchten,Lighting,149.00,,,EUR,free,,nicht vorrätig,https://musterhaus.example/arc,https://www.awin1.example/cread.php?p=1004,https://musterhaus.example/img/arc.jpg,,Messing,
+1005,MM-5,501,Musterhaus Möbel,Sofa Null,,Sofas,,0,,,EUR,,1,,https://musterhaus.example/5,,https://musterhaus.example/img/5.jpg,,,
+1006,MM-6,501,Musterhaus Möbel,Sofa Minus,,Sofas,,-5,,,EUR,,1,,https://musterhaus.example/6,,https://musterhaus.example/img/6.jpg,,,
+1007,MM-7,501,Musterhaus Möbel,Sofa Komma,,Sofas,,"1.299,00",,,EUR,,1,,https://musterhaus.example/7,,https://musterhaus.example/img/7.jpg,,,
+1008,MM-8,501,Musterhaus Möbel,Sofa Tausender,,Sofas,,"1,299.00",,,EUR,,1,,https://musterhaus.example/8,,https://musterhaus.example/img/8.jpg,,,
+1009,MM-9,501,Musterhaus Möbel,Sofa Drei Stellen,,Sofas,,12.345,,,EUR,,1,,https://musterhaus.example/9,,https://musterhaus.example/img/9.jpg,,,
+1010,EI-10,502,Example Interiors,Velvet sofa,,Sofas,,799.00,,,GBP,,1,,https://interiors.example/10,,https://interiors.example/img/10.jpg,,,
+1011,MM-11,501,Musterhaus Möbel,Sofa Http,,Sofas,,499.00,,,EUR,,1,,http://musterhaus.example/11,,https://musterhaus.example/img/11.jpg,,,
+1012,MM-12,501,Musterhaus Möbel,Sofa Ohne Bild,,Sofas,,499.00,,,EUR,,1,,https://musterhaus.example/12,,,,,
+1013,MM-13,501,Musterhaus Möbel,Kühlschrank Kombi,,Küche > Kühlgeräte,Kitchen,599.00,,,EUR,,1,,https://musterhaus.example/13,,https://musterhaus.example/img/13.jpg,,,
+1001,MM-SOFA-1,501,Musterhaus Möbel,Samtsofa Oslo (again),,Wohnzimmer > Sofas,Sofas,849.00,,,EUR,,1,,https://musterhaus.example/sofa-oslo,,https://musterhaus.example/img/sofa-oslo.jpg,,,
+,MM-15,501,Musterhaus Möbel,Sofa Ohne Id,,Sofas,,499.00,,,EUR,,1,,https://musterhaus.example/15,,https://musterhaus.example/img/15.jpg,,,
+1016,MM-16,501,Musterhaus Möbel,,,Sofas,,499.00,,,EUR,,1,,https://musterhaus.example/16,,https://musterhaus.example/img/16.jpg,,,
+1017,EI-17,502,Example Interiors,Jute rug,,Rugs,,59.00,,,EUR,,,out of stock,https://interiors.example/17,https://www.awin1.example/cread.php?p=1017,https://interiors.example/img/17.jpg,,Natural,
+1018,MM-18,501,Musterhaus Möbel,Kommode Lund,,Schlafzimmer > Kommoden,Storage,329.00,,,EUR,,,in stock,https://musterhaus.example/18,https://www.awin1.example/cread.php?p=1018,https://musterhaus.example/img/18.jpg,,Weiß,
+1019,MM-19,501,Musterhaus Möbel,Kaputte Zeile

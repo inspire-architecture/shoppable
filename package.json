@@ -13,7 +13,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:launch": "tsx scripts/check-launch.ts"
+    "check:launch": "tsx scripts/check-launch.ts",
+    "import:feed": "tsx scripts/import-feed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",

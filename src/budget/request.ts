@@ -1,7 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import { isSameOrigin } from "@/auth/same-origin";
-import { demoCatalog } from "@/catalog/demo";
+import { loadCatalog } from "@/catalog/live";
 import { siteConfig } from "@/config/site";
 import type { CountryCode } from "@/markets/countries";
 import { toCandidate } from "./from-catalog";
@@ -74,12 +74,16 @@ export function toBrief(r: PackagesRequest): Brief {
   };
 }
 
-/** Loads the requested products from the catalogue; ids it lacks are reported, not guessed. */
-export function loadCandidates(r: PackagesRequest): { candidates: Candidate[]; unknown: Exclusion[] } {
+/**
+ * Loads the requested products from the market's catalogue; ids it lacks are
+ * reported, not guessed. Call it only for a market `servesMarket` accepted.
+ */
+export async function loadCandidates(r: PackagesRequest): Promise<{ candidates: Candidate[]; unknown: Exclusion[] }> {
+  const catalog = await loadCatalog(r.country === "DE" ? "DE" : "GB");
   const candidates: Candidate[] = [];
   const unknown: Exclusion[] = [];
   for (const id of r.productIds) {
-    const product = demoCatalog.get(id);
+    const product = catalog.get(id);
     if (product === undefined) {
       unknown.push({ productId: id, reason: "unknown-product" });
     } else {

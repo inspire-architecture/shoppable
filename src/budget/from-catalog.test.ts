@@ -22,4 +22,32 @@ describe("toCandidate", () => {
     expect(toCandidate(product)).toMatchObject({ styleScore: 50, qualityScore: 50 });
     expect(toCandidate(product, { style: 90 })).toMatchObject({ styleScore: 90, qualityScore: 50 });
   });
+
+  it("takes a live product's price, delivery, stock and merchant as they are", () => {
+    const product = {
+      ...demoCatalog.get("mustard-velvet-sofa-gb")!,
+      id: "6f1c2b9e-0000-4000-8000-000000000001",
+      price: 123.45,
+      priceMinor: 12345,
+      retailer: "Musterhaus Möbel",
+      illustrative: false,
+      delivery: { kind: "known", minor: 1990 } as const,
+      availability: "out-of-stock" as const,
+      merchantId: "awin-501",
+      merchantFeeMinor: 4900,
+    };
+    expect(toCandidate(product)).toMatchObject({
+      priceMinor: 12345,
+      delivery: { kind: "known", minor: 1990 },
+      availability: "out-of-stock",
+      merchantId: "awin-501",
+      merchantFeeMinor: 4900,
+      illustrative: false,
+    });
+  });
+
+  it("keeps a live product's unknown merchant fee unknown", () => {
+    const product = { ...demoCatalog.get("mustard-velvet-sofa-gb")!, priceMinor: 100, merchantId: "m", merchantFeeMinor: null };
+    expect(toCandidate(product).merchantFeeMinor).toBeNull();
+  });
 });

@@ -182,7 +182,7 @@ export const adminCopy = {
     noDesign: "No design",
     noClicks: "No retailer link was followed in this period.",
     noClicksNote:
-      "The products in designs come from a demo catalogue for now and have no links, so there is nothing to click yet.",
+      "The products in designs come from a demo catalogue unless a market is switched on (LIVE_CATALOG_MARKETS), and demo products have no links, so there may be nothing to click yet.",
     confirmedTitle: "Confirmed orders",
     notConnectedTitle: "No affiliate network is connected yet",
     notConnectedBody:

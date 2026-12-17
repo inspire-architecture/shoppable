@@ -7,7 +7,7 @@ import { createModelClient } from "@/agent/model";
 import { createProductImageStore } from "@/agent/product-images";
 import { createRenderFn } from "@/agent/render";
 import { agentRequestSchema, describeIssues } from "@/agent/request";
-import { demoCatalog } from "@/catalog/demo";
+import { loadCatalog } from "@/catalog/live";
 import { getAccountSource } from "@/designs/current-source";
 import { saveDesign } from "@/designs/store";
 import { getTool } from "@/tools/registry";
@@ -119,6 +119,9 @@ export async function POST(
     model: env.model,
   });
   const { settings, attachments } = parsed.data;
+  // One catalogue for the whole conversation: the products it searches are the
+  // ones the render checks and the history stores.
+  const catalog = await loadCatalog(settings.market);
 
   // Only now are the clients constructed, with keys that stay on the server.
   const events = runAgent({
@@ -133,7 +136,7 @@ export async function POST(
         model: env.model,
         signal: request.signal,
       }),
-      catalog: demoCatalog,
+      catalog,
       render: createRenderFn({ falKey: env.falKey, signal: request.signal }),
       storeProductImage: createProductImageStore({ falKey: env.falKey }),
       onUsage: record.modelTurn,
@@ -162,7 +165,7 @@ export async function POST(
               total: rendered.total,
               currency: rendered.currency,
             },
-            { source: accounts },
+            { source: accounts, catalog },
           );
           return { designId: saved.id };
         } catch (error) {

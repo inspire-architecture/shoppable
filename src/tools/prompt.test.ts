@@ -242,3 +242,30 @@ describe("buildSystemPrompt", () => {
     }
   });
 });
+
+const LIVE_RULE =
+  "Catalogue products are real offers from the shop named with each one. Prices and stock are as the shop last reported and can change; mention delivery only when the product states it. You never buy anything for the user: the shopping list links to the shop.";
+
+describe("buildSystemPrompt and the live catalogue", () => {
+  const catalogueTools = getAllTools().filter((t) => t.usesCatalog);
+
+  it("speaks of real offers, never illustrative examples, when the catalogue is live", () => {
+    expect(catalogueTools.length).toBeGreaterThan(0);
+    for (const t of catalogueTools) {
+      const prompt = buildSystemPrompt(t, settings({ market: "DE" }), "de", { liveCatalog: true });
+      expect(prompt, t.slug).toContain(LIVE_RULE);
+      expect(prompt, t.slug).not.toContain("illustrative examples");
+    }
+  });
+
+  it("is unchanged when the catalogue is the demo", () => {
+    for (const t of getAllTools()) {
+      const today = buildSystemPrompt(t, settings(), "en");
+      expect(buildSystemPrompt(t, settings(), "en", { liveCatalog: false }), t.slug).toBe(today);
+      expect(today, t.slug).not.toContain(LIVE_RULE);
+    }
+    expect(buildSystemPrompt(catalogueTools[0], settings(), "en")).toContain(
+      "Catalogue products are illustrative examples for now.",
+    );
+  });
+});

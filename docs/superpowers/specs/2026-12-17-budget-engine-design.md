@@ -123,7 +123,8 @@ connected (stage 2). The existing `siteConfig.markets` (GB, DE) is unchanged.
   (fit to the brief, later from AI ranking) and `qualityScore` (materials,
   verified rating where available). Scores never affect money.
 - `Brief`: budget (Money), reserve in basis points (default 500 = 5 %),
-  country, required categories each with a priority (1 = most important),
+  country, room type, required categories each with a priority (1 = most
+  important) and a quantity (default 1; four dining chairs cost four times),
   optional categories, categories to preserve (the customer keeps their own;
   no product is chosen), optional wall length in cm for the size check.
 
@@ -157,7 +158,8 @@ product id so the same input always gives the same output.
 `PackageResult`: package kind, lines (product, line cost, delivery status,
 size status), known total, `totalIsMinimum` when any delivery is unknown,
 remaining budget against the full budget and against spendable, category
-breakdown, tax note (included / not included, US), flags (unknown
+breakdown (per category and per group: furniture = sofa, armchair, chair,
+bed, table; lighting; textiles = rug; decor; storage), tax note (included / not included, US), flags (unknown
 availability, illustrative products). A package missing from the result was
 not possible; the reason is given.
 
@@ -191,8 +193,12 @@ UI wording later is "fits along the wall you measured", never "verified fit".
 - `POST /api/budget/replace`: body = brief + current selection ids +
   category + new product id. Same rules.
 
-Both are rate limited like the existing agent routes and return the
-illustrative label for demo products.
+Both accept same-origin requests only (like `/api/track`), bound their input
+(budget at most 100 000 in major units, at most 200 candidates, at most 9
+categories, quantity at most 12) so a request cannot make the optimizer run
+long, and return the illustrative label for demo products. The engine is pure
+computation with no paid calls, so no quota applies. A request for a country
+the catalogue has no products for gets 422 "no products for this country yet".
 
 ### Database (`supabase/migrations/0002_products.sql`)
 

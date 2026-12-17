@@ -29,7 +29,7 @@ Design and planning documents live in `docs/superpowers/`.
 | `npm run lint`         | ESLint                                                    |
 | `npm run typecheck`    | `tsc --noEmit`                                            |
 | `npm test`             | Unit tests (Vitest, jsdom)                                |
-| `npm run check:launch` | Launch readiness check; exits 1 while a company detail is missing, the legal pages are a draft or `NEXT_PUBLIC_SITE_URL` points at localhost |
+| `npm run check:launch` | Launch readiness check; exits 1 while a company detail is missing, the legal pages are a draft or `NEXT_PUBLIC_SITE_URL` points at localhost, and, with `PAYMENTS_ENABLED=1`, while anything that paid packages need is missing (see "Paid packages") |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and the build on
 every push and pull request.
@@ -102,6 +102,13 @@ needed to build or to serve the public pages.
 | `FREE_DESIGNS_PER_MONTH`        | the tools (optional)               | default 3 |
 | `DAILY_SPEND_CAP_USD`           | the tools (optional)               | default 20 |
 | `ACCOUNTS_DEV_FAKE`             | development only                   | ignored outside `npm run dev`; see `supabase/README.md` |
+| `PAYMENTS_ENABLED`              | paid packages (optional)           | `1` switches them on; anything else, or any missing value below, leaves them off |
+| `PAYMENTS_ALLOW_LIVE`           | paid packages with real money      | `1` accepts a live Stripe key; without it only test keys work |
+| `STRIPE_SECRET_KEY`             | paid packages                      | secret; `sk_test_…` or `rk_test_…` (live: `sk_live_…`/`rk_live_…` with `PAYMENTS_ALLOW_LIVE=1`) |
+| `STRIPE_WEBHOOK_SECRET`         | paid packages                      | secret; `whsec_…`, the signing secret of the webhook endpoint |
+| `STRIPE_AUTOMATIC_TAX`          | paid packages (optional)           | `1` asks Stripe Tax to calculate VAT; needs Stripe Tax set up in the account |
+| `RESEND_API_KEY`                | order emails (optional)            | secret; without it, or without `EMAIL_FROM`, no order email is sent |
+| `EMAIL_FROM`                    | order emails (optional)            | the sender, e.g. `Roomlinq <orders@roomlinq.com>`, on a domain verified in Resend |
 
 `TOOLS_ACCESS_CODE` is no longer read; remove it from the host's settings.
 
@@ -256,15 +263,80 @@ UTC day and group), read with the service-role key and added up in
 `src/admin/aggregate.ts`. Money is never mixed: revenue is shown per currency,
 the cost of the tools is in US dollars and labelled so, and where the two
 meet they stand side by side without a combined profit figure. A model
-without a price in `src/usage/prices.ts` shows "price not set". Payments and
-an affiliate network are not connected yet (`src/admin/connections.ts`), so
-revenue and confirmed orders are real, empty tables with a note that says
-why.
+without a price in `src/usage/prices.ts` shows "price not set". An affiliate
+network is not connected yet, and payments only while `PAYMENTS_ENABLED` is
+on (`src/admin/connections.ts`); until then revenue and confirmed orders are
+real, empty tables with a note that says why. While payments are on, the
+panel also changes two things: the package prices (Pricing) and refunds of
+paid orders (Orders), each through a same-origin POST that checks the admin
+again.
 
 To look at the panel without a database: `ACCOUNTS_DEV_FAKE=admin npm run dev`
 (or `admin-billing`, which adds sample payments and orders). The figures are
 made up, marked "Sample data" on every page, and never served by a
 production build.
+
+## Paid packages
+
+Customers can buy three packages once through Stripe Checkout: Basic (one
+design), Smart Shopping (three designs of one room, with a budget breakdown)
+and Complete Home (up to fifteen designs across five rooms, with a budget
+breakdown and a list for the whole home). Everything sits behind
+`PAYMENTS_ENABLED`, which is off by default. While it is off nothing a visitor
+sees changes: the billing pages answer 404, the billing API routes answer 503
+`{"error":"payments-off"}`, and the legal texts are the ones without payments.
+
+It is on only when `PAYMENTS_ENABLED=1`, the Stripe key and webhook secret have
+the right shape (a live key also needs `PAYMENTS_ALLOW_LIVE=1`) and
+`SUPABASE_SERVICE_ROLE_KEY` is set (`src/billing/config.ts`). With it on, free
+designs are saved as 1024 px previews, and a paid project unlocks the full
+picture. Rights come only from the verified webhook (`fulfil_order`) and from
+attaching a design to a project (`attach_design`), never from the address the
+customer returns to. The admin sets prices under Admin → Pricing and refunds
+orders under Admin → Orders; the database side is described in
+`supabase/README.md` ("Paid packages (0003)").
+
+The webhook endpoint is `https://roomlinq.com/api/stripe/webhook`. In the
+Stripe dashboard (Developers → Webhooks) add it with these seven event types,
+and put its signing secret in `STRIPE_WEBHOOK_SECRET`:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
+- `checkout.session.expired`
+- `charge.refunded`
+- `charge.dispute.created`
+- `charge.dispute.closed`
+
+Each event is handled once (`stripe_events`); a repeated or late event changes
+nothing. To try it locally, `stripe listen --forward-to
+localhost:3000/api/stripe/webhook` prints a `whsec_` secret for the session.
+
+Emails (package ready, refund) go through Resend with a plain `fetch`
+(`src/email/`). They never hold up or undo an order: without `RESEND_API_KEY`
+and `EMAIL_FROM` nothing is sent and the order still goes through.
+
+### Before taking real payments
+
+`npm run check:launch` with the production environment lists what is still
+missing while `PAYMENTS_ENABLED=1`. The rest is the owner's:
+
+- A Stripe account in live mode, with the business details and the payout
+  bank account.
+- The webhook endpoint above, with the seven event types.
+- A decision on Stripe Tax (`STRIPE_AUTOMATIC_TAX=1`) or another way of
+  handling VAT. Get VAT/OSS advice: digital services sold to EU consumers are
+  taxed where the buyer is.
+- A Resend domain verified for `EMAIL_FROM`.
+- A Supabase project with every migration applied, including
+  `0003_payments.sql`.
+- A legal review of the payments texts (terms, privacy, affiliate disclosure),
+  then a new `LEGAL_UPDATED` in `src/content/legal/en/shared.ts`. Until then
+  the check reports that the date is older than the texts.
+- GBP prices, if the United Kingdom is to be sold to (there are none until the
+  admin sets them).
+- A purchase and a refund in test mode, on a preview, from start to end.
+- Then `PAYMENTS_ENABLED=1`, and with live keys `PAYMENTS_ALLOW_LIVE=1`.
 
 ## Legal pages
 

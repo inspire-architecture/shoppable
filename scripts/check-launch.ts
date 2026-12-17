@@ -1,5 +1,7 @@
 import { pathToFileURL } from "node:url";
+import { CONSENT_VERSION } from "../src/billing/consent";
 import { type SiteConfig, resolveSiteUrl, siteConfig } from "../src/config/site";
+import { LEGAL_UPDATED } from "../src/content/legal/en/shared";
 
 // Company details that must be filled in before the site goes live.
 const requiredCompanyFields = [
@@ -46,6 +48,50 @@ export function missingLaunchFields(config: SiteConfig): string[] {
   return missing;
 }
 
+type Env = Record<string, string | undefined>;
+
+const set = (value: string | undefined) => Boolean(value?.trim());
+
+/**
+ * What still stands in the way of taking payments, while PAYMENTS_ENABLED is
+ * "1". With any of the Stripe or service-role problems the switch quietly
+ * stays off; without email, customers get no receipts of their package.
+ * `legalUpdated` is the date on the legal pages: the payments texts were
+ * written on CONSENT_VERSION, so an older date means they were never approved.
+ */
+export function paymentsLaunchWarnings(env: Env, legalUpdated: string = LEGAL_UPDATED): string[] {
+  if (env.PAYMENTS_ENABLED?.trim() !== "1") {
+    return [];
+  }
+  const warnings: string[] = [];
+  const key = env.STRIPE_SECRET_KEY?.trim() ?? "";
+  if (/^(sk|rk)_live_\S+$/.test(key)) {
+    if (env.PAYMENTS_ALLOW_LIVE?.trim() !== "1") {
+      warnings.push("STRIPE_SECRET_KEY is a live key but PAYMENTS_ALLOW_LIVE is not 1, so payments stay off");
+    }
+  } else if (!/^(sk|rk)_test_\S+$/.test(key)) {
+    warnings.push("STRIPE_SECRET_KEY is missing or is not a secret or restricted key (sk_ / rk_), so payments stay off");
+  }
+  if (!/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET?.trim() ?? "")) {
+    warnings.push("STRIPE_WEBHOOK_SECRET is missing or does not start with whsec_, so payments stay off");
+  }
+  if (!set(env.SUPABASE_SERVICE_ROLE_KEY)) {
+    warnings.push("SUPABASE_SERVICE_ROLE_KEY is not set, so payments stay off");
+  }
+  if (!set(env.RESEND_API_KEY)) {
+    warnings.push("RESEND_API_KEY is not set, so no order emails are sent");
+  }
+  if (!set(env.EMAIL_FROM)) {
+    warnings.push("EMAIL_FROM is not set, so no order emails are sent");
+  }
+  if (legalUpdated < CONSENT_VERSION) {
+    warnings.push(
+      `LEGAL_UPDATED (${legalUpdated}) is older than the payments texts (${CONSENT_VERSION}); have them approved and update the date`,
+    );
+  }
+  return warnings;
+}
+
 function hint(field: string): string {
   if (field === "siteUrl") {
     return "NEXT_PUBLIC_SITE_URL points at localhost; unset it or set the public address of the site";
@@ -57,6 +103,14 @@ function hint(field: string): string {
 }
 
 function main(): void {
+  const warnings = paymentsLaunchWarnings(process.env);
+  if (warnings.length > 0) {
+    console.error(`Payments check failed: ${warnings.length} problem(s) with PAYMENTS_ENABLED=1.`);
+    for (const warning of warnings) {
+      console.error(`  - ${warning}`);
+    }
+    process.exitCode = 1;
+  }
   const config = launchConfig();
   const missing = missingLaunchFields(config);
   if (missing.length === 0) {

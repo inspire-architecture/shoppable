@@ -103,6 +103,13 @@ two public ones are also needed at build time.
 | `VISITOR_SALT_SECRET`           | secret | a long random string, for the daily visitor hash        |
 | `FREE_DESIGNS_PER_MONTH`        | plain  | free designs per user and calendar month (default 3)    |
 | `DAILY_SPEND_CAP_USD`           | plain  | the day's ceiling on recorded cost in US dollars (default 20) |
+| `PAYMENTS_ENABLED`              | plain  | `1` to switch paid packages on (see the main README)    |
+| `PAYMENTS_ALLOW_LIVE`           | plain  | `1` to accept a live Stripe key                         |
+| `STRIPE_SECRET_KEY`             | secret | the Stripe secret or restricted key                     |
+| `STRIPE_WEBHOOK_SECRET`         | secret | the webhook endpoint's signing secret (`whsec_…`)       |
+| `STRIPE_AUTOMATIC_TAX`          | plain  | `1` to let Stripe Tax calculate VAT                     |
+| `RESEND_API_KEY`                | secret | the Resend API key for order emails                     |
+| `EMAIL_FROM`                    | plain  | the sender of order emails, on a domain verified in Resend |
 
 `NEXT_PUBLIC_SITE_URL` already exists; it must be the public address of the
 deployment, because the callback address is built from it.
@@ -117,7 +124,9 @@ reading for the admin panel after the admin check. Every call that concerns
 a user takes the user id of the server session. Never give this key a
 `NEXT_PUBLIC_` name. Without it designs cannot be saved with their pictures,
 the tools refuse everyone but administrators (the limits cannot be read),
-and no page view or click is recorded.
+and no page view or click is recorded. Paid packages need it too: without
+it `PAYMENTS_ENABLED` has no effect, because orders, projects and prices are
+read and written with this key only.
 
 `ADMIN_EMAILS` also exempts those accounts from the monthly allowance and
 the daily cap. `VISITOR_SALT_SECRET` is hashed with the UTC date into the

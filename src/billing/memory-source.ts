@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PackagePrice } from "./offers";
-import { PACKAGES, type PackageCode } from "./packages";
+import { PACKAGE_NAMES, PACKAGES, type PackageCode } from "./packages";
 import type {
   AttachResult,
   BillingSource,
@@ -28,7 +28,7 @@ export type BillingState = {
   payments: MemoryPayment[];
 };
 
-const NAMES: Record<PackageCode, string> = { basic: "Basic", smart: "Smart Shopping", complete: "Complete Home" };
+const NAMES = PACKAGE_NAMES;
 
 export function emptyBillingState(): BillingState {
   const seeded = "2026-12-17T00:00:00.000Z";

@@ -22,6 +22,13 @@ export const PACKAGES: Readonly<Record<PackageCode, PackageRights>> = {
   complete: { designs: 15, rooms: 5, fullResolution: true, budgetBreakdown: true, homeList: true },
 };
 
+/** The packages' names, the same in every language. */
+export const PACKAGE_NAMES: Readonly<Record<PackageCode, string>> = {
+  basic: "Basic",
+  smart: "Smart Shopping",
+  complete: "Complete Home",
+};
+
 export function isPackageCode(value: unknown): value is PackageCode {
   return typeof value === "string" && (PACKAGE_CODES as readonly string[]).includes(value);
 }

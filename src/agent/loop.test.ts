@@ -2,6 +2,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { demoCatalog } from "@/catalog/demo";
+import { clearCatalogCache, loadCatalog } from "@/catalog/live";
 import { buildSystemPrompt } from "@/tools/prompt";
 import type { AgentEvent, ChatTurn } from "./events";
 import { MAX_MODEL_TURNS, runAgent } from "./loop";
@@ -86,6 +87,46 @@ describe("runAgent", () => {
     );
 
     expect(requests[0].system).toBe(buildSystemPrompt(tool("interior-design"), current));
+  });
+
+  it("tells the model the products are real offers when the catalogue is live", async () => {
+    const { model, requests } = fakeModel([reply([text("Hi")])]);
+    const current = settings({ market: "DE" });
+    clearCatalogCache();
+    const live = await loadCatalog("DE", {
+      env: { LIVE_CATALOG_MARKETS: "DE" },
+      fetchRows: async () => [
+        {
+          id: "a",
+          name: "Sofa",
+          category: "sofa",
+          currency: "EUR",
+          price_minor: 50000,
+          delivery_cost_minor: null,
+          availability: "unknown",
+          width_cm: null,
+          images: ["https://img.example/a.jpg"],
+          product_url: "https://shop.example/a",
+          affiliate_url: null,
+          merchant_id: "awin-501",
+          merchants: { name: "Musterhaus Möbel", delivery_fee_minor: null },
+        },
+      ],
+    });
+
+    await collect(
+      runAgent({
+        tool: tool("interior-design"),
+        settings: current,
+        turns: hello,
+        attachments: noPhoto,
+        deps: { model, catalog: live, render: fakeRender().render, storeProductImage },
+      }),
+    );
+
+    expect(requests[0].system).toBe(
+      buildSystemPrompt(tool("interior-design"), current, "en", { liveCatalog: true }),
+    );
   });
 
   it("offers search_catalog only to tools that use the catalogue", async () => {

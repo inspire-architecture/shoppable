@@ -164,6 +164,71 @@ pictures from the bucket, then the user; the database removes the profile,
 the designs and their items with it. Event rows stay, with the user set to
 null.
 
+## Product catalogue (0002)
+
+`migrations/0002_products.sql` adds three tables for the budget engine:
+`merchants`, `products` and `product_prices` (one row each time a source
+reports a product's price and availability). Prices are whole cents or pence
+(`*_minor`); a missing price stays null rather than being guessed. Product and
+affiliate links must be `https://`. Visitors and signed-in users can read
+active merchants and the active products of active merchants, and nothing
+else; writing, and the price history, are for the service role only. The site
+reads them for the markets switched on in `LIVE_CATALOG_MARKETS` (see
+"Importing a product feed" below); elsewhere it uses the illustrative demo
+catalogue. Run it after 0001, the same way; it can be run again without
+harm.
+
+`tests/products-rls.sql` checks those rules, the constraints (negative price,
+plain `http` link, unknown category or currency, the same source product
+twice) and that deleting a merchant removes its products and price history.
+Run it after `tests/rls.sql` in either setup below, with 0002 applied:
+
+```
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/migrations/0002_products.sql
+psql roomlinq_rls -v ON_ERROR_STOP=1 -f supabase/tests/products-rls.sql
+```
+
+## Importing a product feed
+
+`npm run import:feed` reads one Awin product feed for one market (GB or DE)
+and writes it into those tables. It needs `NEXT_PUBLIC_SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` in the environment, except with `--dry-run`, which
+checks the feed and prints the same report without writing anything.
+
+```
+npm run import:feed -- --network awin --market DE --file ./feed.csv.gz --dry-run
+npm run import:feed -- --network awin --market DE --file ./feed.csv.gz
+npm run import:feed -- --network awin --market GB --url-env AWIN_FEED_URL_GB
+```
+
+`--file` takes a CSV, plain or gzipped. `--url-env` names the environment
+variable that holds the feed's download URL: the URL carries the Awin API key,
+so it is never typed on the command line or printed (errors name the host
+only). It must be `https://`, and the host must be allowed by the network the
+command runs in.
+
+Each row is checked before anything is written: an id, a name, a price above
+zero in the market's currency (`12.99`; `12,99` is refused), `https://`
+product and image links, and a furniture category we recognise. Rows that fail
+are listed by reason and line, five per reason. Accepted products are created or
+updated, each price is added to the price history, a merchant seen for the
+first time is added, and products of a merchant in this feed that are no
+longer in it are made inactive. If a merchant's feed has fewer than half as
+many valid rows as it has active products (a cut-off download, say), nothing
+of that merchant is made inactive and the report says so; `--force` overrides
+this once you have checked the feed. A feed with no valid rows writes nothing
+and exits with an error.
+
+Importing does not show anything to visitors by itself. The site reads these
+products only for the markets listed in `LIVE_CATALOG_MARKETS` (`GB`, `DE` or
+`GB,DE`; unset means none), and only products imported within the last
+`LIVE_CATALOG_MAX_AGE_DAYS` days (7 unless set, 1 to 365). A market switched on
+with no such products keeps the demo catalogue. The terms of use and the
+affiliate disclosure change with the switch; they are built with the site, so
+set the variable before a deployment, not after. Have the English and German
+texts with real products reviewed before switching a market on, and set
+`LEGAL_UPDATED` (src/content/legal/en/shared.ts) to the day they take effect.
+
 ## Tests of the schema
 
 `tests/rls.sql` checks, as two users and as a visitor who is not signed in,

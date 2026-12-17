@@ -72,7 +72,7 @@ function settingsLines(settings: ToolSettings): string[] {
   ];
 }
 
-function workingRules(tool: ToolDefinition): string[] {
+function workingRules(tool: ToolDefinition, liveCatalog: boolean): string[] {
   const rules = [
     `You opened the conversation with this message: "${tool.brief.firstMessage}"`,
     "You work on the user's own photo of their room. A note at the end of the user's latest message says whether a photo is attached. If none is, ask for it, and do not call render_room until there is one.",
@@ -85,7 +85,9 @@ function workingRules(tool: ToolDefinition): string[] {
   if (tool.usesCatalog) {
     rules.push(
       "Use search_catalog to find products before you propose or place them. Place only products it returned, by their id. Never invent a product, a price, a size or an id.",
-      "Catalogue products are illustrative examples for now. Say so when you list them. They have no retailer and no link, so do not mention a shop, availability or delivery.",
+      liveCatalog
+        ? "Catalogue products are real offers from the shop named with each one. Prices and stock are as the shop last reported and can change; mention delivery only when the product states it. You never buy anything for the user: the shopping list links to the shop."
+        : "Catalogue products are illustrative examples for now. Say so when you list them. They have no retailer and no link, so do not mention a shop, availability or delivery.",
       "If the catalogue has nothing suitable for part of the job, say so plainly. You may still describe that part in the picture in words, and then tell the user that those pieces are not catalogue products and are not in the list.",
     );
   }
@@ -114,6 +116,7 @@ export function buildSystemPrompt(
   tool: ToolDefinition,
   settings: ToolSettings,
   locale: Locale = "en",
+  options: { liveCatalog?: boolean } = {},
 ): string {
   const others = getAllTools().filter((other) => other.slug !== tool.slug);
   const activeOthers = others.filter((other) => other.pipeline !== "planned");
@@ -150,7 +153,7 @@ export function buildSystemPrompt(
     preferencesBlock(settings.requirements),
     "",
     "# How you work",
-    bullets(workingRules(tool)),
+    bullets(workingRules(tool, options.liveCatalog ?? false)),
     `- ${replyLanguage[locale]}`,
   ].join("\n");
 }

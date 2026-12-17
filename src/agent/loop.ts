@@ -2,6 +2,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
+import { isLive } from "@/catalog/live";
 import type { Catalog } from "@/catalog/types";
 import { buildSystemPrompt } from "@/tools/prompt";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
@@ -137,7 +138,7 @@ export async function* runAgent(input: {
 
   try {
     const request: ModelRequest = {
-      system: buildSystemPrompt(tool, settings, locale),
+      system: buildSystemPrompt(tool, settings, locale, { liveCatalog: isLive(deps.catalog) }),
       tools: toolDefinitions(tool),
       messages: buildMessages(tool, input.turns, attachments),
     };

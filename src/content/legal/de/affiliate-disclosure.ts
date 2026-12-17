@@ -1,16 +1,20 @@
+import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
 import type { LegalDoc } from "@/content/legal";
 import { LEGAL_UPDATED } from "../en/shared";
 import { TRANSLATION_NOTE } from "./shared";
 
-// The same switch as in the English text: true as soon as any example design
-// links to a retailer.
+// The same switch as in the English text: links are live as soon as any
+// example design links to a retailer, or a market is switched on.
 const hasRetailerLinks = getAllDesigns().some((design) =>
   design.items.some((item) => item.url !== null),
 );
 
-export function affiliateDisclosureDe({ name: brand, company }: SiteConfig): LegalDoc {
+export function affiliateDisclosureDe(
+  { name: brand, company }: SiteConfig,
+  live: ReadonlySet<LiveMarket> = liveMarkets(),
+): LegalDoc {
   return {
     title: "Hinweis zu Affiliate-Links",
     note: TRANSLATION_NOTE,
@@ -45,7 +49,7 @@ export function affiliateDisclosureDe({ name: brand, company }: SiteConfig): Leg
       {
         heading: "Der aktuelle Stand",
         body: [
-          hasRetailerLinks
+          hasRetailerLinks || live.size > 0
             ? "Einige Entwürfe auf dieser Website verlinken auf Händler. Diese Links sind Affiliate-Links wie oben beschrieben."
             : "Es sind noch keine Links zu Händlern aktiv. Die Produkte in den Beispielentwürfen und in den Entwürfen, die die Werkzeuge erstellen, dienen der Veranschaulichung: Kein Händler verkauft sie über diese Website, kein Affiliate-Netzwerk ist angebunden, und wir verdienen nichts daran. Diese Seite beschreibt, wie Links zu Händlern funktionieren werden, sobald es sie gibt.",
         ],

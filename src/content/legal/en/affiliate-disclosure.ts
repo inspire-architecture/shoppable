@@ -1,15 +1,21 @@
+import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
 import type { LegalDoc } from "@/content/legal";
 import { LEGAL_UPDATED } from "./shared";
 
-// The switch behind "Where things stand now": true as soon as any example
-// design links to a retailer. The demo catalogue the tools use has no links.
+// The switch behind "Where things stand now": links are live as soon as any
+// example design links to a retailer, or a market is switched on in
+// LIVE_CATALOG_MARKETS, where the tools place real offers with affiliate
+// links. The demo catalogue the tools use elsewhere has no links.
 const hasRetailerLinks = getAllDesigns().some((design) =>
   design.items.some((item) => item.url !== null),
 );
 
-export function affiliateDisclosure({ name: brand, company }: SiteConfig): LegalDoc {
+export function affiliateDisclosure(
+  { name: brand, company }: SiteConfig,
+  live: ReadonlySet<LiveMarket> = liveMarkets(),
+): LegalDoc {
   return {
     title: "Affiliate disclosure",
     updated: LEGAL_UPDATED,
@@ -43,7 +49,7 @@ export function affiliateDisclosure({ name: brand, company }: SiteConfig): Legal
       {
         heading: "Where things stand now",
         body: [
-          hasRetailerLinks
+          hasRetailerLinks || live.size > 0
             ? "Some of the designs on this site link to retailers. Those links are affiliate links as described above."
             : "No retailer links are live yet. The products in the example designs and in the designs the tools make are illustrative: no retailer sells them through this site, no affiliate network is connected and we earn nothing from them. This page describes how retailer links will work once they are added.",
         ],

@@ -97,9 +97,12 @@ begin
   ), 'an event or billing table has a policy';
 
   -- No policy anywhere in the migration is for the anon role or for everyone.
+  -- The product catalogue from 0002 (merchants, products) is readable by
+  -- visitors on purpose; tests/products-rls.sql checks those policies.
   assert not exists (
     select 1 from pg_policies
     where schemaname = 'public' and (roles && array['anon', 'public']::name[])
+      and tablename not in ('merchants', 'products')
   ), 'a policy applies to anon or to public';
 
   -- The trigger function runs as its owner with a fixed search path.

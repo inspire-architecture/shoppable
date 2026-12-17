@@ -133,12 +133,12 @@ function valueOf(kind: PackageKind, e: Eligible, heroes: ReadonlySet<Category>):
  * Best Value: the cheapest piece meeting the style floor in every required
  * category; optional categories stay empty.
  */
-function bestValueLines(eligible: Eligible[], brief: Brief): PackageLine[] | null {
+function cheapestLines(eligible: Eligible[], brief: Brief, styleFloor: number): PackageLine[] | null {
   const lines: PackageLine[] = [];
   for (const need of [...brief.required].sort(byPriorityThenName)) {
     let best: Eligible | null = null;
     for (const e of eligible) {
-      if (e.category !== need.category || e.styleScore < BEST_VALUE_STYLE_FLOOR) continue;
+      if (e.category !== need.category || e.styleScore < styleFloor) continue;
       if (
         best === null ||
         e.unitCostMinor < best.unitCostMinor ||
@@ -236,7 +236,7 @@ export function packageFor(
 ): PackageLine[] | null {
   const limitMinor = capacityUnits * 100;
   if (kind === "best-value") {
-    const lines = bestValueLines(eligible, brief);
+    const lines = cheapestLines(eligible, brief, BEST_VALUE_STYLE_FLOOR);
     return lines !== null && exactTotal(lines) <= limitMinor ? lines : null;
   }
   let capacity = capacityUnits;
@@ -315,8 +315,76 @@ export function optimize(candidates: Candidate[], brief: Brief): EngineResult {
     if (lines === null) missingReasons[kind] = MISSING[kind];
   }
 
-  if (packages.balanced === null) {
-    throw new Error("not implemented");
+  // The knapsack rounds every cost up to whole units, so it can miss a
+  // selection whose exact total still fits. The cheapest selection is checked
+  // exactly and stands in for any package the knapsack could not build.
+  const cheapest = cheapestLines(eligible, brief, 0);
+  const cheapestTotal = cheapest === null ? null : exactTotal(cheapest);
+  if (cheapest !== null && cheapestTotal !== null && cheapestTotal <= spendable.minor) {
+    for (const kind of ["balanced", "premium"] as const) {
+      if (packages[kind] === null) {
+        packages[kind] = buildResult(kind, cheapest, brief, spendable, reserve);
+        delete missingReasons[kind];
+      }
+    }
   }
-  return { status: "ok", spendable, reserve, packages, missingReasons, excluded };
+
+  if (packages.balanced !== null) {
+    return { status: "ok", spendable, reserve, packages, missingReasons, excluded };
+  }
+
+  const withoutProducts = brief.required.filter(
+    (need) => !eligible.some((e) => e.category === need.category),
+  );
+  const unmet: Unmet[] =
+    withoutProducts.length > 0
+      ? [...withoutProducts].sort(byPriorityThenName).map((need) => ({
+          category: need.category,
+          reason: "no-eligible-product" as const,
+        }))
+      : [...brief.required].sort(byPriorityThenName).map((need) => ({
+          category: need.category,
+          reason: "budget" as const,
+        }));
+
+  return {
+    status: "insufficient",
+    spendable,
+    reserve,
+    unmet,
+    cheapestTotal: cheapestTotal === null ? null : money(cheapestTotal, brief.budget.currency),
+    shortfall: cheapestTotal === null ? null : money(cheapestTotal - spendable.minor, brief.budget.currency),
+    reducedScope: reducedScope(eligible, brief, spendable, reserve, capacityUnits),
+    excluded,
+  };
+}
+
+/**
+ * Drops required categories, least important first, until a Balanced package
+ * fits. At least one required category is always kept, so the reduced scope
+ * is never an empty room.
+ */
+function reducedScope(
+  eligible: Eligible[],
+  brief: Brief,
+  spendable: Money,
+  reserve: Money,
+  capacityUnits: number,
+): EngineInsufficient["reducedScope"] {
+  const order = [...brief.required].sort(byPriorityThenName);
+  const dropped: Category[] = [];
+  while (order.length > 1) {
+    dropped.push(order.pop()!.category);
+    const smaller: Brief = { ...brief, required: [...order] };
+    const lines = packageFor("balanced", eligible, smaller, capacityUnits) ?? fitsExactly(eligible, smaller, spendable);
+    if (lines !== null) {
+      return { dropped, package: buildResult("balanced", lines, smaller, spendable, reserve) };
+    }
+  }
+  return null;
+}
+
+function fitsExactly(eligible: Eligible[], brief: Brief, spendable: Money): PackageLine[] | null {
+  const lines = cheapestLines(eligible, brief, 0);
+  return lines !== null && exactTotal(lines) <= spendable.minor ? lines : null;
 }

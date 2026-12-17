@@ -172,9 +172,10 @@ reports a product's price and availability). Prices are whole cents or pence
 (`*_minor`); a missing price stays null rather than being guessed. Product and
 affiliate links must be `https://`. Visitors and signed-in users can read
 active merchants and the active products of active merchants, and nothing
-else; writing, and the price history, are for the service role only. Nothing
-reads these tables yet: the engine still uses the illustrative demo catalogue
-until a real product source is connected. Run it after 0001, the same way; it can be run again without
+else; writing, and the price history, are for the service role only. The site
+reads them for the markets switched on in `LIVE_CATALOG_MARKETS` (see
+"Importing a product feed" below); elsewhere it uses the illustrative demo
+catalogue. Run it after 0001, the same way; it can be run again without
 harm.
 
 `tests/products-rls.sql` checks those rules, the constraints (negative price,

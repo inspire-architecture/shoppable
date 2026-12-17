@@ -1,12 +1,15 @@
+import { getDictionary } from "@/i18n/get-dictionary";
+import type { Locale } from "@/i18n/locales";
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { isLive } from "@/catalog/live";
 import { type Catalog, type CatalogQuery, type Product, productCategories } from "@/catalog/types";
 import { formatPrice } from "@/lib/format";
 import { currencyForMarket } from "@/tools/prompt";
 import { styles } from "@/tools/styles";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
-import type { AgentEvent, Attachments, RenderedItem } from "./events";
+import type { AgentEvent, Attachments, LimitReason, RenderedItem } from "./events";
 import { describeFailure } from "./log";
 import { type ProductImageSource, productImageSource, type StoreProductImage } from "./product-images";
 import type { RenderFn } from "./render";
@@ -29,18 +32,49 @@ const MAX_INSTRUCTION_LENGTH = 2000;
 
 export type ToolCall = { name: string; input: unknown };
 
+/**
+ * Asked right before an image is requested, after every other check has
+ * passed. Null lets the render go ahead; a reason refuses it, and `message`
+ * is what the user is told.
+ */
+export type BeforeRender = () => Promise<{ reason: LimitReason; message: string } | null>;
+
+/** A picture that was made, as `AfterRender` receives it. */
+export type FinishedRender = {
+  imageUrl: string;
+  /** The room photo the picture was made from. */
+  photoUrl: string;
+  items: RenderedItem[];
+  total: number;
+  currency: "GBP" | "EUR";
+};
+
+/**
+ * Given every finished render before it is shown: the place to record it and
+ * to keep it in the user's history. `designId` is the saved design, or null.
+ * If it fails, the picture is shown all the same.
+ */
+export type AfterRender = (render: FinishedRender) => Promise<{ designId: string | null }>;
+
 export type ToolContext = {
   tool: ToolDefinition;
+  /** The language of the page; the steps the user is shown are written in it. English when left out. */
+  locale?: Locale;
   settings: ToolSettings;
   attachments: Attachments;
   catalog: Catalog;
   render: RenderFn;
   /** Puts a catalogue picture kept on this server where the image service can fetch it. */
   storeProductImage: StoreProductImage;
+  beforeRender?: BeforeRender;
+  afterRender?: AfterRender;
 };
 
-/** What goes back to the model as the result of a tool call. */
-export type ToolResult = { content: string; isError: boolean };
+/**
+ * What goes back to the model as the result of a tool call. `stop` ends the
+ * reply instead: the user has been told why, and the model is not called again.
+ */
+export type ToolResult = { content: string; isError: boolean; stop?: true };
 
 const styleSlugs = styles.map((style) => style.slug);
 
@@ -164,6 +198,36 @@ function invalidInput(name: string, error: z.ZodError, expected: string): ToolRe
   return failure(`Invalid input for ${name} (${problems}). Expected ${expected}.`);
 }
 
+const LIVE_RESULTS = 8;
+
+/**
+ * Search of real products: a product the shop reports out of stock is never
+ * offered, and a style is asked only of products that state styles (feeds
+ * state none, and the filter would otherwise empty every search).
+ */
+function searchLive(catalog: Catalog, query: CatalogQuery): Product[] {
+  const { style, ...rest } = query;
+  return catalog
+    .search({ ...rest, limit: Number.MAX_SAFE_INTEGER })
+    .filter((product) => product.availability !== "out-of-stock")
+    .filter((product) => style === undefined || product.styles.length === 0 || product.styles.includes(style))
+    .slice(0, LIVE_RESULTS);
+}
+
+/** What a shop reported about a real product, and nothing it did not report. */
+function liveFacts(product: Product): Record<string, unknown> {
+  const delivery = product.delivery;
+  return {
+    retailer: product.retailer,
+    ...(product.availability === "in-stock" ? { availability: "in-stock" } : {}),
+    ...(delivery?.kind === "free"
+      ? { delivery: "free" }
+      : delivery?.kind === "known"
+        ? { delivery: delivery.minor / 100 }
+        : {}),
+  };
+}
+
 async function* searchCatalog(
   input: unknown,
   ctx: ToolContext,
@@ -193,9 +257,10 @@ async function* searchCatalog(
     query.text = text;
   }
 
-  yield { type: "status", message: "Searching the catalogue" };
+  yield { type: "status", message: getDictionary(ctx.locale ?? "en").agent.searching };
 
-  const products = ctx.catalog.search(query).map((product) => ({
+  const live = isLive(ctx.catalog);
+  const products = (live ? searchLive(ctx.catalog, query) : ctx.catalog.search(query)).map((product) => ({
     id: product.id,
     name: product.name,
     category: product.category,
@@ -203,6 +268,7 @@ async function* searchCatalog(
     widthCm: product.widthCm,
     styles: product.styles,
     illustrative: product.illustrative,
+    ...(live ? liveFacts(product) : {}),
   }));
   return {
     content: JSON.stringify({
@@ -341,7 +407,15 @@ async function* renderRoom(
 
   const referenceUrl = ctx.tool.acceptsReference ? ctx.attachments.referenceUrl : null;
 
-  yield { type: "status", message: "Rendering the room" };
+  // The last check before money is spent: a conversation that started within
+  // the limits must not run past them.
+  const refusal = (await ctx.beforeRender?.()) ?? null;
+  if (refusal !== null) {
+    yield { type: "limit", reason: refusal.reason, message: refusal.message };
+    return { content: "No picture was made: a usage limit was reached.", isError: true, stop: true };
+  }
+
+  yield { type: "status", message: getDictionary(ctx.locale ?? "en").agent.rendering };
 
   let imageUrl: string;
   try {
@@ -373,7 +447,17 @@ async function* renderRoom(
     quantity,
     illustrative: product.illustrative,
   }));
-  yield { type: "render", imageUrl, items, total, currency };
+
+  let designId: string | null = null;
+  if (ctx.afterRender) {
+    try {
+      designId = (await ctx.afterRender({ imageUrl, photoUrl, items, total, currency })).designId;
+    } catch (error) {
+      // The picture exists and the user sees it; only the bookkeeping failed.
+      console.error(`[agent] a finished render was not recorded: ${describeFailure(error)}`);
+    }
+  }
+  yield { type: "render", imageUrl, items, total, currency, ...(designId === null ? {} : { designId }) };
 
   const list =
     items.length === 0

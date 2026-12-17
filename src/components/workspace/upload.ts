@@ -46,11 +46,12 @@ function readAnswer(status: number, text: string): UploadResult {
 
 /**
  * Uploads a picture as the form field `file`: the picture as prepare-image.ts
- * made it ready, not the file the user chose. Never rejects.
+ * made it ready, not the file the user chose. The session cookie goes with
+ * it, as with every request to this site; the endpoint answers 401 for a
+ * visitor who is not signed in. Never rejects.
  */
 export function uploadImage(
   file: File,
-  accessCode: string,
   options: { onProgress?: (share: number) => void; signal?: AbortSignal } = {},
 ): Promise<UploadResult> {
   return new Promise((resolve) => {
@@ -74,7 +75,6 @@ export function uploadImage(
     const form = new FormData();
     form.set("file", file);
     xhr.open("POST", "/api/upload");
-    xhr.setRequestHeader("x-access-code", accessCode);
     xhr.send(form);
 
     if (options.signal?.aborted) {

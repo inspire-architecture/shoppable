@@ -31,11 +31,14 @@ function refuse(status: number, error: string): Response {
  * and returns `{ url, width, height }`. The width and height are those of the
  * picture as displayed; the workspace sends them back with the URL so that a
  * render keeps the photo's aspect ratio.
+ *
+ * Only for a signed-in user whose email address is confirmed: 401 otherwise,
+ * before the body is read.
  */
 export async function POST(request: Request): Promise<Response> {
-  const denied = checkAccess(request);
-  if (denied) {
-    return denied;
+  const access = await checkAccess(request);
+  if ("denied" in access) {
+    return access.denied;
   }
 
   const announced = Number(request.headers.get("content-length"));

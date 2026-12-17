@@ -8,7 +8,7 @@
  *           message area;
  *   wide:   conversation over the message area on the left, the brief down
  *           the right-hand side, always in view.
- * Until the agent can be used, the notice or the access-code form that
+ * Until the agent can be used, the notice or the sign-in panel that
  * stands in for the message box comes first, above the conversation.
  * When the agent can be used the frame has a fixed height, so a long
  * conversation scrolls inside its box and the message box stays in view.
@@ -435,6 +435,9 @@
 }
 
 .ws-result-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
   margin-top: 0.5rem;
   padding-inline: 0.25rem;
   color: var(--muted);
@@ -594,23 +597,52 @@
   font-size: 0.875rem;
 }
 
-.ws-access-row {
+/* A notice with a way on: sign in, confirm the address, see the designs. */
+.ws-gate {
+  padding: 0.625rem 0.5rem 0.625rem;
+}
+
+.ws-gate .ws-notice-title {
+  font-size: 1.0625rem;
+}
+
+.ws-gate-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  max-width: 26rem;
-  margin-top: 0.875rem;
+  margin-top: 1rem;
 }
 
-.ws-access-row .ws-input {
-  flex: 1 1 12rem;
-  width: auto;
-  min-height: 2.5rem;
+.ws-gate-meter {
+  max-width: 20rem;
+  margin-top: 1rem;
 }
 
-.ws-access-problem {
-  margin-top: 0.625rem;
-  font-size: 0.875rem;
+/* The month's free designs that are left, at the end of the bar. */
+.ws-bar-allowance {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.ws-bar-allowance .t-figure {
+  color: var(--ink);
+}
+
+.ws-bar-allowance-short {
+  display: none;
+}
+
+@media (max-width: 39.99rem) {
+  .ws-bar-allowance-long {
+    display: none;
+  }
+
+  .ws-bar-allowance-short {
+    display: inline;
+  }
 }
 
 .ws-attach-row {

@@ -2,6 +2,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { demoCatalog } from "@/catalog/demo";
+import { clearCatalogCache, loadCatalog } from "@/catalog/live";
 import { buildSystemPrompt } from "@/tools/prompt";
 import type { AgentEvent, ChatTurn } from "./events";
 import { MAX_MODEL_TURNS, runAgent } from "./loop";
@@ -86,6 +87,46 @@ describe("runAgent", () => {
     );
 
     expect(requests[0].system).toBe(buildSystemPrompt(tool("interior-design"), current));
+  });
+
+  it("tells the model the products are real offers when the catalogue is live", async () => {
+    const { model, requests } = fakeModel([reply([text("Hi")])]);
+    const current = settings({ market: "DE" });
+    clearCatalogCache();
+    const live = await loadCatalog("DE", {
+      env: { LIVE_CATALOG_MARKETS: "DE" },
+      fetchRows: async () => [
+        {
+          id: "a",
+          name: "Sofa",
+          category: "sofa",
+          currency: "EUR",
+          price_minor: 50000,
+          delivery_cost_minor: null,
+          availability: "unknown",
+          width_cm: null,
+          images: ["https://img.example/a.jpg"],
+          product_url: "https://shop.example/a",
+          affiliate_url: null,
+          merchant_id: "awin-501",
+          merchants: { name: "Musterhaus Möbel", delivery_fee_minor: null },
+        },
+      ],
+    });
+
+    await collect(
+      runAgent({
+        tool: tool("interior-design"),
+        settings: current,
+        turns: hello,
+        attachments: noPhoto,
+        deps: { model, catalog: live, render: fakeRender().render, storeProductImage },
+      }),
+    );
+
+    expect(requests[0].system).toBe(
+      buildSystemPrompt(tool("interior-design"), current, "en", { liveCatalog: true }),
+    );
   });
 
   it("offers search_catalog only to tools that use the catalogue", async () => {
@@ -435,6 +476,27 @@ describe("runAgent", () => {
     expect(types(events).slice(-2)).toEqual(["error", "done"]);
   });
 
+  it("briefs the agent for the page's language and tells a German page of a failure in German", async () => {
+    const { model, requests } = fakeModel([new Error("down")]);
+
+    const events = await collect(
+      runAgent({
+        tool: tool("wall-texture"),
+        locale: "de",
+        settings: settings(),
+        turns: hello,
+        attachments: noPhoto,
+        deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage },
+      }),
+    );
+
+    expect(requests[0].system).toBe(buildSystemPrompt(tool("wall-texture"), settings(), "de"));
+    expect(events[0]).toEqual({
+      type: "error",
+      message: "Der Assistent konnte nicht antworten. Bitte versuchen Sie es gleich noch einmal.",
+    });
+  });
+
   it("turns a thrown model error into one error event and done, with no stack trace", async () => {
     const failure = new Error("connect ECONNREFUSED 10.0.0.7:443 key=sk-ant-secret-123");
     const { model } = fakeModel([failure]);
@@ -544,5 +606,136 @@ describe("runAgent", () => {
 
     expect(types(events)).toEqual(["status", "error", "done"]);
     expect(JSON.stringify(events)).not.toContain("feed offline");
+  });
+
+  // Accounts plan, Task 3: usage per model turn, through a callback.
+  describe("usage reporting", () => {
+    const usage = (input: number, output: number) => ({
+      input_tokens: input,
+      output_tokens: output,
+      cache_creation_input_tokens: null,
+      cache_read_input_tokens: null,
+    });
+
+    function run(onUsage: ((usage: { inputTokens: number; outputTokens: number }) => unknown) | undefined) {
+      const { model } = fakeModel([
+        { ...reply([toolUse("render_room", { instruction: "Paint the wall sage green." })]), usage: usage(1200, 80) },
+        { ...reply([text("Done: the wall is sage green.")]), usage: usage(1500, 40) },
+      ]);
+      return collect(
+        runAgent({
+          tool: tool("wall-texture"),
+          settings: settings(),
+          turns: hello,
+          attachments: withPhoto(),
+          deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage, onUsage },
+        }),
+      );
+    }
+
+    it("reports the tokens of every model turn, in order", async () => {
+      const seen: { inputTokens: number; outputTokens: number }[] = [];
+
+      await run((turn) => void seen.push(turn));
+
+      expect(seen).toEqual([
+        { inputTokens: 1200, outputTokens: 80 },
+        { inputTokens: 1500, outputTokens: 40 },
+      ]);
+    });
+
+    it("counts tokens written to and read from the cache as input tokens", async () => {
+      const seen: { inputTokens: number; outputTokens: number }[] = [];
+      const { model } = fakeModel([
+        {
+          ...reply([text("Hello")]),
+          usage: { input_tokens: 100, output_tokens: 7, cache_creation_input_tokens: 30, cache_read_input_tokens: 900 },
+        },
+      ]);
+
+      await collect(
+        runAgent({
+          tool: tool("wall-texture"),
+          settings: settings(),
+          turns: hello,
+          attachments: noPhoto,
+          deps: {
+            model,
+            catalog: demoCatalog,
+            render: fakeRender().render,
+            storeProductImage,
+            onUsage: (turn) => void seen.push(turn),
+          },
+        }),
+      );
+
+      expect(seen).toEqual([{ inputTokens: 1030, outputTokens: 7 }]);
+    });
+
+    it("yields exactly the same events with a callback, without one, and with one that fails", async () => {
+      const without = await run(undefined);
+      const withCallback = await run(() => {});
+      const failing = await run(() => Promise.reject(new Error("the usage store is down")));
+      const throwing = await run(() => {
+        throw new Error("the usage store is down");
+      });
+
+      expect(types(without)).toEqual(["status", "render", "text", "done"]);
+      expect(withCallback).toEqual(without);
+      expect(failing).toEqual(without);
+      expect(throwing).toEqual(without);
+    });
+
+    it("reports nothing for a turn whose reply carries no usage", async () => {
+      const onUsage = vi.fn();
+      const { model } = fakeModel([reply([text("Hello")])]);
+
+      await collect(
+        runAgent({
+          tool: tool("wall-texture"),
+          settings: settings(),
+          turns: hello,
+          attachments: noPhoto,
+          deps: { model, catalog: demoCatalog, render: fakeRender().render, storeProductImage, onUsage },
+        }),
+      );
+
+      expect(onUsage).not.toHaveBeenCalled();
+    });
+  });
+
+  // Review Focus 4 and 5: a render refused by a limit ends the reply.
+  it("stops without another model turn when a render is refused by a limit", async () => {
+    const { model, requests } = fakeModel([
+      reply([
+        toolUse("render_room", { instruction: "Paint the wall sage green." }),
+        toolUse("render_room", { instruction: "Paint the wall navy." }),
+      ]),
+      reply([text("This must never be asked for.")]),
+    ]);
+    const { render, calls } = fakeRender();
+
+    const events = await collect(
+      runAgent({
+        tool: tool("wall-texture"),
+        settings: settings(),
+        turns: hello,
+        attachments: withPhoto(),
+        deps: {
+          model,
+          catalog: demoCatalog,
+          render,
+          storeProductImage,
+          beforeRender: async () => ({ reason: "quota", message: "No free designs are left this month." }),
+        },
+      }),
+    );
+
+    expect(events).toEqual([
+      { type: "limit", reason: "quota", message: "No free designs are left this month." },
+      { type: "done" },
+    ]);
+    expect(calls).toHaveLength(0);
+    expect(requests).toHaveLength(1);
   });
 });

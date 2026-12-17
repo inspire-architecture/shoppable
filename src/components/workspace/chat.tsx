@@ -167,6 +167,12 @@ function Part({
           />
         </div>
       );
+    case "notice":
+      return (
+        <div data-part="notice" className="ws-error">
+          <p>{part.message}</p>
+        </div>
+      );
     case "error":
       return (
         <div data-part="error" className="ws-error">
@@ -302,11 +308,25 @@ export function AttachmentTray({
   onRetry: (kind: AttachmentKind) => void;
   labels: WorkspaceLabels["attachments"];
 }) {
-  const slots: { kind: AttachmentKind; state: AttachmentState | null; name: string; add: string }[] = [
-    { kind: "photo", state: photo, name: labels.photo, add: labels.addPhoto },
+  const slots: {
+    kind: AttachmentKind;
+    state: AttachmentState | null;
+    name: string;
+    add: string;
+    remove: string;
+  }[] = [
+    { kind: "photo", state: photo, name: labels.photo, add: labels.addPhoto, remove: labels.removePhoto },
     ...(reference === undefined
       ? []
-      : [{ kind: "reference" as const, state: reference, name: labels.reference, add: labels.addReference }]),
+      : [
+          {
+            kind: "reference" as const,
+            state: reference,
+            name: labels.reference,
+            add: labels.addReference,
+            remove: labels.removeReference,
+          },
+        ]),
   ];
 
   return (
@@ -319,6 +339,7 @@ export function AttachmentTray({
             <Attachment
               state={slot.state}
               name={slot.name}
+              removeLabel={slot.remove}
               onRemove={() => onRemove(slot.kind)}
               onRetry={() => onRetry(slot.kind)}
               labels={labels}
@@ -366,12 +387,15 @@ export function FileButton({
 function Attachment({
   state,
   name,
+  removeLabel,
   onRemove,
   onRetry,
   labels,
 }: {
   state: AttachmentState;
   name: string;
+  /** The remove button's name, a whole phrase in the page's language. */
+  removeLabel: string;
   onRemove: () => void;
   onRetry: () => void;
   labels: WorkspaceLabels["attachments"];
@@ -425,7 +449,7 @@ function Attachment({
       <button
         type="button"
         className="ws-attachment-remove"
-        aria-label={fill(labels.remove, { name: name.toLowerCase() })}
+        aria-label={removeLabel}
         onClick={onRemove}
       >
         <CloseIcon width={14} height={14} />

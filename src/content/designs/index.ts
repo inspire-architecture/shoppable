@@ -1,25 +1,13 @@
-import boxRoomHomeOffice from "./data/box-room-home-office.json";
-import compactLivingRoom from "./data/compact-living-room.json";
-import datedApartmentRefresh from "./data/dated-apartment-refresh.json";
-import diningRoomMakeover from "./data/dining-room-makeover.json";
-import emptyFlatLivingRoom from "./data/empty-flat-living-room.json";
-import smallBedroomRefresh from "./data/small-bedroom-refresh.json";
+import type { Locale } from "@/i18n/locales";
+import { designFiles as files } from "./files";
 import { type Design, type DesignItem, parseDesign } from "./schema";
 
 export { parseDesign };
 export type { Design, DesignItem } from "./schema";
 
-// Every file in ./data must be listed here. Files are imported statically and
-// validated once when this module loads, so an invalid file fails the tests
-// and `next build` instead of rendering a broken page.
-const files: Record<string, unknown> = {
-  "box-room-home-office.json": boxRoomHomeOffice,
-  "compact-living-room.json": compactLivingRoom,
-  "dated-apartment-refresh.json": datedApartmentRefresh,
-  "dining-room-makeover.json": diningRoomMakeover,
-  "empty-flat-living-room.json": emptyFlatLivingRoom,
-  "small-bedroom-refresh.json": smallBedroomRefresh,
-};
+// The files of ./data are listed in ./files.ts. They are validated once when
+// this module loads, so an invalid file fails the tests and `next build`
+// instead of rendering a broken page.
 
 function loadDesigns(): Design[] {
   const loaded: Design[] = [];
@@ -90,4 +78,23 @@ export function designTotal(d: Design): { amount: number; complete: boolean } {
 /** Number of pieces in the design: each item counted as often as its quantity. */
 export function designPieceCount(d: Design): number {
   return d.items.reduce((count, item) => count + item.quantity, 0);
+}
+
+/**
+ * A design as a page in `locale` shows it. On a German page the title, the
+ * room type, the style and each item's name are the German ones where the
+ * file gives them, and the English ones where it does not. Everything else,
+ * the slug and the prices included, stays as it is.
+ */
+export function localizeDesign(design: Design, locale: Locale): Design {
+  if (locale !== "de") {
+    return design;
+  }
+  return {
+    ...design,
+    title: design.titleDe ?? design.title,
+    roomType: design.roomTypeDe ?? design.roomType,
+    style: design.styleDe ?? design.style,
+    items: design.items.map((item) => ({ ...item, name: item.nameDe ?? item.name })),
+  };
 }

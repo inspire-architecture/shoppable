@@ -1,4 +1,5 @@
 import type { AgentEvent, RenderedItem } from "@/agent/events";
+import { isDesignId } from "@/designs/types";
 
 // Reads the agent endpoint's reply: a server-sent event stream whose frames
 // are `data: <AgentEvent as JSON>` followed by a blank line.
@@ -45,7 +46,22 @@ export function parseAgentEvent(value: unknown): AgentEvent | null {
       ) {
         return null;
       }
-      return { type: "render", imageUrl, items, total, currency };
+      const { designId } = value;
+      return {
+        type: "render",
+        imageUrl,
+        items,
+        total,
+        currency,
+        ...(typeof designId === "string" && isDesignId(designId) ? { designId } : {}),
+      };
+    }
+    case "limit": {
+      const { reason, message } = value;
+      return (reason === "quota" || reason === "paused" || reason === "unavailable") &&
+        typeof message === "string"
+        ? { type: "limit", reason, message }
+        : null;
     }
     case "done":
       return { type: "done" };

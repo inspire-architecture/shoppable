@@ -13,13 +13,16 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:launch": "tsx scripts/check-launch.ts"
+    "check:launch": "tsx scripts/check-launch.ts",
+    "import:feed": "tsx scripts/import-feed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
     "@fal-ai/client": "1.11.0",
     "@fontsource-variable/manrope": "5.3.0",
     "@fontsource-variable/playfair-display": "5.3.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
     "motion": "14.14.0",
     "next": "16.4.6",
     "react": "19.3.1",

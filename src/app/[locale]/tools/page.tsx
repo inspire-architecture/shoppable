@@ -4,8 +4,10 @@ import { Reveal } from "@/components/motion/reveal";
 import { ToolCard } from "@/components/tool-card";
 import { EmphasisText } from "@/components/ui/emphasis";
 import { SectionLabel } from "@/components/ui/section-label";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
+import { localizeTool } from "@/tools/localize";
 import { getAllTools, toolGroups } from "@/tools/registry";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -16,7 +18,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {};
   }
   const { tools } = getDictionary(locale);
-  return { title: tools.title, description: tools.description };
+  return {
+    title: tools.title,
+    description: tools.description,
+    alternates: pageAlternates(locale, "/tools"),
+  };
 }
 
 /**
@@ -29,7 +35,7 @@ export default async function ToolsPage({ params }: Props) {
     notFound();
   }
   const { tools: t, landing } = getDictionary(locale);
-  const all = getAllTools();
+  const all = getAllTools().map((tool) => localizeTool(tool, locale));
   const activeCount = all.filter((tool) => tool.pipeline !== "planned").length;
   const plannedCount = all.length - activeCount;
 

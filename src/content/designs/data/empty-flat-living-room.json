@@ -1,8 +1,11 @@
 {
   "slug": "empty-flat-living-room",
   "title": "Empty flat living room",
+  "titleDe": "Ein Wohnzimmer für die leere Wohnung",
   "roomType": "Living room",
+  "roomTypeDe": "Wohnzimmer",
   "style": "Warm mid-century",
+  "styleDe": "Warmes Mid-Century",
   "country": "GB",
   "currency": "GBP",
   "beforeImage": "/designs/empty-flat-living-room/before.jpg",
@@ -11,6 +14,7 @@
   "items": [
     {
       "name": "Mustard velvet three-seater sofa with buttoned back and brass legs",
+      "nameDe": "Dreisitzer-Sofa aus senfgelbem Samt mit Knopfheftung und Messingbeinen",
       "category": "sofa",
       "retailer": null,
       "price": 1295,
@@ -20,6 +24,7 @@
     },
     {
       "name": "Walnut-frame armchair in forest-green boucle",
+      "nameDe": "Sessel mit Walnussgestell in waldgrünem Bouclé",
       "category": "armchair",
       "retailer": null,
       "price": 545,
@@ -29,6 +34,7 @@
     },
     {
       "name": "Round travertine coffee table with fluted pedestal base",
+      "nameDe": "Runder Couchtisch aus Travertin mit kanneliertem Säulenfuß",
       "category": "table",
       "retailer": null,
       "price": 420,
@@ -38,6 +44,7 @@
     },
     {
       "name": "Arc floor lamp with white marble base and rattan shade",
+      "nameDe": "Bogenleuchte mit weißem Marmorfuß und Rattanschirm",
       "category": "lighting",
       "retailer": null,
       "price": 285,

@@ -219,4 +219,53 @@ describe("buildSystemPrompt", () => {
       expect(prompt, active.slug).not.toContain(siteConfig.name);
     }
   });
+
+  it("tells the agent to reply in the language of the page, in one line of its own", () => {
+    const wallTexture = tool("wall-texture");
+    const english = buildSystemPrompt(wallTexture, settings());
+    const german = buildSystemPrompt(wallTexture, settings(), "de");
+
+    expect(buildSystemPrompt(wallTexture, settings(), "en")).toBe(english);
+    expect(english.split("\n").at(-1)).toBe("- This page is in English: start in British English, and switch only if the user writes in another language.");
+    expect(german.split("\n").at(-1)).toBe("- This page is in German: start in German, and switch only if the user writes in another language.");
+    expect(english).not.toContain("page is in German");
+    expect(german).not.toContain("page is in English");
+  });
+
+  it("changes nothing else for a German page: the scope rule and every other rule stay as they are", () => {
+    for (const active of getActiveTools()) {
+      const english = buildSystemPrompt(active, settings({ market: "DE", style: "japandi" })).split("\n");
+      const german = buildSystemPrompt(active, settings({ market: "DE", style: "japandi" }), "de").split("\n");
+
+      expect(german.slice(0, -1), active.slug).toEqual(english.slice(0, -1));
+      expect(german, active.slug).toContain(SCOPE_RULE);
+    }
+  });
+});
+
+const LIVE_RULE =
+  "Catalogue products are real offers from the shop named with each one. Prices and stock are as the shop last reported and can change; mention delivery only when the product states it. You never buy anything for the user: the shopping list links to the shop.";
+
+describe("buildSystemPrompt and the live catalogue", () => {
+  const catalogueTools = getAllTools().filter((t) => t.usesCatalog);
+
+  it("speaks of real offers, never illustrative examples, when the catalogue is live", () => {
+    expect(catalogueTools.length).toBeGreaterThan(0);
+    for (const t of catalogueTools) {
+      const prompt = buildSystemPrompt(t, settings({ market: "DE" }), "de", { liveCatalog: true });
+      expect(prompt, t.slug).toContain(LIVE_RULE);
+      expect(prompt, t.slug).not.toContain("illustrative examples");
+    }
+  });
+
+  it("is unchanged when the catalogue is the demo", () => {
+    for (const t of getAllTools()) {
+      const today = buildSystemPrompt(t, settings(), "en");
+      expect(buildSystemPrompt(t, settings(), "en", { liveCatalog: false }), t.slug).toBe(today);
+      expect(today, t.slug).not.toContain(LIVE_RULE);
+    }
+    expect(buildSystemPrompt(catalogueTools[0], settings(), "en")).toContain(
+      "Catalogue products are illustrative examples for now.",
+    );
+  });
 });

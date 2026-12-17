@@ -76,6 +76,9 @@ const attachmentsSchema = z
   });
 
 export const agentRequestSchema = z.strictObject({
+  // The language of the page: the agent replies in it, and the server's own
+  // messages are written in it. A request without it is English.
+  locale: z.enum(["en", "de"], "must be en or de").default("en"),
   settings: settingsSchema,
   turns: z
     .array(turnSchema)

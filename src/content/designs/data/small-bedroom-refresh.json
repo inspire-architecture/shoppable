@@ -1,8 +1,11 @@
 {
   "slug": "small-bedroom-refresh",
   "title": "A calmer small bedroom in oak and sage",
+  "titleDe": "Ein kleines Schlafzimmer, ruhiger in Eiche und Salbei",
   "roomType": "Bedroom",
+  "roomTypeDe": "Schlafzimmer",
   "style": "Soft Scandinavian",
+  "styleDe": "Sanft skandinavisch",
   "country": "GB",
   "currency": "GBP",
   "beforeImage": "/designs/small-bedroom-refresh/before.jpg",
@@ -11,6 +14,7 @@
   "items": [
     {
       "name": "Double bed with sage green channel-stitched headboard and oak frame",
+      "nameDe": "Doppelbett mit salbeigrünem, abgestepptem Kopfteil und Eichenrahmen",
       "category": "bed",
       "retailer": null,
       "price": 449,
@@ -20,6 +24,7 @@
     },
     {
       "name": "Oak bedside table with drawer and open shelf",
+      "nameDe": "Nachttisch aus Eiche mit Schublade und offenem Fach",
       "category": "storage",
       "retailer": null,
       "price": 89,
@@ -29,6 +34,7 @@
     },
     {
       "name": "Sage green ceramic table lamp with linen shade",
+      "nameDe": "Salbeigrüne Tischleuchte aus Keramik mit Leinenschirm",
       "category": "lighting",
       "retailer": null,
       "price": 45,
@@ -38,6 +44,7 @@
     },
     {
       "name": "Flat-woven wool rug in cream with sage green border",
+      "nameDe": "Flachgewebter Wollteppich in Creme mit salbeigrüner Bordüre",
       "category": "rug",
       "retailer": null,
       "price": 129,

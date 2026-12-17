@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/locales";
+
 export type Style = { slug: string; name: string; description: string };
 
 // The description is shown under the style picker and given to the agent, so
@@ -81,4 +83,85 @@ const styleBySlug = new Map(styles.map((style) => [style.slug, style]));
 
 export function getStyle(slug: string): Style | undefined {
   return styleBySlug.get(slug);
+}
+
+// The styles as German pages show them. The agent is always given the English
+// name and description above.
+const stylesDe: Record<string, Omit<Style, "slug">> = {
+  modern: {
+    name: "Modern",
+    description:
+      "Klare Linien, glatte Fronten und kaum Verzierungen. Eine zurückhaltende Palette aus Weiß, Grau, Schwarz und Marineblau, mit Chrom, Glas und Marmor.",
+  },
+  scandinavian: {
+    name: "Skandinavisch",
+    description:
+      "Hell und weich. Helle Eiche oder Birke, weiße Wände, gedämpfte Farben wie Salbei und Sand, Wolle und Leinen und schlichte, runde Formen.",
+  },
+  japandi: {
+    name: "Japandi",
+    description:
+      "Ruhig und niedrig. Helle Esche oder Eiche mit schwarzen Akzenten, Holzlamellen, Papier und Leinen, wenige Dinge und viel freier Raum.",
+  },
+  "mid-century": {
+    name: "Mid-Century",
+    description:
+      "Walnuss und Teak, schräg gestellte, schmal zulaufende Beine, Details aus Messing und geschwungene Formen, mit warmen Farben wie Senfgelb, Rostrot und Waldgrün.",
+  },
+  minimalist: {
+    name: "Minimalistisch",
+    description:
+      "So wenig wie möglich. Glatte Flächen, verborgener Stauraum, ein oder zwei Materialien und eine fast einfarbige Palette; offen steht nur, was gebraucht wird.",
+  },
+  industrial: {
+    name: "Industrial",
+    description:
+      "Sichtbarer Ziegel, Beton und schwarzer Stahl, abgenutztes Leder und Altholz, mit Fabrikleuchten aus Metall und dunklen, erdigen Farben.",
+  },
+  bohemian: {
+    name: "Boho",
+    description:
+      "Vielschichtig und entspannt. Gemusterte Teppiche und Kissen, Rattan und Rohrgeflecht, viele Pflanzen und warme Farben wie Terrakotta, Ocker und Tiefgrün.",
+  },
+  coastal: {
+    name: "Küstenstil",
+    description:
+      "Hell und luftig. Weiß und Sand mit sanften Blautönen, gebleichtes oder weiß gekalktes Holz, Leinen, Jute und geflochtene Strukturen.",
+  },
+  traditional: {
+    name: "Klassisch",
+    description:
+      "Klassische Formen und Symmetrie. Dunkles, poliertes Holz, Wandvertäfelung, gerollte Armlehnen und gedrechselte Beine, mit satten Farben wie Bordeaux, Marineblau und Flaschengrün.",
+  },
+  country: {
+    name: "Landhaus",
+    description:
+      "Wohnlich und praktisch. Lackiertes Holz, ein Bauerntisch, Karos und Blumenmuster, Steinzeug und sanfte Farben wie Creme, Salbei und Entenei-Blau.",
+  },
+  "art-deco": {
+    name: "Art déco",
+    description:
+      "Kühn und glamourös. Geometrische Muster, kannelierte und geschwungene Formen, Samt, Lack, Messing und Spiegel, in Schwarz, Smaragd, Marineblau und Gold.",
+  },
+  mediterranean: {
+    name: "Mediterran",
+    description:
+      "Sonnig und erdig. Gekalkte Wände, Terrakotta und gemusterte Fliesen, Bögen, Schmiedeeisen und Olivenholz, in Weiß, Ocker und Blau.",
+  },
+};
+
+/** The styles as a page in `locale` shows them, in the same order and with the same slugs. */
+export function localizedStyles(locale: Locale): Style[] {
+  return locale === "de"
+    ? styles.map((style) => ({ slug: style.slug, ...(stylesDe[style.slug] ?? style) }))
+    : styles;
+}
+
+/** One style as a page in `locale` shows it. */
+export function getLocalizedStyle(slug: string, locale: Locale): Style | undefined {
+  const style = getStyle(slug);
+  if (style === undefined || locale !== "de") {
+    return style;
+  }
+  return { slug, ...(stylesDe[slug] ?? style) };
 }

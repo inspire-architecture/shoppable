@@ -1,0 +1,518 @@
+/*
+ * The owner's admin panel (src/components/admin/, src/app/[locale]/admin/).
+ *
+ * Built from the same parts as the account pages: the label, an h1 with one
+ * emphasised phrase, a row of outlined pills for the sections, then cards.
+ * Figures are set in .t-figure in ink. The one accent is used for the primary
+ * series of a chart and for nothing else here; a second series is a hairline
+ * grey. Nothing is red or green: a change is said in words.
+ */
+
+/* ---------- The period ---------- */
+
+.admin-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.admin-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 9999px;
+  background-color: var(--raised);
+}
+
+.admin-preset {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-inline: 0.875rem;
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 200ms,
+    color 200ms;
+}
+
+.admin-preset:hover {
+  color: var(--ink);
+}
+
+.admin-preset[aria-current="true"] {
+  background-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.admin-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.admin-custom label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.admin-date {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--raised);
+  color: var(--ink);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-range-note {
+  width: 100%;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.admin-range-note strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- Tiles ---------- */
+
+.admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+  .admin-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .admin-tiles[data-columns="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.admin-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 1.125rem 1.125rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background-color: var(--surface);
+}
+
+@media (min-width: 64rem) {
+  .admin-tile {
+    padding: 1.5rem 1.5rem 1.375rem;
+  }
+}
+
+.admin-tile-value {
+  margin-top: 0.875rem;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+/* Several currencies: one line each, never one sum. */
+.admin-tile-value {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.admin-tile-value[data-lines="true"] {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+}
+
+.admin-tile-change {
+  margin-top: 0.75rem;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.admin-tile-before {
+  margin-top: 0.125rem;
+  color: var(--faint);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.admin-tile-note {
+  margin-top: auto;
+  padding-top: 0.625rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* ---------- Panels ---------- */
+
+.admin-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background-color: var(--surface);
+}
+
+.admin-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 1.25rem 1.25rem 0;
+}
+
+@media (min-width: 64rem) {
+  .admin-panel-head {
+    padding: 1.5rem 1.75rem 0;
+  }
+}
+
+.admin-panel-body {
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+@media (min-width: 64rem) {
+  .admin-panel-body {
+    padding: 1.25rem 1.75rem 1.75rem;
+  }
+}
+
+.admin-panel-note {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.admin-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 64rem) {
+  .admin-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+/* ---------- Chart ---------- */
+
+.admin-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.admin-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-chart-legend i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background-color: var(--line-strong);
+}
+
+.admin-chart-legend i[data-series="primary"] {
+  background-color: var(--accent);
+}
+
+.admin-chart-plot {
+  position: relative;
+  height: 11rem;
+  margin: 1.25rem 0 0 2.75rem;
+}
+
+@media (min-width: 64rem) {
+  .admin-chart-plot {
+    height: 14rem;
+  }
+}
+
+.admin-chart-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.admin-chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.admin-chart-secondary {
+  fill: var(--line-strong);
+}
+
+.admin-chart-primary {
+  fill: var(--accent);
+}
+
+.admin-chart-y {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2.75rem;
+  width: 2.25rem;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.admin-chart-y span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+/* Money on the axis needs more room than a count. */
+.admin-chart[data-axis="wide"] .admin-chart-plot,
+.admin-chart[data-axis="wide"] .admin-chart-x {
+  margin-left: 3.75rem;
+}
+
+.admin-chart[data-axis="wide"] .admin-chart-y {
+  left: -3.75rem;
+  width: 3.25rem;
+}
+
+.admin-chart-x {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.5rem 0 0 2.75rem;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-chart-empty {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-panel);
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.admin-details {
+  margin-top: 1rem;
+}
+
+.admin-details > summary {
+  display: inline-block;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.admin-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-details > summary:hover {
+  border-color: var(--ink);
+}
+
+.admin-details[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.admin-details .admin-table-wrap {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+/* ---------- Tables ---------- */
+
+/* A table scrolls inside its own box; the page never scrolls sideways. */
+.admin-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.6875rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.admin-table th:first-child,
+.admin-table td:first-child {
+  padding-left: 0;
+}
+
+.admin-table th:last-child,
+.admin-table td:last-child {
+  padding-right: 0;
+}
+
+.admin-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.admin-table thead th {
+  padding-top: 0;
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The row's name keeps a readable width; on a narrow screen the table then
+   scrolls sideways inside its box instead of breaking names letter by letter. */
+.admin-table tbody th {
+  min-width: 9.5rem;
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.admin-table [data-numeric="true"] {
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Dates, statuses and references stay on one line; the table scrolls instead. */
+.admin-table td {
+  white-space: nowrap;
+}
+
+.admin-table td[data-muted="true"] {
+  color: var(--muted);
+}
+
+/* A header that sorts: a button (or a link, where the server sorts). */
+.admin-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+.admin-sort:hover,
+[aria-sort="ascending"] > .admin-sort,
+[aria-sort="descending"] > .admin-sort {
+  color: var(--ink);
+}
+
+.admin-sort-mark {
+  width: 0.625rem;
+  font-size: 0.625rem;
+  line-height: 1;
+}
+
+/* A column that is not sorted has no mark, and its header stays in line with its figures. */
+.admin-sort-mark:empty {
+  display: none;
+}
+
+/* The share of a row, as a thin ink bar under its name. */
+.admin-share {
+  display: block;
+  height: 2px;
+  margin-top: 0.375rem;
+  border-radius: 9999px;
+  background-color: var(--raised);
+  overflow: hidden;
+}
+
+.admin-share > i {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--ink);
+  transform-origin: left center;
+}
+
+/* ---------- Money side by side ---------- */
+
+.admin-sides {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .admin-sides {
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .admin-sides > :last-child {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .admin-sides > :first-child {
+    padding-right: 1.5rem;
+  }
+}
+
+.admin-side-value {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.625rem;
+  font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2rem);
+  line-height: 1.1;
+}
+
+.admin-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.admin-pager [aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}

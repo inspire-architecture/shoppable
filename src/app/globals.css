@@ -3,6 +3,10 @@
 @import "../styles/landing.css" layer(components);
 @import "../styles/tools.css" layer(components);
 @import "../styles/workspace.css" layer(components);
+@import "../styles/account.css" layer(components);
+@import "../styles/admin.css" layer(components);
+@import "../styles/legal.css" layer(components);
+@import "../styles/cookie-notice.css" layer(components);
 
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use
@@ -457,9 +461,86 @@
     display: none;
   }
 
+  /* The right end of the pill: the status, the language switch and the account control. */
+  .nav-end {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 0.5rem;
+  }
+
+  /*
+   * The language switch (src/components/language-switch.tsx): EN / DE as two
+   * small pills, in the header and at the foot of the footer. The current
+   * language is ink on raised; the other is a muted link.
+   */
+  .lang-switch ul {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .lang-switch-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    padding-inline: 0.5rem;
+    border-radius: 9999px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+
+  .lang-switch-item[aria-current] {
+    background-color: var(--raised);
+    color: var(--ink);
+  }
+
+  a.lang-switch-item:hover {
+    background-color: var(--raised);
+    color: var(--ink);
+  }
+
+  /* In the header the switch sits in the bar from 768px, and in the menu
+     panel below that, after a hairline. (The links leave the menu for the
+     bar from 1024px.) */
+  .lang-switch-bar {
+    display: none;
+  }
+
+  .nav-panel-end {
+    margin-top: 0.375rem;
+    padding: 0.5rem 0.375rem 0.125rem;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (min-width: 48rem) {
+    .lang-switch-bar {
+      display: block;
+    }
+
+    .nav-panel-end {
+      display: none;
+    }
+  }
+
   @media (min-width: 48rem) {
     .site-header {
       padding-top: 1rem;
+    }
+  }
+
+  /* From 1024px the links sit in the pill, which grows to hold them, the
+     status, the language switch and the account control in either language. */
+  @media (min-width: 64rem) {
+    .nav-pill {
+      max-width: 60rem;
     }
 
     .nav-toggle {
@@ -490,6 +571,7 @@
 
     .nav-status {
       display: inline-flex;
+      margin-right: 0.375rem;
     }
   }
 }
@@ -605,5 +687,19 @@
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * German compounds are long ("Einrichtungswerkzeug", "Datenschutzerklärung").
+ * On German pages headings, labels and pills break them with a hyphen where
+ * the browser knows how, and anywhere rather than run out of their box.
+ */
+@layer components {
+  :lang(de) :is(.t-display, .t-title, .t-h2, .t-h3, .t-label, .chip, .pill) {
+    hyphens: auto;
+    /* Only long words: "bevor" stays whole, "Einrichtungswerkzeug" may break. */
+    hyphenate-limit-chars: 12 5 5;
+    overflow-wrap: break-word;
   }
 }

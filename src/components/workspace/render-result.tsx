@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { type CSSProperties, useId, useState } from "react";
 import type { PhotoSize } from "@/agent/events";
 import { Chip } from "@/components/ui/chip";
-import { ArrowUpRightIcon } from "@/components/ui/icons";
+import { ArrowUpRightIcon, CheckIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
 import { mediaSrc } from "@/lib/media";
@@ -15,7 +16,8 @@ import { fill, type RenderEvent, type WorkspaceLabels } from "./types";
  * A rendered picture with its shopping list. The picture is loaded through
  * this site's image proxy. With the photo it was made from, a toggle switches
  * between before and after. The products are the demo catalogue's and are
- * labelled illustrative; they have no retailer and no link.
+ * labelled illustrative; they have no retailer and no link. When the design
+ * was kept in the user's history, a link under the picture leads to it.
  */
 export function RenderResult({
   render,
@@ -107,12 +109,20 @@ export function RenderResult({
             </div>
           ) : null}
         </div>
-        {after !== null ? (
+        {after !== null || render.designId ? (
           <figcaption className="ws-result-caption">
-            <a href={after} target="_blank" rel="noopener noreferrer" className="link">
-              {labels.open}
-              <ArrowUpRightIcon width={14} height={14} className="ml-1 inline align-[-2px]" />
-            </a>
+            {render.designId ? (
+              <Link href={`/${locale}/account/designs/${render.designId}`} className="link" data-saved>
+                <CheckIcon width={14} height={14} className="mr-1 inline align-[-2px]" />
+                {labels.saved}
+              </Link>
+            ) : null}
+            {after !== null ? (
+              <a href={after} target="_blank" rel="noopener noreferrer" className="link">
+                {labels.open}
+                <ArrowUpRightIcon width={14} height={14} className="ml-1 inline align-[-2px]" />
+              </a>
+            ) : null}
           </figcaption>
         ) : null}
       </figure>

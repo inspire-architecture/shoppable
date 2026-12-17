@@ -1,79 +1,81 @@
 // @vitest-environment node
-import { timingSafeEqual } from "node:crypto";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getSession, type Session } from "@/auth/session";
 import { checkAccess } from "./access";
 
-vi.mock("node:crypto", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:crypto")>();
-  return { ...actual, timingSafeEqual: vi.fn(actual.timingSafeEqual) };
-});
+vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
 
-const CODE = "correct-horse-battery";
+const SAM: Session = { userId: "user-sam", email: "sam@example.com", emailConfirmed: true, name: "Sam" };
 
-function request(code?: string): Request {
-  return new Request("http://localhost/api/agent/wall-texture", {
-    method: "POST",
-    headers: code === undefined ? {} : { "x-access-code": code },
-  });
+function request(headers: Record<string, string> = { origin: "http://localhost" }): Request {
+  return new Request("http://localhost/api/agent/wall-texture", { method: "POST", headers });
 }
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.mocked(timingSafeEqual).mockClear();
+beforeEach(() => {
+  vi.mocked(getSession).mockReset().mockResolvedValue(SAM);
 });
 
 describe("checkAccess", () => {
-  // Review Focus 5
-  it("returns 401 when the x-access-code header is missing", async () => {
-    vi.stubEnv("TOOLS_ACCESS_CODE", CODE);
-    const denied = checkAccess(request());
+  it("passes a signed-in user whose email is confirmed, and returns the session", async () => {
+    expect(await checkAccess(request())).toEqual({ session: SAM });
+  });
+
+  it("answers 401 as JSON for a visitor who is not signed in", async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+
+    const result = await checkAccess(request());
+
+    expect("denied" in result && result.denied.status).toBe(401);
+    const denied = "denied" in result ? result.denied : null;
+    expect(denied?.headers.get("content-type")).toContain("application/json");
+    expect(denied?.headers.get("cache-control")).toBe("no-store");
+    expect(await denied?.json()).toEqual({ error: expect.any(String), reason: "signed-out" });
+  });
+
+  it("answers 401 for a user whose email address is not confirmed yet", async () => {
+    vi.mocked(getSession).mockResolvedValue({ ...SAM, emailConfirmed: false });
+
+    const result = await checkAccess(request());
+
+    const denied = "denied" in result ? result.denied : null;
     expect(denied?.status).toBe(401);
-    expect(await denied?.json()).toEqual({ error: expect.any(String) });
+    expect(await denied?.json()).toEqual({ error: expect.stringMatching(/confirm/i), reason: "unconfirmed" });
   });
 
-  it("returns 401 for a wrong code", () => {
-    vi.stubEnv("TOOLS_ACCESS_CODE", CODE);
-    for (const wrong of ["", "nope", `${CODE} x`, CODE.toUpperCase(), `${CODE}x`, CODE.slice(0, -1)]) {
-      expect(checkAccess(request(wrong))?.status, JSON.stringify(wrong)).toBe(401);
+  it("does not put the user's address or id into a refusal", async () => {
+    vi.mocked(getSession).mockResolvedValue({ ...SAM, emailConfirmed: false });
+
+    const result = await checkAccess(request());
+    const body = "denied" in result ? await result.denied.text() : "";
+
+    expect(body).not.toContain(SAM.email);
+    expect(body).not.toContain(SAM.userId);
+  });
+
+  it("refuses a request another site sent, before the session is even read", async () => {
+    const sent: Record<string, string>[] = [
+      { origin: "https://evil.example" },
+      {},
+      { "sec-fetch-site": "cross-site" },
+    ];
+    for (const headers of sent) {
+      const result = await checkAccess(request(headers));
+      expect("denied" in result && result.denied.status, JSON.stringify(headers)).toBe(403);
     }
+    expect(getSession).not.toHaveBeenCalled();
   });
 
-  it("passes the right code", () => {
-    vi.stubEnv("TOOLS_ACCESS_CODE", CODE);
-    expect(checkAccess(request(CODE))).toBeNull();
+  it("takes the browser's word that a request without Origin is same-origin", async () => {
+    expect(await checkAccess(request({ "sec-fetch-site": "same-origin" }))).toEqual({ session: SAM });
   });
 
-  it("lets nobody in while no access code is configured", () => {
-    for (const configured of [undefined, "", "   "]) {
-      vi.stubEnv("TOOLS_ACCESS_CODE", configured);
-      expect(checkAccess(request())?.status).toBe(401);
-      expect(checkAccess(request(""))?.status).toBe(401);
-      expect(checkAccess(request("undefined"))?.status).toBe(401);
-    }
-  });
+  it("no longer knows any access code: a header with one opens nothing", async () => {
+    vi.stubEnv("TOOLS_ACCESS_CODE", "let-me-in-please");
+    vi.mocked(getSession).mockResolvedValue(null);
 
-  it("does not say whether the code was missing, wrong or not configured", async () => {
-    vi.stubEnv("TOOLS_ACCESS_CODE", CODE);
-    const missing = await checkAccess(request())?.json();
-    const wrong = await checkAccess(request("nope"))?.json();
-    vi.stubEnv("TOOLS_ACCESS_CODE", "");
-    const unconfigured = await checkAccess(request(CODE))?.json();
-    expect(wrong).toEqual(missing);
-    expect(unconfigured).toEqual(missing);
-    expect(JSON.stringify(missing)).not.toContain(CODE);
-  });
+    const result = await checkAccess(request({ origin: "http://localhost", "x-access-code": "let-me-in-please" }));
 
-  it("compares in constant time: equal-length digests, whatever the length of the code given", () => {
-    vi.stubEnv("TOOLS_ACCESS_CODE", CODE);
-    checkAccess(request("x"));
-    checkAccess(request("x".repeat(500)));
-    checkAccess(request(CODE));
-
-    const calls = vi.mocked(timingSafeEqual).mock.calls;
-    expect(calls).toHaveLength(3);
-    for (const [given, expected] of calls) {
-      expect(given.byteLength).toBe(expected.byteLength);
-      expect(given.byteLength).toBe(32);
-    }
+    expect("denied" in result && result.denied.status).toBe(401);
+    vi.unstubAllEnvs();
   });
 });

@@ -48,6 +48,18 @@ function setup(patch: Partial<RenderEvent> = {}, before: string | null = null) {
 }
 
 describe("RenderResult", () => {
+  it("links to the saved design when the render carries its id, and not otherwise", () => {
+    const first = setup({ designId: "99999999-9999-4999-8999-999999999999" });
+    expect(screen.getByRole("link", { name: "Saved to My designs" })).toHaveAttribute(
+      "href",
+      "/en/account/designs/99999999-9999-4999-8999-999999999999",
+    );
+    first.unmount();
+
+    setup();
+    expect(screen.queryByRole("link", { name: "Saved to My designs" })).toBeNull();
+  });
+
   it("shows the picture through the site's own image proxy, never from the image host", () => {
     setup();
 

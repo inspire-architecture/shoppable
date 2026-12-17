@@ -59,4 +59,21 @@ describe("design page", () => {
 
     expect(metadata.title).toBe("Empty flat living room");
   });
+
+  it("shows the German title, room, style and item names on a German page, with German prices", async () => {
+    const { container } = render(await DesignPage(params("dining-room-makeover", "de")));
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Mid-Century-Wärme für ein Esszimmer im Altbau" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Esszimmer")).toBeInTheDocument();
+    expect(screen.getAllByText("Warmes Mid-Century").length).toBeGreaterThan(0);
+    expect(screen.getByText("Ovaler Esstisch aus Walnuss mit Messingspitzen an den Beinen")).toBeInTheDocument();
+    expect(screen.getAllByText("Beispielentwurf").length).toBeGreaterThan(0);
+    // 599 + 4 × 149 + 119 + 749.
+    expect(container.textContent).toContain("2.063\u00a0€");
+    const metadata = await generateMetadata(params("dining-room-makeover", "de"));
+    expect(metadata.title).toBe("Mid-Century-Wärme für ein Esszimmer im Altbau");
+    expect(metadata.description).toMatch(/^Beispielentwurf: Mid-Century-Wärme/);
+  });
 });

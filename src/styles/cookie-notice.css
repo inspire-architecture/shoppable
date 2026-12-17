@@ -1,0 +1,66 @@
+/*
+ * Cookie notice (src/components/cookie-notice.tsx). The wrapper is always in
+ * the page and has no size of its own, so the notice appearing in it moves
+ * nothing: it floats over the foot of the screen, or, on a tool's page, lies
+ * after the footer.
+ */
+
+.cookie-notice {
+  display: flex;
+  justify-content: center;
+  padding-inline: 1rem;
+}
+
+.cookie-notice[data-placement="floating"] {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  /* Under the navigation and its menu, over the page. */
+  z-index: 30;
+  /* Only the box itself takes clicks; the strip beside it lets them through. */
+  pointer-events: none;
+}
+
+.cookie-notice-box {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 40rem;
+  margin-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  pointer-events: auto;
+}
+
+.cookie-notice-box > p {
+  flex: 1;
+  min-width: 0;
+}
+
+.cookie-notice-box > .pill {
+  flex: none;
+  min-width: 4rem;
+}
+
+.cookie-notice[data-placement="floating"] > .cookie-notice-box {
+  box-shadow: var(--shadow-float);
+  animation: cookie-notice-in 600ms var(--ease-out) both;
+}
+
+.cookie-notice[data-placement="inline"] > .cookie-notice-box {
+  margin-bottom: 1.5rem;
+}
+
+@keyframes cookie-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

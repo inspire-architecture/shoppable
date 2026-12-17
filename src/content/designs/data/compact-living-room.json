@@ -1,8 +1,11 @@
 {
   "slug": "compact-living-room",
   "title": "A compact living room, sharpened in navy and chrome",
+  "titleDe": "Ein kleines Wohnzimmer mit klarer Linie in Marineblau und Chrom",
   "roomType": "Living room",
+  "roomTypeDe": "Wohnzimmer",
   "style": "Modern",
+  "styleDe": "Modern",
   "country": "DE",
   "currency": "EUR",
   "beforeImage": "/designs/compact-living-room/before.jpg",
@@ -11,6 +14,7 @@
   "items": [
     {
       "name": "Navy velvet three-seater sofa with chrome sled legs",
+      "nameDe": "Dreisitzer-Sofa aus marineblauem Samt mit verchromtem Kufengestell",
       "category": "sofa",
       "retailer": null,
       "price": 799,
@@ -20,6 +24,7 @@
     },
     {
       "name": "Grey bouclé armchair with chrome tubular frame",
+      "nameDe": "Grauer Bouclé-Sessel mit Gestell aus Chromrohr",
       "category": "armchair",
       "retailer": null,
       "price": 349,
@@ -29,6 +34,7 @@
     },
     {
       "name": "Round white marble coffee table with chrome frame",
+      "nameDe": "Runder Couchtisch aus weißem Marmor mit Chromgestell",
       "category": "table",
       "retailer": null,
       "price": 249,
@@ -38,6 +44,7 @@
     },
     {
       "name": "Chrome arc floor lamp with navy dome shade and marble base",
+      "nameDe": "Verchromte Bogenleuchte mit marineblauem Kuppelschirm und Marmorfuß",
       "category": "lighting",
       "retailer": null,
       "price": 199,

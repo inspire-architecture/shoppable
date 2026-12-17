@@ -11,6 +11,13 @@ export type RenderedItem = {
   illustrative: boolean;
 };
 
+/**
+ * Why the tools will not make a picture for this user right now: the month's
+ * free designs are used up ("quota"), the tools are paused for the day
+ * ("paused"), or the count could not be read ("unavailable").
+ */
+export type LimitReason = "quota" | "paused" | "unavailable";
+
 export type AgentEvent =
   /** A piece of the assistant's reply. Pieces are appended in the order they arrive. */
   | { type: "text"; text: string }
@@ -23,8 +30,12 @@ export type AgentEvent =
       /** The sum of price × quantity over the items. */
       total: number;
       currency: "GBP" | "EUR";
+      /** The id of the design in the user's history, when it was saved there. */
+      designId?: string;
     }
   | { type: "error"; message: string }
+  /** A picture was not made because of a limit. The reply ends after it. */
+  | { type: "limit"; reason: LimitReason; message: string }
   /** Always the last event of a stream. */
   | { type: "done" };
 

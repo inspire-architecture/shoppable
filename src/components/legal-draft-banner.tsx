@@ -1,16 +1,19 @@
-import { siteConfig } from "@/config/site";
+import { type LegalStatus, siteConfig } from "@/config/site";
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 
-/** Shown on every legal page until a lawyer has reviewed the legal copy. */
+/**
+ * Shown on every legal page while the legal copy is a draft. Once the owner
+ * has approved it, or a lawyer has reviewed it, nothing is rendered.
+ */
 export function LegalDraftBanner({
   locale,
-  reviewed = siteConfig.legalReviewed,
+  status = siteConfig.legalStatus,
 }: {
   locale: Locale;
-  reviewed?: boolean;
+  status?: LegalStatus;
 }) {
-  if (reviewed) {
+  if (status !== "draft") {
     return null;
   }
   const { legal } = getDictionary(locale);

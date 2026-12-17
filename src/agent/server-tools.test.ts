@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { demoCatalog } from "@/catalog/demo";
+import { clearCatalogCache, type LiveRow, loadCatalog } from "@/catalog/live";
 import type { Catalog } from "@/catalog/types";
 import { siteConfig } from "@/config/site";
 import { styles } from "@/tools/styles";
@@ -168,6 +169,88 @@ describe("toolDefinitions", () => {
     const [search] = toolDefinitions(tool("interior-design"));
     const properties = search.input_schema.properties as Record<string, { enum?: string[] }>;
     expect(properties.style.enum).toEqual(styles.map((style) => style.slug));
+  });
+});
+
+function liveRow(id: string, over: Partial<LiveRow> = {}): LiveRow {
+  return {
+    id,
+    name: `Sofa ${id}`,
+    category: "sofa",
+    currency: "EUR",
+    price_minor: 50000,
+    delivery_cost_minor: null,
+    availability: "unknown",
+    width_cm: null,
+    images: [`https://img.example/${id}.jpg`],
+    product_url: `https://shop.example/${id}`,
+    affiliate_url: null,
+    merchant_id: "awin-501",
+    merchants: { name: "Musterhaus Möbel", delivery_fee_minor: null },
+    ...over,
+  };
+}
+
+async function liveCatalog(rows: LiveRow[]): Promise<Catalog> {
+  clearCatalogCache();
+  return loadCatalog("DE", { env: { LIVE_CATALOG_MARKETS: "DE" }, fetchRows: async () => rows });
+}
+
+async function searchLive(catalog: Catalog, input: unknown): Promise<Record<string, unknown>[]> {
+  const { result } = await run("search_catalog", input, context({ catalog, settings: settings({ market: "DE" }) }));
+  return JSON.parse(result.content).products;
+}
+
+describe("search_catalog on live products", () => {
+  it("leaves out products the shop reports out of stock, and keeps unknown stock", async () => {
+    const catalog = await liveCatalog([
+      liveRow("a", { availability: "out-of-stock", price_minor: 10000 }),
+      liveRow("b", { availability: "unknown", price_minor: 20000 }),
+      liveRow("c", { availability: "in-stock", price_minor: 30000 }),
+    ]);
+    expect((await searchLive(catalog, {})).map((p) => p.id)).toEqual(["b", "c"]);
+  });
+
+  it("still returns up to 8 when the cheapest are out of stock", async () => {
+    const rows = Array.from({ length: 12 }, (_, i) =>
+      liveRow(`p${String(i).padStart(2, "0")}`, {
+        price_minor: 1000 * (i + 1),
+        availability: i < 4 ? "out-of-stock" : "in-stock",
+      }),
+    );
+    expect((await searchLive(await liveCatalog(rows), {})).map((p) => p.id)).toEqual(
+      ["p04", "p05", "p06", "p07", "p08", "p09", "p10", "p11"],
+    );
+  });
+
+  it("ignores a style for products that have none, so results are not empty", async () => {
+    const catalog = await liveCatalog([liveRow("a")]);
+    expect((await searchLive(catalog, { style: "japandi", category: "sofa" })).map((p) => p.id)).toEqual(["a"]);
+  });
+
+  it("names the retailer, and states stock and delivery only as the shop reported them", async () => {
+    const catalog = await liveCatalog([
+      liveRow("a", { price_minor: 10000, delivery_cost_minor: 0, availability: "in-stock" }),
+      liveRow("b", { price_minor: 20000, delivery_cost_minor: 4990 }),
+      liveRow("c", { price_minor: 30000 }),
+    ]);
+    const [a, b, c] = await searchLive(catalog, {});
+    expect(a).toEqual({
+      id: "a",
+      name: "Sofa a",
+      category: "sofa",
+      price: 100,
+      widthCm: null,
+      styles: [],
+      illustrative: false,
+      retailer: "Musterhaus Möbel",
+      availability: "in-stock",
+      delivery: "free",
+    });
+    expect(b).toMatchObject({ retailer: "Musterhaus Möbel", delivery: 49.9 });
+    expect(b).not.toHaveProperty("availability");
+    expect(c).not.toHaveProperty("delivery");
+    expect(c).not.toHaveProperty("availability");
   });
 });
 
@@ -731,6 +814,122 @@ describe("render_room", () => {
       const logLines = logged.mock.calls.map((call) => call.join(" ")).join("\n");
       expect(logLines).not.toContain("fal-secret");
     });
+  });
+});
+
+// Accounts plan, Task 3: the quota and the spend cap are asked again right
+// before the image call, and a finished render is handed to the caller.
+describe("render_room hooks", () => {
+  const input = { instruction: "Add a sofa.", products: [{ id: "navy-velvet-sofa-gb" }] };
+
+  it("asks beforeRender after its own checks and right before the image call", async () => {
+    const order: string[] = [];
+    const { render } = fakeRender();
+    const ctx = context({
+      render: async (request) => {
+        order.push("render");
+        return render(request);
+      },
+      beforeRender: async () => {
+        order.push("before");
+        return null;
+      },
+    });
+
+    const { result } = await run("render_room", input, ctx);
+
+    expect(result.isError).toBe(false);
+    expect(order).toEqual(["before", "render"]);
+  });
+
+  it("does not ask beforeRender for a call it refuses itself", async () => {
+    const beforeRender = vi.fn(async () => null);
+
+    await run("render_room", input, context({ attachments: noPhoto, beforeRender }));
+    await run("render_room", { instruction: "x", products: [{ id: "nope" }] }, context({ beforeRender }));
+
+    expect(beforeRender).not.toHaveBeenCalled();
+  });
+
+  it("makes no image request when beforeRender refuses, tells the user why and asks the loop to stop", async () => {
+    const { render, calls } = fakeRender();
+    const { storeProductImage, stored } = fakeProductImageStore();
+    const ctx = context({
+      render,
+      storeProductImage,
+      beforeRender: async () => ({ reason: "paused", message: "The tools are paused for today." }),
+    });
+
+    const { events, result } = await run("render_room", input, ctx);
+
+    expect(calls).toHaveLength(0);
+    expect(stored).toHaveLength(0);
+    expect(events).toEqual([{ type: "limit", reason: "paused", message: "The tools are paused for today." }]);
+    expect(result.isError).toBe(true);
+    expect(result.stop).toBe(true);
+  });
+
+  it("hands a finished render to afterRender before it is shown, and shows the saved design's id", async () => {
+    const seen: unknown[] = [];
+    const ctx = context({
+      afterRender: async (rendered) => {
+        seen.push(rendered);
+        return { designId: "11111111-2222-4333-8444-555555555555" };
+      },
+    });
+
+    const { events, result } = await run("render_room", input, ctx);
+
+    expect(result.isError).toBe(false);
+    expect(seen).toEqual([
+      {
+        imageUrl: RENDER_URL,
+        photoUrl: PHOTO_URL,
+        items: [expect.objectContaining({ productId: "navy-velvet-sofa-gb", quantity: 1 })],
+        total: demoCatalog.get("navy-velvet-sofa-gb")!.price,
+        currency: "GBP",
+      },
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      type: "render",
+      imageUrl: RENDER_URL,
+      designId: "11111111-2222-4333-8444-555555555555",
+    });
+  });
+
+  it("still shows the picture when afterRender fails or saves nothing", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = await run(
+      "render_room",
+      input,
+      context({
+        afterRender: async () => {
+          throw new Error("https://v3.fal.media/files/secret/render.jpg could not be stored");
+        },
+      }),
+    );
+    const nothing = await run("render_room", input, context({ afterRender: async () => ({ designId: null }) }));
+
+    for (const { events, result } of [failing, nothing]) {
+      expect(result.isError).toBe(false);
+      const shown = events.at(-1);
+      expect(shown).toMatchObject({ type: "render", imageUrl: RENDER_URL });
+      expect(shown).not.toHaveProperty("designId");
+    }
+    // The failure is logged by its kind, never with the picture's address.
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("fal.media");
+    logged.mockRestore();
+  });
+
+  it("does not call afterRender when the render failed", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const afterRender = vi.fn(async () => ({ designId: null }));
+
+    await run("render_room", input, context({ render: fakeRender(new Error("down")).render, afterRender }));
+
+    expect(afterRender).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
 

@@ -43,10 +43,11 @@ Measured contrast on `--bg`: ink 17.4:1, muted 7.8:1, faint 5.5:1, accent
 `--raised`: muted 6.6:1, faint 4.7:1. `on-ink` on ink is 17.4:1. All text
 meets WCAG AA; `--faint` is not used on a photograph.
 
-**The accent is used for three things only:** the "Exact" badge, prices that
-are totals (and the budget figure), and the focus ring. It is never a
-background for a section, never a button fill and never a text link colour.
-The primary button is ink on dark, not accent.
+**The accent is used for four things only:** the "Exact" badge, prices that
+are totals (and the budget figure), the focus ring, and the primary series of
+a chart in the admin panel. It is never a background for a section, never a
+button fill and never a text link colour. The primary button is ink on dark,
+not accent.
 
 Text over a photograph sits on a bottom gradient from transparent to
 `rgb(15 15 16 / 0.88)` (`.photo-shade`), or on a `--scrim` chip.
@@ -140,20 +141,47 @@ Primitives live in `src/components/ui/` and are plain server components.
   rule.
 - **Text link** (`.link`): ink, underlined with a `line-strong` hairline that
   turns ink on hover. Onward links end with an arrow.
+- **Field** (`auth/field.tsx`, `.field`): a 14px semibold label above a 48px
+  input at control radius, `raised` with a `line-strong` hairline, 16px text.
+  Under it a hint in `faint`, or, when the field is wrong, the problem in ink
+  at weight 600 with the alert pictogram; the input's hairline turns ink.
+  There is no error colour. A link that belongs to a field ("Forgot your
+  password?") sits opposite the label.
+- **Notice** (`auth/notice.tsx`, `.notice`): an outlined `raised` box at
+  control radius with the alert pictogram, an optional bold title and muted
+  text. It carries a problem with a whole form, the "not set up" state and
+  calm notes. On the page background it is `surface` at panel radius.
+- **Disabled**: a control or a form that cannot be used is shown at half
+  opacity and does not react to hover.
 
 Composite parts:
 
 - **Pill navigation** (`site-header.tsx`, `site-nav.tsx`): one floating pill,
-  sticky at the top, 12px from the edge, centred, never wider than 760px. It
-  holds the wordmark, the links and the "In development" status. Fill is
+  sticky at the top, 12px from the edge, centred, never wider than 760px
+  (960px from 1024px). It holds the wordmark, the links, the "In
+  development" status, the EN / DE language switch and the account control.
+  Fill is
   `--scrim` with `backdrop-filter: blur(18px)`; where backdrop filters are
-  not supported the fill is solid `--surface`. Below 768px the pill holds the
-  wordmark and a menu button; the links open in a panel underneath (16px
-  radius, solid `--surface`, because it lies over text). Without JavaScript the
-  links are shown inside the bar. Links are
+  not supported the fill is solid `--surface`. Below 1024px the pill holds the
+  wordmark, a menu button, the language switch (from 768px) and the account
+  control; the links open in a panel underneath (16px radius, solid
+  `--surface`, because it lies over text), and below 768px the language
+  switch is at the end of that panel. Without JavaScript the links are shown
+  inside the bar. Links are
   14px, muted, ink on hover, with a `raised` pill behind the hovered link.
   The "Tools" link is rendered only when the route `/[locale]/tools` exists
   (`src/lib/routes.ts`).
+- **Account control** (`auth/account-menu.tsx`, `.account`): the last thing
+  in the pill, in a landmark of its own. Signed out it is a 40px outlined
+  pill, "Sign in"; that is also the server markup and the page without
+  JavaScript. Signed in it is a 40px round `raised` button with the user's
+  initial, which opens a menu under the pill (panel radius, solid `surface`,
+  the float shadow): the user's name in muted text over a hairline, then
+  Account, My designs and Sign out as rows styled like the navigation links.
+  An administrator has one more row, Admin, before Sign out; nobody else is
+  shown any trace of it.
+  The menu follows the menu-button pattern: arrow keys, Home and End move,
+  Escape closes and returns focus.
 - **Card** (`.card`): `surface` fill, `line` border, card radius, 24px padding
   (32px from 1024px). Interactive cards lighten their border to `line-strong`
   on hover; nothing moves except a photograph inside, which scales to 1.04.
@@ -188,8 +216,14 @@ Composite parts:
   in view; below that it is a sheet opened from the message area. While the
   agent can be used the frame is as tall as the screen allows under the
   navigation, the conversation scrolls inside its box and the message box
-  stays in view. Until then the notice or the access-code form comes first,
-  above the conversation.
+  stays in view. Until then a notice comes first, above the conversation:
+  that the agent is not connected, a "Sign in to use this tool" panel (a
+  semibold line, muted text, a primary "Sign in" pill and a ghost "Create an
+  account" pill), or what stops new designs for now (the month's free
+  designs used up, with the thin ink meter of the account page, full; or the
+  tools paused for the day). Nothing in these notices is coloured. For a
+  signed-in user the bar ends with the free designs that are left, the
+  figure in ink and the rest muted.
   - *Messages*: the agent's are `raised` bubbles on the left, the user's are
     outlined `surface` bubbles on the right; 15px text, the author above in
     `faint`. A step ("Rendering the room") is a small outlined pill with a
@@ -199,7 +233,8 @@ Composite parts:
     "Before" / "After" as chips that can be chosen (`.chip-select`) over its
     top left corner, and beside it (below it when narrow) the shopping list as
     a small surface card: packshot, name, an outline "Illustrative" chip, line
-    price, and the total in `.t-figure` in accent.
+    price, and the total in `.t-figure` in accent. Under the picture, a text
+    link with a tick says "Saved to My designs" once the design is kept.
   - *Brief controls*: 12px muted labels with the current value on the right.
     Market is a two-segment pill whose chosen segment is ink. Style is a list
     in a `surface` box, one row per style with its name and a one-line
@@ -213,6 +248,97 @@ Composite parts:
     ("UK · Living room · Japandi · up to £2,000"), and the message box with a
     round ink send button inside it. An empty conversation holds a dashed drop
     target for the room photo.
+- **Sign-in pages** (`auth/auth-shell.tsx`): left-aligned like every other
+  page. The label, the `h1` with one emphasised phrase and a lead on the
+  left; on the right, from 1024px, a card with the form (under the heading
+  when narrow). The card holds a ghost "Continue with Google" pill, a
+  hairline divider with a label, the fields and one primary pill, all full
+  width. Under the text on wide screens: three ticked lines saying what an
+  account holds, and an example render as a photo tile with its "Example"
+  chip. Once a form is sent, a confirmation replaces it in the card: a round
+  outlined pictogram, an `h2` and muted text. The Google button is text only,
+  because the site shows no third-party logos.
+- **Account pages** (`components/account/`): the label, an `h1` with one
+  emphasised phrase and a lead, then a row of three outlined pills (Overview,
+  My designs, Settings) over a hairline, the current one in ink
+  (`.account-tab`). The overview has two cards on the left (the month's
+  designs as a large `.t-figure` over a thin ink meter on a `raised` track;
+  the profile as a definition list) and the latest designs on the right.
+  - *History card* (`history-card.tsx`): a photo tile like the design card,
+    4:3, with the title, the tool and the date over the shade and the total
+    in accent. A design whose pictures were not kept is a hatched `surface`
+    tile with an outline chip that says so.
+  - *Empty state* (`.empty`): a dashed `line-strong` outline at card radius,
+    like a planned tool, with a heading, a line of muted text and the way on.
+  - *A design*: the layout of an example design's page (breadcrumb, `h1`,
+    facts on the right, before/after beside the shopping list) without the
+    "Example" chip. Illustrative products carry an outline "Illustrative"
+    chip in place of Exact or Similar and have no link.
+  - *Settings*: the profile form in a card (a field, and the market as a
+    two-segment pill whose chosen segment is ink, `.segments`), a card with
+    the sign-in details, and "Delete the account" in a dashed outline with a
+    field to type the email address and a ghost button. Nothing is red.
+  - *Deleting a design*: a quiet ghost pill that opens a notice with the
+    question and a second ghost pill that really deletes.
+- **Admin panel** (`components/admin/`, `styles/admin.css`): for the owner
+  only; everyone else gets the 404 page. It is built like the account pages:
+  the label (with a solid "Sample data" chip when the figures are the
+  development fake's), an `h1` with one emphasised phrase and a lead, then
+  the six sections as the row of outlined pills (`.account-tab`).
+  - *Period*: a `raised` pill of four segments (Today, 7, 30, 90 days), the
+    chosen one in ink, and beside it two date fields and a ghost "Show" pill
+    for a custom period. Under them one line says which days are shown and
+    which they are compared with. The period lives in the address.
+  - *Stat tile* (`stat-tile.tsx`, `.admin-tile`): a card with a label, the
+    figure in `.t-figure` in ink, the change against the period before in
+    words ("Up 12%"), the earlier figure in `faint`, and an optional note at
+    the foot. Amounts in several currencies are one line each, never a sum.
+    Nothing is green or red.
+  - *Bar chart* (`bar-chart.tsx`, `.admin-chart`): plain SVG in a card, one
+    bar per UTC day. The primary series is the accent; a second series
+    stands behind it, wider, in `line-strong`. Three hairline grid lines,
+    axis figures in `faint` at 11px, a legend of two small squares. No
+    animation, no script. Under it a text link opens the same figures as a
+    real table; a period with nothing to draw is a dashed box that says so.
+  - *Data table* (`data-table.tsx`, `.admin-table`): hairline rows, 12px
+    `faint` headers that sort when pressed (a small arrow marks the order,
+    `aria-sort` says it), figures right-aligned in tabular numerals, the
+    row's name as its header. A share is a 2px ink bar under the name. A
+    value that is not known is written out in `muted` ("price not set",
+    "Not known"), never shown as 0. On a narrow screen a table scrolls
+    sideways inside its card.
+  - *Money side by side* (`.admin-sides`): revenue in its own currencies on
+    the left, the cost of the tools in US dollars on the right, a hairline
+    between them, and a sentence saying that they are not converted or
+    netted.
+  - *Not connected*: where payments or the affiliate network are not
+    connected, a plain Notice says so above the figures, and an empty table
+    is one muted sentence, not a row of zeros.
+- **Legal pages** (`legal-document.tsx`, `styles/legal.css`): the label, the
+  `h1` and a quiet "Last updated" line on the left, with the five documents
+  as small links under a hairline from 1024px; the text on the right in one
+  card, its sections divided by hairlines, each with an `h3`-sized heading.
+  A long document opens with "On this page": an outlined panel, without a
+  fill, that lists the sections in two columns. Running text is muted and
+  keeps the 64-character measure. A list is marked with short hairline
+  dashes. Company details are a definition list between hairlines, the label
+  in `faint` and the value in ink. A table has `faint` 12px column names,
+  hairline rows and the row's name in ink at weight 600; below 768px every
+  row becomes a `raised` box at control radius with each value under its
+  column's name, so nothing scrolls sideways. Links are text links. Nothing
+  is coloured.
+- **Cookie notice** (`cookie-notice.tsx`, `styles/cookie-notice.css`): shown
+  once to a new visitor. A `surface` box at panel radius with a hairline and
+  the float shadow, never wider than 640px, centred 16px above the foot of
+  the screen: one sentence in muted 14px text, a text link to the cookie
+  policy and a small ghost "OK" pill. It is not a dialog: it blocks nothing,
+  takes no focus, comes last in the tab order and is announced politely. It
+  enters with the Reveal (fade and 12px rise) and floats, so nothing shifts.
+  On a tool's page, where the message box sits at the foot of the screen, it
+  lies in the page after the footer instead, without the shadow. It never
+  appears in the admin panel. There are no "accept" and "reject" buttons,
+  because the site sets nothing optional; a consent mode with categories is
+  a prop that is not built yet.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.
@@ -276,6 +402,10 @@ appears, and demo products are called illustrative.
 
 ## Copy
 
-British English, plain and specific. The product is in development: copy says
+British English, plain and specific; German pages in plain German that
+addresses the reader as "Sie", with German quotation marks („…“), a
+non-breaking space before units and the euro sign, and the same rules as the
+English. Long German compounds are hyphenated (`hyphens: auto` under
+`:lang(de)`). The product is in development: copy says
 "will", never "can" or "now", for anything the tool does. No retailer names,
 partnerships, user numbers, ratings or testimonials. No exclamation marks.

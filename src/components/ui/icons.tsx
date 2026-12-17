@@ -112,6 +112,25 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
+/** Marks a problem or a notice: a circle with a stroke and a dot. */
+export function AlertIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="10" cy="10" r="7.25" />
+      <path d="M10 6.25v4.5M10 13.6v.15" />
+    </Icon>
+  );
+}
+
+export function MailIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2.75" y="4.5" width="14.5" height="11" rx="2" />
+      <path d="m3.5 6 6.5 5 6.5-5" />
+    </Icon>
+  );
+}
+
 /** The wordmark's sign: a room seen from above with a doorway, and a link. */
 export function BrandMark(props: IconProps) {
   return (

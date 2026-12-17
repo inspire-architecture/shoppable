@@ -1,8 +1,11 @@
 {
   "slug": "dining-room-makeover",
   "title": "Mid-century warmth for an Altbau dining room",
+  "titleDe": "Mid-Century-Wärme für ein Esszimmer im Altbau",
   "roomType": "Dining room",
+  "roomTypeDe": "Esszimmer",
   "style": "Warm mid-century",
+  "styleDe": "Warmes Mid-Century",
   "country": "DE",
   "currency": "EUR",
   "beforeImage": "/designs/dining-room-makeover/before.jpg",
@@ -11,6 +14,7 @@
   "items": [
     {
       "name": "Oval walnut dining table with brass-tipped legs",
+      "nameDe": "Ovaler Esstisch aus Walnuss mit Messingspitzen an den Beinen",
       "category": "table",
       "retailer": null,
       "price": 599,
@@ -20,6 +24,7 @@
     },
     {
       "name": "Rust velvet dining chair with walnut legs",
+      "nameDe": "Esszimmerstuhl aus rostrotem Samt mit Walnussbeinen",
       "category": "chair",
       "retailer": null,
       "price": 149,
@@ -30,6 +35,7 @@
     },
     {
       "name": "Terracotta dome pendant light with brass interior",
+      "nameDe": "Kuppelförmige Pendelleuchte in Terrakotta, innen Messing",
       "category": "lighting",
       "retailer": null,
       "price": 119,
@@ -39,6 +45,7 @@
     },
     {
       "name": "Walnut sideboard with fluted sliding doors and three drawers",
+      "nameDe": "Sideboard aus Walnuss mit kannelierten Schiebetüren und drei Schubladen",
       "category": "storage",
       "retailer": null,
       "price": 749,

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import {
   type Design,
+  type DesignItem,
   designPieceCount,
   designTotal,
   lineTotal,
@@ -8,19 +9,36 @@ import {
 import { getDictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
+import { exampleLinkId } from "@/lib/go-link";
 import { productThumb } from "@/lib/product-thumbs";
 import { ShopLink } from "./shop-link";
 import { Chip } from "./ui/chip";
+
+/**
+ * An item of a user's own design may be a product of the demo catalogue,
+ * which no retailer sells. It is then labelled illustrative and has no link.
+ */
+export type ShoppingListItem = DesignItem & {
+  illustrative?: boolean;
+  /**
+   * The id the server knows this item's retailer link by, for an item of a
+   * saved design. An example design's items get theirs from the design's slug.
+   */
+  linkId?: string | null;
+};
+export type ShoppingListDesign = Omit<Design, "items"> & { items: ShoppingListItem[] };
 
 export function ShoppingList({
   design,
   locale,
 }: {
-  design: Design;
+  design: ShoppingListDesign;
   locale: Locale;
 }) {
   const { shoppingList: t, design: designText } = getDictionary(locale);
   const total = designTotal(design);
+  const anyIllustrative =
+    !design.isExample && design.items.some((item) => item.illustrative === true);
 
   return (
     <section aria-labelledby="shopping-list-title" className="card">
@@ -37,8 +55,9 @@ export function ShoppingList({
         {design.items.map((item, index) => {
           const several = item.quantity > 1;
           const linePrice = lineTotal(item);
-          // Only the illustrative products of the examples have a packshot.
-          const thumb = design.isExample ? productThumb(item.name) : null;
+          const illustrative = !design.isExample && item.illustrative === true;
+          // Only the illustrative products of the demo catalogue have a packshot.
+          const thumb = design.isExample || illustrative ? productThumb(item.name) : null;
           const details = [
             item.retailer ?? (design.isExample ? t.illustrative : null),
             item.widthCm !== null ? t.width(item.widthCm) : null,
@@ -65,9 +84,13 @@ export function ShoppingList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-4">
                   <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <Chip tone={item.match === "exact" ? "accent" : "outline"}>
-                      {t.match[item.match]}
-                    </Chip>
+                    {illustrative ? (
+                      <Chip>{t.illustrativeShort}</Chip>
+                    ) : (
+                      <Chip tone={item.match === "exact" ? "accent" : "outline"}>
+                        {t.match[item.match]}
+                      </Chip>
+                    )}
                     <span className="t-small text-muted">
                       {t.categories[item.category]}
                     </span>
@@ -96,15 +119,22 @@ export function ShoppingList({
                 {details.length > 0 ? (
                   <p className="t-small mt-1 text-muted">{details.join(" · ")}</p>
                 ) : null}
-                <p className="mt-3">
-                  <ShopLink
-                    item={item}
-                    label={
-                      item.retailer ? t.linkLabelAt(item.retailer) : t.linkLabel
-                    }
-                    unavailableLabel={t.linkComingSoon}
-                  />
-                </p>
+                {illustrative && item.url === null ? null : (
+                  <p className="mt-3">
+                    <ShopLink
+                      item={item}
+                      linkId={
+                        design.isExample
+                          ? exampleLinkId(design.slug, index)
+                          : (item.linkId ?? null)
+                      }
+                      label={
+                        item.retailer ? t.linkLabelAt(item.retailer) : t.linkLabel
+                      }
+                      unavailableLabel={t.linkComingSoon}
+                    />
+                  </p>
+                )}
               </div>
             </li>
           );
@@ -132,6 +162,11 @@ export function ShoppingList({
         {design.isExample ? (
           <p className="t-small mt-5 rounded-control bg-raised px-4 py-3 text-muted">
             {t.exampleNote}
+          </p>
+        ) : null}
+        {anyIllustrative ? (
+          <p className="t-small mt-5 rounded-control bg-raised px-4 py-3 text-muted">
+            {t.illustrativeNote}
           </p>
         ) : null}
       </div>

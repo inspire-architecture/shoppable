@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LegalDocument, sectionId } from "@/components/legal-document";
 import { LegalDraftBanner } from "@/components/legal-draft-banner";
 import { SectionLabel } from "@/components/ui/section-label";
 import { getLegalDoc, isLegalDocSlug, legalDocSlugs } from "@/content/legal";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 import { formatDate } from "@/lib/format";
 
 type Props = { params: Promise<{ locale: string; doc: string }> };
+
+/** A document with at least this many sections opens with a list of them. */
+const CONTENTS_FROM = 8;
 
 export function generateStaticParams() {
   return legalDocSlugs.map((doc) => ({ doc }));
@@ -19,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isLocale(locale) || !isLegalDocSlug(doc)) {
     return {};
   }
-  return { title: getLegalDoc(locale, doc).title };
+  return { title: getLegalDoc(locale, doc).title, alternates: pageAlternates(locale, `/legal/${doc}`) };
 }
 
 export default async function LegalPage({ params }: Props) {
@@ -66,23 +71,31 @@ export default async function LegalPage({ params }: Props) {
         </div>
       </div>
 
-      <article className="lg:col-span-7 lg:col-start-6">
+      <article className="grid gap-6 lg:col-span-8 lg:col-start-5">
+        {doc.note ? (
+          <p role="note" className="t-small rounded-panel border border-line px-5 py-4 text-muted lg:px-10">
+            {doc.note}
+          </p>
+        ) : null}
         <LegalDraftBanner locale={locale} />
-        <div className="card mt-6 px-6 py-2 first:mt-0 lg:px-10 lg:py-4">
-          {doc.sections.map((section) => (
-            <section
-              key={section.heading}
-              className="border-t border-line py-8 first:border-t-0"
-            >
-              <h2 className="t-h3">{section.heading}</h2>
-              <div className="mt-4 max-w-prose-text space-y-3 text-muted">
-                {section.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+        {doc.sections.length >= CONTENTS_FROM ? (
+          <nav
+            aria-labelledby="legal-contents"
+            className="rounded-panel border border-line px-6 py-5 lg:px-10"
+          >
+            <h2 id="legal-contents" className="t-label">
+              {legal.contents}
+            </h2>
+            <ol className="legal-contents mt-4">
+              {doc.sections.map((section) => (
+                <li key={section.heading}>
+                  <a href={`#${sectionId(section.heading)}`}>{section.heading}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+        <LegalDocument doc={doc} />
       </article>
     </div>
   );

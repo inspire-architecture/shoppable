@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DesignCard } from "@/components/design-card";
 import { ClosingCta } from "@/components/landing/closing-cta";
@@ -11,10 +12,12 @@ import { type MarqueeTool, ToolMarquee } from "@/components/landing/tool-marquee
 import { Reveal } from "@/components/motion/reveal";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { PillButton } from "@/components/ui/pill-button";
-import { type Design, getAllDesigns } from "@/content/designs";
+import { type Design, getAllDesigns, localizeDesign } from "@/content/designs";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
 import { hasToolPageRoute } from "@/lib/routes";
+import { localizeTool } from "@/tools/localize";
 import { getActiveTools } from "@/tools/registry";
 
 // The example designs the page is built from. Each falls back to whatever
@@ -25,6 +28,16 @@ const CLOSING_DESIGN = "dated-apartment-refresh";
 
 function pick(designs: readonly Design[], slug: string): Design | undefined {
   return designs.find((design) => design.slug === slug) ?? designs.at(0);
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  // The title and the description are the layout's defaults.
+  return isLocale(locale) ? { alternates: pageAlternates(locale, "") } : {};
 }
 
 export default async function LandingPage({
@@ -38,13 +51,15 @@ export default async function LandingPage({
   }
   const dictionary = getDictionary(locale);
   const { landing } = dictionary;
-  const designs = getAllDesigns();
+  const designs = getAllDesigns().map((design) => localizeDesign(design, locale));
   const demoDesign = pick(designs, DEMO_DESIGN);
   const storyDesign = pick(designs, STORY_DESIGN);
   const explore = `/${locale}/explore`;
 
   const linkTools = hasToolPageRoute();
-  const tools: MarqueeTool[] = getActiveTools().map((tool) => ({
+  const tools: MarqueeTool[] = getActiveTools()
+    .map((tool) => localizeTool(tool, locale))
+    .map((tool) => ({
     slug: tool.slug,
     name: tool.name,
     summary: tool.summary,

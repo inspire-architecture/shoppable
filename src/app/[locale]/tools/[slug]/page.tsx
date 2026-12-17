@@ -6,8 +6,10 @@ import { EmphasisText } from "@/components/ui/emphasis";
 import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 import { PillButton } from "@/components/ui/pill-button";
 import { Workspace } from "@/components/workspace/workspace";
+import { pageAlternates } from "@/i18n/alternates";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { isLocale } from "@/i18n/locales";
+import { localizeTool } from "@/tools/localize";
 import { getActiveTools, getTool } from "@/tools/registry";
 import type { ToolDefinition } from "@/tools/types";
 
@@ -29,21 +31,28 @@ function activeTool(slug: string): ToolDefinition | undefined {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
-  const tool = activeTool(slug);
-  if (!isLocale(locale) || !tool) {
+  const found = activeTool(slug);
+  if (!isLocale(locale) || !found) {
     return {};
   }
+  const tool = localizeTool(found, locale);
   const { tools } = getDictionary(locale);
-  return { title: tool.name, description: tools.page.description(tool.name, tool.summary) };
+  return {
+    title: tool.name,
+    description: tools.page.description(tool.name, tool.summary),
+    alternates: pageAlternates(locale, `/tools/${tool.slug}`),
+  };
 }
 
 /** A tool's page: what the tool is for, and its chat workspace. */
 export default async function ToolPage({ params }: Props) {
   const { locale, slug } = await params;
-  const tool = activeTool(slug);
-  if (!isLocale(locale) || !tool) {
+  const found = activeTool(slug);
+  if (!isLocale(locale) || !found) {
     notFound();
   }
+  // Names and brief in the page's language; the workspace posts to the agent by slug.
+  const tool = localizeTool(found, locale);
   const { tools: t, landing } = getDictionary(locale);
   const directory = `/${locale}/tools`;
 

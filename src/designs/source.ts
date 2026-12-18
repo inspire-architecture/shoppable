@@ -18,6 +18,8 @@ export interface AccountSource {
   insertDesign(design: StoredDesign, items: StoredItem[]): Promise<void>;
   /** Newest first. `before` is an ISO timestamp: only designs made earlier are returned. */
   listDesigns(userId: string, options: { limit: number; before: string | null }): Promise<StoredDesign[]>;
+  /** The user's designs of one paid project, oldest first. */
+  listProjectDesigns(userId: string, projectId: string): Promise<StoredDesign[]>;
   /** How many designs the user made at or after `since`, an ISO timestamp. */
   countDesigns(userId: string, since: string): Promise<number>;
   getDesign(userId: string, id: string): Promise<StoredDesignWithItems | null>;
@@ -26,8 +28,8 @@ export interface AccountSource {
 
   /** Stores a picture at `path` (`<user id>/<design id>/<file>`). Throws when it cannot. */
   putPicture(path: string, picture: Blob): Promise<void>;
-  /** The picture at `path` as the signed-in user may read it, or null. */
-  openPicture(path: string): Promise<Response | null>;
+  /** The picture at `path`, which must be in the user's own folder; otherwise null. */
+  openPicture(userId: string, path: string): Promise<Response | null>;
   /** Removes pictures. Throws when the storage refuses. */
   removePictures(paths: string[]): Promise<void>;
   /** Removes every picture under the user's folder. Throws when the storage refuses. */

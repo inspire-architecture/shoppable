@@ -15,6 +15,10 @@ import { getUsageSource } from "@/usage/current-source";
 import { emptyUsageMemory, memoryUsageSource, type UsageMemory } from "@/usage/memory-source";
 import { modelCostUsd } from "@/usage/prices";
 import type { UsageEvent } from "@/usage/source";
+import { paymentsEnabled } from "@/billing/config";
+import { getBillingSource } from "@/billing/current-source";
+import type { BillingSource } from "@/billing/source";
+import { previewDataUrl } from "@/designs/preview";
 import { POST } from "./route";
 
 // Who is signed in, where usage is recorded and where designs are kept are
@@ -24,6 +28,13 @@ vi.mock("@/auth/admin", () => ({ isAdmin: vi.fn() }));
 vi.mock("@/usage/current-source", () => ({ getUsageSource: vi.fn() }));
 vi.mock("@/designs/current-source", () => ({ getAccountSource: vi.fn() }));
 vi.mock("@/designs/store", () => ({ saveDesign: vi.fn() }));
+// Payments are off unless a test switches them on.
+vi.mock("@/billing/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/billing/config")>()),
+  paymentsEnabled: vi.fn(() => false),
+}));
+vi.mock("@/billing/current-source", () => ({ getBillingSource: vi.fn(async () => null) }));
+vi.mock("@/designs/preview", () => ({ previewDataUrl: vi.fn() }));
 
 vi.mock("@/agent/model", () => ({ createModelClient: vi.fn() }));
 vi.mock("@/agent/render", async (importOriginal) => ({
@@ -761,3 +772,115 @@ describe("POST /api/agent/[tool]", () => {
     });
   });
 });
+
+describe("POST /api/agent/[tool] while payments are on", () => {
+  const PROJECT_ID = "44444444-4444-4444-8444-444444444444";
+  const RENDER = "https://files.example/render.jpg";
+  let attach: ReturnType<typeof vi.fn>;
+  let check: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.mocked(paymentsEnabled).mockReturnValue(true);
+    attach = vi.fn(async () => "ok");
+    check = vi.fn(async () => "ok");
+    vi.mocked(getBillingSource).mockResolvedValue({ attachDesign: attach, checkProject: check } as unknown as BillingSource);
+    vi.mocked(previewDataUrl).mockReset().mockResolvedValue("data:image/jpeg;base64,AAAA");
+  });
+  afterEach(() => {
+    vi.mocked(paymentsEnabled).mockReturnValue(false);
+    vi.mocked(getBillingSource).mockResolvedValue(null);
+  });
+
+  function renderRequest(patch: Record<string, unknown> = {}) {
+    const { model } = fakeModel([
+      reply([toolUse("render_room", { instruction: "Add the lamp.", products: [{ id: "black-desk-lamp-de", quantity: 1 }] })]),
+      reply([text("Added.")]),
+    ]);
+    vi.mocked(createModelClient).mockReturnValue(model);
+    const settings = { market: "DE", roomType: "Home office", style: "japandi", budget: { max: 500 }, requirements: "" };
+    return post("lighting-design", body({ settings, attachments: ROOM, ...patch }));
+  }
+
+  async function streamOf(response: Response) {
+    const raw = await response.clone().text();
+    return { raw, events: await readEvents(response) };
+  }
+
+  it("saves a free design as a preview and shows it through the picture route, never the image service's address", async () => {
+    const { raw, events } = await streamOf(await POST(...renderRequest()));
+    expect(vi.mocked(saveDesign).mock.calls[0][0]).toMatchObject({ preview: true });
+    expect(events.find((e) => e.type === "render")).toMatchObject({
+      imageUrl: `/api/designs/${DESIGN_ID}/picture?kind=render`,
+      designId: DESIGN_ID,
+      preview: true,
+    });
+    expect(raw).not.toContain(RENDER);
+    expect(attach).not.toHaveBeenCalled();
+  });
+
+  it("shows a small data URL when the free design's pictures were not kept", async () => {
+    vi.mocked(saveDesign).mockResolvedValue({ id: DESIGN_ID, stored: false });
+    const { raw, events } = await streamOf(await POST(...renderRequest()));
+    expect(events.find((e) => e.type === "render")).toMatchObject({ imageUrl: "data:image/jpeg;base64,AAAA", preview: true });
+    expect(raw).not.toContain(RENDER);
+  });
+
+  it("attaches a design made with a project to the project's room, shown in full", async () => {
+    const { events } = await streamOf(
+      await POST(...renderRequest({ project: { id: PROJECT_ID, room: "  Living room  " } })),
+    );
+    expect(check).toHaveBeenCalledWith(SAM.userId, PROJECT_ID, "Living room");
+    // Saved as a preview; attaching it to the project is what shows it in full.
+    expect(vi.mocked(saveDesign).mock.calls[0][0]).toMatchObject({ preview: true });
+    expect(attach).toHaveBeenCalledWith(PROJECT_ID, SAM.userId, DESIGN_ID, "Living room");
+    const shown = events.find((e) => e.type === "render");
+    expect(shown).toMatchObject({ imageUrl: RENDER, designId: DESIGN_ID });
+    expect(shown).not.toHaveProperty("preview");
+    // The picture costs, but it is not one of the month's free designs.
+    expect(usage.usage.filter((e) => e.kind === "render")).toHaveLength(0);
+    expect(usage.usage.filter((e) => e.kind === "project-render")).toHaveLength(1);
+  });
+
+  // Review Focus 5
+  it("keeps the design as a preview, without an error, when another tab took the last right", async () => {
+    attach.mockResolvedValue("used-up");
+    const { raw, events } = await streamOf(await POST(...renderRequest({ project: { id: PROJECT_ID, room: "Room 1" } })));
+    expect(events.find((e) => e.type === "render")).toMatchObject({ preview: true, designId: DESIGN_ID });
+    expect(events.some((e) => e.type === "error")).toBe(false);
+    expect(raw).not.toContain(RENDER);
+    // Saved as a preview: a design that is in no project is never shown in full.
+    expect(vi.mocked(saveDesign).mock.calls[0][0]).toMatchObject({ preview: true });
+  });
+
+  it("refuses with 409 when the project has no designs left", async () => {
+    check.mockResolvedValue("used-up");
+    const response = await POST(...renderRequest({ project: { id: PROJECT_ID, room: "Room 1" } }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ reason: "project-used-up" });
+  });
+
+  it("refuses a project with 409 while payments are off", async () => {
+    vi.mocked(paymentsEnabled).mockReturnValue(false);
+    vi.mocked(getBillingSource).mockResolvedValue(null);
+    const response = await POST(...renderRequest({ project: { id: PROJECT_ID, room: "Room 1" } }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ reason: "project-unavailable" });
+  });
+
+  it("sends the same render event as before while payments are off", async () => {
+    vi.mocked(paymentsEnabled).mockReturnValue(false);
+    vi.mocked(getBillingSource).mockResolvedValue(null);
+    const { events } = await streamOf(await POST(...renderRequest()));
+    const shown = events.find((e) => e.type === "render")!;
+    expect(Object.keys(shown)).toEqual(["type", "imageUrl", "items", "total", "currency", "designId"]);
+    expect(shown).toMatchObject({ imageUrl: RENDER, designId: DESIGN_ID });
+    expect(vi.mocked(saveDesign).mock.calls[0][0]).not.toHaveProperty("preview");
+    expect(previewDataUrl).not.toHaveBeenCalled();
+  });
+
+  it("refuses an empty room name", async () => {
+    const response = await POST(...renderRequest({ project: { id: PROJECT_ID, room: "   " } }));
+    expect(response.status).toBe(400);
+  });
+});
+

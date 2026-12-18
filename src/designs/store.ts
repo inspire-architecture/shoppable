@@ -5,8 +5,11 @@ import { loadCatalog } from "@/catalog/live";
 import type { Catalog } from "@/catalog/types";
 import { getStyle } from "@/tools/styles";
 import { getTool } from "@/tools/registry";
+import { getBillingRecords } from "@/billing/current-source";
+import type { BillingSource } from "@/billing/source";
 import { getAccountSource } from "./current-source";
 import { fetchRemotePicture, PictureCopyError, picturePath } from "./pictures";
+import { designShownFull, resizeToPreview } from "./preview";
 import type { AccountSource } from "./source";
 import {
   DISPLAY_NAME_MAX,
@@ -28,6 +31,8 @@ import {
 export type StoreDeps = {
   /** Where the data lives. The Supabase project unless a test passes its own. */
   source?: AccountSource;
+  /** The paid projects; null while payments are off. Read from the env when left out. */
+  billing?: BillingSource | null;
   now?: () => Date;
   /** The catalogue the design's products came from; the market's own when left out. */
   catalog?: Catalog;
@@ -116,6 +121,10 @@ export async function saveDesign(
     total: input.total,
     currency: input.currency,
     createdAt,
+    // A project and a room are added by attach_design, never on insert.
+    projectId: null,
+    room: null,
+    preview: input.preview ?? false,
   };
   const catalog = deps.catalog ?? (await loadCatalog(input.currency === "EUR" ? "DE" : "GB"));
   const items: StoredItem[] = input.items.map((item, position) => {
@@ -165,6 +174,20 @@ export async function listDesigns(
   };
 }
 
+/** The user's designs of one paid project, oldest first; empty for an id that is not one. */
+export async function listProjectDesigns(
+  userId: string,
+  projectId: string,
+  deps: StoreDeps = {},
+): Promise<StoredDesign[]> {
+  if (!isDesignId(projectId)) {
+    return [];
+  }
+  const source = await sourceOf(deps);
+  const rows = await source.listProjectDesigns(userId, projectId);
+  return rows.filter((design) => design.userId === userId && design.projectId === projectId);
+}
+
 /** A cursor from a query string: an ISO timestamp, or nothing. */
 export function parseCursor(raw: string | null | undefined): string | null {
   if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/.test(raw)) {
@@ -193,11 +216,16 @@ export async function getDesign(
  * A picture of the user's own design, read from the private bucket, or null:
  * when the user has no such design, when its pictures were not kept, and when
  * the stored path does not lie in the user's own folder.
+ *
+ * A render that is not paid for (see `designShownFull`) is served at preview
+ * size, and its full size is not served at all. The room photo is the
+ * customer's own upload and is always served as it is.
  */
 export async function openDesignPicture(
   userId: string,
   id: string,
   kind: PictureKind,
+  size: "shown" | "full" = "shown",
   deps: StoreDeps = {},
 ): Promise<Response | null> {
   const design = await getDesign(userId, id, deps);
@@ -208,8 +236,25 @@ export async function openDesignPicture(
   if (path === null || !path.startsWith(`${userId}/`) || path.split("/").includes("..")) {
     return null;
   }
+  let full = true;
+  if (kind === "render" && (design.preview || design.projectId !== null)) {
+    // Read with the switch ignored: what was paid for stays full size while selling is paused.
+    const billing = deps.billing === undefined ? await getBillingRecords() : deps.billing;
+    const project = billing === null ? null : await billing.getProjectForDesign(design.id);
+    full = designShownFull(design, project);
+  }
+  if (!full && size === "full") {
+    return null;
+  }
   const source = await sourceOf(deps);
-  return source.openPicture(path);
+  const picture = await source.openPicture(userId, path);
+  if (picture === null || full) {
+    return picture;
+  }
+  const small = await resizeToPreview(new Uint8Array(await picture.arrayBuffer()));
+  return new Response(new Blob([small as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), {
+    headers: { "content-type": "image/jpeg" },
+  });
 }
 
 /** Deletes the user's own design and its pictures. False when there is no such design. */

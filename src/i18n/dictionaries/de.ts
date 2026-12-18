@@ -734,6 +734,9 @@ export const de: Dictionary = {
       // Neither says why, and neither gives a figure.
       paused: "Die Werkzeuge pausieren für heute. Bitte kommen Sie morgen wieder.",
       unavailable: "Die Werkzeuge sind gerade nicht nutzbar. Bitte versuchen Sie es etwas später noch einmal.",
+      "project-used-up": "Ihr Paket hat keine Entwürfe mehr übrig, daher wurde kein neues Bild erstellt.",
+      "project-rooms": "Ihr Paket hat keinen Platz für einen weiteren Raum. Wählen Sie einen seiner Räume.",
+      "project-unavailable": "Dieses Paket kann gerade nicht genutzt werden, daher wurde kein neues Bild erstellt.",
     },
   },
   notFound: {

@@ -16,7 +16,16 @@ export type RenderedItem = {
  * free designs are used up ("quota"), the tools are paused for the day
  * ("paused"), or the count could not be read ("unavailable").
  */
-export type LimitReason = "quota" | "paused" | "unavailable";
+export type LimitReason =
+  | "quota"
+  | "paused"
+  | "unavailable"
+  /** The paid project has no designs left. */
+  | "project-used-up"
+  /** The paid project has no room left for a new room name. */
+  | "project-rooms"
+  /** The project does not exist, is not the user's, is revoked, or payments are off. */
+  | "project-unavailable";
 
 export type AgentEvent =
   /** A piece of the assistant's reply. Pieces are appended in the order they arrive. */
@@ -32,6 +41,8 @@ export type AgentEvent =
       currency: "GBP" | "EUR";
       /** The id of the design in the user's history, when it was saved there. */
       designId?: string;
+      /** A free design while payments are on: `imageUrl` is a preview, not the full picture. */
+      preview?: true;
     }
   | { type: "error"; message: string }
   /** A picture was not made because of a limit. The reply ends after it. */

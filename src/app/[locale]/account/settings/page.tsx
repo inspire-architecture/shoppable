@@ -1,3 +1,4 @@
+import { paymentsEnabled } from "@/billing/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,7 +40,7 @@ export default async function SettingsPage({ params }: Props) {
   const { settings: t } = getDictionary(locale).account;
 
   return (
-    <AccountShell locale={locale} current="settings" heading={t.heading} lead={t.lead}>
+    <AccountShell paidTabs={paymentsEnabled()} locale={locale} current="settings" heading={t.heading} lead={t.lead}>
       <div className="grid gap-x-6 gap-y-6 lg:grid-cols-12 lg:items-start">
         <section aria-labelledby="profile-title" className="card p-6 sm:p-8 lg:col-span-7">
           <h2 id="profile-title" className="t-h3">

@@ -1,3 +1,4 @@
+import { paymentsEnabled } from "@/billing/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -54,7 +55,7 @@ export default async function AccountPage({ params }: Props) {
   const share = limit > 0 ? Math.min(used / limit, 1) : used > 0 ? 1 : 0;
 
   return (
-    <AccountShell
+    <AccountShell paidTabs={paymentsEnabled()}
       locale={locale}
       current="overview"
       heading={name ? t.overview.greeting(name.replaceAll("*", "")) : t.overview.heading}

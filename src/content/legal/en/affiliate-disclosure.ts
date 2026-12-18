@@ -1,3 +1,4 @@
+import { paymentsEnabled } from "@/billing/config";
 import { type LiveMarket, liveMarkets } from "@/catalog/live-markets";
 import { companyDisplayName, type SiteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
@@ -15,6 +16,7 @@ const hasRetailerLinks = getAllDesigns().some((design) =>
 export function affiliateDisclosure(
   { name: brand, company }: SiteConfig,
   live: ReadonlySet<LiveMarket> = liveMarkets(),
+  payments: boolean = paymentsEnabled(),
 ): LegalDoc {
   return {
     title: "Affiliate disclosure",
@@ -23,7 +25,7 @@ export function affiliateDisclosure(
       {
         heading: "How this site earns money",
         body: [
-          `${brand} is free to use and is meant to be paid for through affiliate commission. Links from a shopping list to a retailer are affiliate links. When you follow one and make a qualifying purchase, the retailer, or the affiliate network it works with, pays a commission to the operator of this site, ${companyDisplayName(company)}.`,
+          `${payments ? `${brand} has free and paid parts; retailer links may earn us a commission.` : `${brand} is free to use and is meant to be paid for through affiliate commission.`} Links from a shopping list to a retailer are affiliate links. When you follow one and make a qualifying purchase, the retailer, or the affiliate network it works with, pays a commission to the operator of this site, ${companyDisplayName(company)}.`,
         ],
       },
       {

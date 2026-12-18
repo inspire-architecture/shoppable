@@ -5,11 +5,15 @@ import { getSession, type Session } from "@/auth/session";
 import { getUsageSource } from "@/usage/current-source";
 import { emptyUsageMemory, memoryUsageSource, type UsageMemory } from "@/usage/memory-source";
 import type { UsageEvent } from "@/usage/source";
+import { getBillingSource } from "@/billing/current-source";
+import type { BillingSource, Project } from "@/billing/source";
+import { parseAgentStatus } from "@/agent/status";
 import { GET } from "./route";
 
 vi.mock("@/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/auth/admin", () => ({ isAdmin: vi.fn() }));
 vi.mock("@/usage/current-source", () => ({ getUsageSource: vi.fn() }));
+vi.mock("@/billing/current-source", () => ({ getBillingSource: vi.fn(async () => null) }));
 
 const ANTHROPIC = "sk-ant-test-0123456789";
 const FAL = "fal-test-key-id:fal-test-key-secret";
@@ -182,3 +186,49 @@ describe("GET /api/agent/status", () => {
     expect((await GET()).headers.get("cache-control")).toBe("private, no-store");
   });
 });
+
+describe("GET /api/agent/status with paid projects", () => {
+  const project: Project = {
+    id: "55555555-5555-4555-8555-555555555555",
+    userId: SAM.userId,
+    orderId: "o1",
+    packageCode: "complete",
+    name: "Complete Home",
+    designsTotal: 15,
+    designsUsed: 4,
+    roomsTotal: 5,
+    budgetBreakdown: true,
+    homeList: true,
+    status: "active",
+    createdAt: "2026-12-17T00:00:00.000Z",
+    rooms: [
+      { room: "Hall", chosenDesignId: null },
+      { room: "Kitchen", chosenDesignId: null },
+    ],
+  };
+
+  beforeEach(() => {
+    env({ anthropic: ANTHROPIC, fal: FAL, signIn: true });
+    vi.mocked(getSession).mockResolvedValue(SAM);
+  });
+  afterEach(() => vi.mocked(getBillingSource).mockResolvedValue(null));
+
+  it("leaves projects out while payments are off", async () => {
+    const body = await (await GET()).json();
+    expect(body).not.toHaveProperty("projects");
+    expect(parseAgentStatus(body)?.projects).toBeUndefined();
+  });
+
+  it("lists the active projects with what is left, and lets a user past the free allowance use them", async () => {
+    usage.usage.push(render("2026-11-02T10:00:00.000Z"), render("2026-11-03T10:00:00.000Z"), render("2026-11-04T10:00:00.000Z"));
+    const revoked = { ...project, id: "66666666-6666-4666-8666-666666666666", status: "revoked" as const };
+    vi.mocked(getBillingSource).mockResolvedValue({ listProjects: async () => [project, revoked] } as unknown as BillingSource);
+    const body = await (await GET()).json();
+    expect(body.account).toBe("quota");
+    expect(body.projects).toEqual([
+      { id: project.id, name: "Complete Home", packageCode: "complete", designsLeft: 11, rooms: ["Hall", "Kitchen"], roomsLeft: 3 },
+    ]);
+    expect(parseAgentStatus(body)?.projects).toEqual(body.projects);
+  });
+});
+

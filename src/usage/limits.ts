@@ -5,6 +5,7 @@ import type { LimitReason } from "@/agent/events";
 import { describeFailure } from "@/agent/log";
 import { isAdmin } from "@/auth/admin";
 import type { Session } from "@/auth/session";
+import type { BillingSource } from "@/billing/source";
 import { getUsageSource } from "./current-source";
 import type { UsageSource } from "./source";
 
@@ -35,6 +36,10 @@ export type LimitVerdict =
 export type LimitDeps = {
   /** Where usage is recorded. Null means there is nowhere to read it from. */
   source?: UsageSource | null;
+  /** The paid project the picture is for, with the room it is in. */
+  project?: { id: string; room: string };
+  /** The paid projects; null while payments are off. */
+  billing?: BillingSource | null;
   now?: () => Date;
   env?: Env;
 };
@@ -54,6 +59,9 @@ function monthStart(now: Date): string {
  * even asked.
  */
 export async function checkLimits(session: Session, deps: LimitDeps = {}): Promise<LimitVerdict> {
+  if (deps.project !== undefined) {
+    return checkProjectLimits(session, deps.project, deps);
+  }
   if (isAdmin(session)) {
     return { allowed: true, exempt: true, designs: null };
   }
@@ -83,6 +91,50 @@ export async function checkLimits(session: Session, deps: LimitDeps = {}): Promi
     return { allowed: false, reason: "paused", designs };
   }
   return { allowed: true, exempt: false, designs };
+}
+
+const PROJECT_REASONS = {
+  "used-up": "project-used-up",
+  rooms: "project-rooms",
+} as const satisfies Record<string, LimitReason>;
+
+/**
+ * A picture for a paid project: the project's own rights replace the monthly
+ * allowance, for administrators too. The day's spending cap still applies.
+ */
+async function checkProjectLimits(
+  session: Session,
+  project: { id: string; room: string },
+  deps: LimitDeps,
+): Promise<LimitVerdict> {
+  const billing = deps.billing ?? null;
+  if (billing === null) {
+    return { allowed: false, reason: "project-unavailable", designs: null };
+  }
+  const now = deps.now?.() ?? new Date();
+  let spent: number;
+  try {
+    const result = await billing.checkProject(session.userId, project.id, project.room);
+    if (result !== "ok") {
+      return {
+        allowed: false,
+        reason: result === "used-up" || result === "rooms" ? PROJECT_REASONS[result] : "project-unavailable",
+        designs: null,
+      };
+    }
+    const source = deps.source === undefined ? await getUsageSource() : deps.source;
+    if (source === null) {
+      return { allowed: false, reason: "unavailable", designs: null };
+    }
+    spent = await source.spendSince(now.toISOString().slice(0, 10));
+  } catch (error) {
+    console.error(`[usage] the limits could not be read: ${describeFailure(error)}`);
+    return { allowed: false, reason: "unavailable", designs: null };
+  }
+  if (spent >= dailySpendCapUsd(deps.env)) {
+    return { allowed: false, reason: "paused", designs: null };
+  }
+  return { allowed: true, exempt: false, designs: null };
 }
 
 /**

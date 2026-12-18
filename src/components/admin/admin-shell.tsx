@@ -5,11 +5,12 @@ import { Notice } from "@/components/auth/notice";
 import { Chip } from "@/components/ui/chip";
 import { EmphasisText } from "@/components/ui/emphasis";
 import { SectionLabel } from "@/components/ui/section-label";
+import { paymentsEnabled } from "@/billing/config";
 import { adminCopy } from "@/i18n/dictionaries/admin";
 import type { Locale } from "@/i18n/locales";
 import { formatDay } from "./format";
 
-export const ADMIN_SECTIONS = ["overview", "traffic", "usage", "revenue", "orders", "users"] as const;
+export const ADMIN_SECTIONS = ["overview", "traffic", "usage", "revenue", "orders", "users", "pricing"] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 
 export function adminPath(locale: Locale, section: AdminSection): string {
@@ -17,8 +18,8 @@ export function adminPath(locale: Locale, section: AdminSection): string {
 }
 
 /**
- * The frame of every admin page: the label, the heading with a lead, the six
- * sections as a row of pills with the current one marked, and the period.
+ * The frame of every admin page: the label, the heading with a lead, the
+ * sections as a row of pills (pricing only while payments are on) with the current one marked, and the period.
  * The period is part of the address, and every link here carries it along.
  * A page that does not depend on the period (the users) passes no `range`.
  *
@@ -71,10 +72,10 @@ export function AdminShell({
 
       <nav aria-label={t.nav.label} className="mt-10 border-b border-line pb-6">
         <ul className="account-tabs">
-          {ADMIN_SECTIONS.map((name) => (
+          {ADMIN_SECTIONS.filter((name) => name !== "pricing" || paymentsEnabled()).map((name) => (
             <li key={name}>
               <Link
-                href={`${adminPath(locale, name)}${name === "users" ? "" : carry}`}
+                href={`${adminPath(locale, name)}${name === "users" || name === "pricing" ? "" : carry}`}
                 className="account-tab"
                 aria-current={name === section ? "page" : undefined}
               >

@@ -109,7 +109,7 @@ export function RenderResult({
             </div>
           ) : null}
         </div>
-        {after !== null || render.designId ? (
+        {(after !== null && !render.preview) || render.designId ? (
           <figcaption className="ws-result-caption">
             {render.designId ? (
               <Link href={`/${locale}/account/designs/${render.designId}`} className="link" data-saved>
@@ -117,7 +117,7 @@ export function RenderResult({
                 {labels.saved}
               </Link>
             ) : null}
-            {after !== null ? (
+            {after !== null && !render.preview ? (
               <a href={after} target="_blank" rel="noopener noreferrer" className="link">
                 {labels.open}
                 <ArrowUpRightIcon width={14} height={14} className="ml-1 inline align-[-2px]" />

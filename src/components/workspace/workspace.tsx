@@ -13,6 +13,7 @@ import {
 import type { AgentEvent, Attachments, ChatTurn, LimitReason } from "@/agent/events";
 import { type AgentStatus, parseAgentStatus, type ToolAccount } from "@/agent/status";
 import { signInPath } from "@/auth/return-path";
+import { getBillingCopy } from "@/i18n/dictionaries/billing";
 import { BrandMark, PlusIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/locales";
 import { formatPrice } from "@/lib/format";
@@ -24,6 +25,7 @@ import { currencyOf } from "./budget-control";
 import { AttachmentTray, ChatLog, Composer, FileButton } from "./chat";
 import { ControlsPanel } from "./controls-panel";
 import { prepareImage } from "./prepare-image";
+import { type ProjectChoice, ProjectPicker } from "./project-picker";
 import { readAgentEvents } from "./stream";
 import {
   type AttachmentKind,
@@ -273,6 +275,9 @@ export function Workspace({
   const [briefOpen, setBriefOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [project, setProject] = useState<ProjectChoice>(null);
+  /** The customer chose a free design over a paid project themselves. */
+  const [pickedFree, setPickedFree] = useState(false);
 
   const counter = useRef(0);
   const request = useRef<AbortController | null>(null);
@@ -295,8 +300,43 @@ export function Workspace({
     typeof standing === "string" ? standing : standing.connected ? "connected" : "not-connected";
   const account: ToolAccount | null = typeof standing === "string" ? null : standing.account;
   const designs = typeof standing === "string" ? null : standing.designs;
-  /** The chat can be used: connected, signed in, and no limit in the way. */
-  const ready = connection === "connected" && account === "ok";
+  /** The user's paid projects; undefined while payments are off. */
+  const projects = typeof standing === "string" ? undefined : standing.projects;
+  const billing = projects === undefined ? null : getBillingCopy(locale);
+  /**
+   * With the month's free designs used up, a customer with a paid project
+   * designs with it: the first project with designs left is chosen for them,
+   * unless they chose a free design themselves.
+   */
+  const firstUsable = projects?.find((p) => p.designsLeft > 0);
+  const chosenProject: ProjectChoice =
+    project ??
+    (account === "quota" && !pickedFree && firstUsable !== undefined && billing !== null
+      ? { id: firstUsable.id, room: firstUsable.rooms[0] ?? billing.defaultRoom }
+      : null);
+  const chooseProject = (next: ProjectChoice) => {
+    setProject(next);
+    setPickedFree(next === null);
+  };
+  /**
+   * The project the next design is for, as the request carries it: only a
+   * project that still has designs left, and a room name that is not blank.
+   */
+  const projectOf = (): { project?: { id: string; room: string } } => {
+    const current =
+      chosenProject === null ? undefined : projects?.find((p) => p.id === chosenProject.id && p.designsLeft > 0);
+    if (chosenProject === null || current === undefined || billing === null) {
+      return {};
+    }
+    return { project: { id: current.id, room: chosenProject.room.trim() || billing.defaultRoom } };
+  };
+  /**
+   * The chat can be used: connected, signed in, and no limit in the way. A
+   * paid project with designs left is not held back by the free allowance.
+   */
+  const ready =
+    connection === "connected" &&
+    (account === "ok" || (account === "quota" && projectOf().project !== undefined));
 
   /** The server said something new about this visitor: signed out, or at a limit. */
   const setAccount = (next: ToolAccount) =>
@@ -465,6 +505,7 @@ export function Workspace({
       referenceUrl: sentReference?.url ?? null,
     };
     const before = sentPhoto ? (sentPhoto.preview ?? mediaSrc(sentPhoto.url ?? "")) : null;
+    const sentProject = projectOf();
 
     const spoken: string[] = [];
     let text = "";
@@ -488,12 +529,39 @@ export function Workspace({
         setAccount(event.reason);
       } else if (event.type === "render") {
         add({ kind: "render", render: event, before, aspect: sentPhoto?.size ?? null });
-        // One more of the month's free designs is used.
-        setStanding((current) =>
-          typeof current === "string" || current.designs === null
-            ? current
-            : { ...current, designs: { ...current.designs, used: current.designs.used + 1 } },
-        );
+        const forProject = sentProject.project;
+        if (forProject !== undefined) {
+          if (event.preview === true) {
+            // The design was not added to the project: read where it stands now.
+            void readStanding().then(applyStanding);
+          } else {
+            // One of the project's designs is used, and its room may be new.
+            setStanding((current) =>
+              typeof current === "string" || current.projects === undefined
+                ? current
+                : {
+                    ...current,
+                    projects: current.projects.map((p) =>
+                      p.id !== forProject.id
+                        ? p
+                        : {
+                            ...p,
+                            designsLeft: Math.max(0, p.designsLeft - 1),
+                            rooms: p.rooms.includes(forProject.room) ? p.rooms : [...p.rooms, forProject.room],
+                            roomsLeft: p.rooms.includes(forProject.room) ? p.roomsLeft : Math.max(0, p.roomsLeft - 1),
+                          },
+                    ),
+                  },
+            );
+          }
+        } else {
+          // One more of the month's free designs is used.
+          setStanding((current) =>
+            typeof current === "string" || current.designs === null
+              ? current
+              : { ...current, designs: { ...current.designs, used: current.designs.used + 1 } },
+          );
+        }
         spoken.push(
           event.items.length > 0
             ? fill(labels.result.announcedWithList, {
@@ -511,7 +579,7 @@ export function Workspace({
       const response = await fetch(`/api/agent/${encodeURIComponent(tool.slug)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ locale, settings, turns: toTurns(history), attachments }),
+        body: JSON.stringify({ locale, settings, turns: toTurns(history), attachments, ...sentProject }),
         cache: "no-store",
         credentials: "same-origin",
         signal: controller.signal,
@@ -706,7 +774,7 @@ export function Workspace({
         </div>
       ) : null}
 
-      {connection === "connected" && account === "quota" ? (
+      {connection === "connected" && account === "quota" && !ready ? (
         <div role="status" className="ws-notice ws-gate" data-gate="quota">
           <p className="ws-notice-title">{labels.account.quotaTitle}</p>
           <p className="ws-notice-body">
@@ -729,6 +797,11 @@ export function Workspace({
             <Link href={`/${locale}/account/designs`} className="pill pill-ghost pill-sm">
               {labels.account.myDesigns}
             </Link>
+            {billing !== null ? (
+              <Link href={`/${locale}/pricing`} className="pill pill-sm">
+                {billing.orders.toPricing}
+              </Link>
+            ) : null}
           </p>
         </div>
       ) : null}
@@ -848,6 +921,9 @@ export function Workspace({
             <p className="t-label">{labels.brief.title}</p>
             <p className="ws-field-hint">{labels.brief.note}</p>
           </div>
+          {projects !== undefined && billing !== null ? (
+            <ProjectPicker projects={projects} value={chosenProject} onChange={chooseProject} copy={billing} />
+          ) : null}
           <ControlsPanel
             tool={tool}
             settings={settings}

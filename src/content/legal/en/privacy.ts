@@ -1,5 +1,6 @@
 import { companyDisplayName, type SiteConfig } from "@/config/site";
-import type { LegalDoc } from "@/content/legal";
+import { paymentsEnabled } from "@/billing/config";
+import type { LegalBlock, LegalDoc, LegalText } from "@/content/legal";
 import { contactFacts, emailLink, LEGAL_UPDATED, legalLink, orPending } from "./shared";
 
 // Every statement here describes what the code does today. Before changing
@@ -9,7 +10,21 @@ import { contactFacts, emailLink, LEGAL_UPDATED, legalLink, orPending } from "./
 // the image service), src/usage and src/app/api/track (records and page
 // views), src/app/go (link clicks), supabase/migrations (what is deleted).
 
-export function privacy({ name: brand, company }: SiteConfig): LegalDoc {
+/** "Orders and payments": only while payments are on. */
+function ordersSection(): { heading: string; body: LegalBlock[] } {
+  return {
+    heading: "Orders and payments",
+    body: [
+      "When you buy a package, we keep an order: your email address, the package, the amount and currency, the order's status and any refund, the ids Stripe gives the checkout and the payment, and the time you agreed that the package starts at once, with the version of that wording.",
+      "Stripe takes the payment. Your card details go to Stripe only; we never receive or keep them. Stripe processes the payment for us, and for its own legal duties, such as preventing fraud, under its own privacy policy.",
+      "We use the order to give you the package, to answer questions about it and to keep the records the law requires. The legal basis is the contract with you and our legal duty to keep accounting records.",
+      "When a package is ready or a refund is made, we send you an email about it through Resend. We send no marketing emails.",
+      "Orders are kept for 10 years after the end of the year of the order, as tax law requires (10 years in Germany, 6 in the United Kingdom; we keep them for the longer). They are kept when you delete your account, without the link to it.",
+    ],
+  };
+}
+
+export function privacy({ name: brand, company }: SiteConfig, payments: boolean = paymentsEnabled()): LegalDoc {
   const email = emailLink(company.contactEmail);
 
   return {
@@ -137,6 +152,7 @@ export function privacy({ name: brand, company }: SiteConfig): LegalDoc {
           ],
         ],
       },
+      ...(payments ? [ordersSection()] : []),
       {
         heading: "Who processes data for us",
         body: [
@@ -166,6 +182,18 @@ export function privacy({ name: brand, company }: SiteConfig): LegalDoc {
                 "Google",
                 "Only if you choose to sign in with Google: it confirms who you are to our sign-in provider. Google does this under its own privacy policy.",
               ],
+              ...(payments
+                ? ([
+                    [
+                      "Stripe",
+                      "Takes the payments for packages. It receives your email address, the package and the amount, and your card details, which only Stripe sees.",
+                    ],
+                    [
+                      "Resend",
+                      "Sends the emails about orders: that a package is ready, and refunds. It receives your email address and the text of the email.",
+                    ],
+                  ] satisfies LegalText[][])
+                : []),
             ],
           },
           "We share data with nobody else, unless the law requires us to.",
@@ -191,6 +219,11 @@ export function privacy({ name: brand, company }: SiteConfig): LegalDoc {
               "Usage records and link clicks: kept after an account is deleted, but without anything that links them to you. They have no fixed date of deletion yet.",
               "Page views: kept as statistics, with no fixed date of deletion yet. They contain nothing that identifies you.",
               "Request logs: kept by our host for as long as its own rules provide.",
+              ...(payments
+                ? [
+                    "Orders: 10 years after the end of the year of the order, also after the account is deleted, for tax records.",
+                  ]
+                : []),
             ],
           },
           "A provider's backups may hold a copy for a limited time after something has been deleted.",
@@ -263,11 +296,15 @@ export function privacy({ name: brand, company }: SiteConfig): LegalDoc {
           {
             type: "list",
             items: [
-              "Payments. The service is free and takes no payments, so we hold no payment details.",
+              ...(payments
+                ? []
+                : ["Payments. The service is free and takes no payments, so we hold no payment details."]),
               "Affiliate tracking. No affiliate network is connected, and no purchase you make anywhere is reported to us.",
             ],
           },
-          "This policy will be updated before either of them starts.",
+          payments
+            ? "This policy will be updated before it starts."
+            : "This policy will be updated before either of them starts.",
         ],
       },
       {

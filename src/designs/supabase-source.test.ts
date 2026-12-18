@@ -190,7 +190,15 @@ describe("supabaseSource: rows are read and written as the user, and only the us
     });
     expect(found?.items.map((item) => item.name)).toEqual(["Sofa", "Table"]);
     expect(found?.settings?.roomType).toBe("Living room");
+    expect(found).toMatchObject({ projectId: null, room: null, preview: false });
     expect(service.calls).toHaveLength(0);
+  });
+
+  it("reads a design's project, room and preview flag", async () => {
+    user.answer("designs", { data: { ...row, project_id: "p1", room: "Hall", preview: true, design_items: [] } });
+    const found = await supabaseSource(user.client, service.client).getDesign(ANNA, row.id);
+    expect(found).toMatchObject({ projectId: "p1", room: "Hall", preview: true });
+    expect(user.calls[0].columns).toContain("project_id, room, preview");
   });
 
   it("is null when the database returns no row, as it does for another user's design", async () => {
@@ -204,6 +212,26 @@ describe("supabaseSource: rows are read and written as the user, and only the us
     user.answer("designs", { data: null, error: { message: "invalid input syntax for type uuid" } });
 
     expect(await supabaseSource(user.client, service.client).getDesign(ANNA, row.id)).toBeNull();
+  });
+
+  it("lists a user's designs of one project oldest first, by the user's id", async () => {
+    user.answer("designs", { data: [row] });
+
+    const rows = await supabaseSource(user.client, service.client).listProjectDesigns(
+      ANNA,
+      "33333333-3333-4333-8333-333333333333",
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(user.calls[0]).toMatchObject({
+      table: "designs",
+      op: "select",
+      filters: [
+        ["eq", "user_id", ANNA],
+        ["eq", "project_id", "33333333-3333-4333-8333-333333333333"],
+      ],
+      order: ["created_at", { ascending: true }],
+    });
   });
 
   it("lists a user's designs newest first, before a cursor, by the user's id", async () => {
@@ -238,33 +266,39 @@ describe("supabaseSource: rows are read and written as the user, and only the us
     expect(user.calls[0].options).toEqual({ count: "exact", head: true });
   });
 
-  it("inserts a design and its items with the user's client, so row-level security applies", async () => {
-    const saved = design({ id: row.id });
+  it("inserts a design and its items with the service client, since customers may not write designs", async () => {
+    const saved = design({ id: row.id, preview: true });
     const { items, ...rest } = saved;
 
     await supabaseSource(user.client, service.client).insertDesign(rest, items);
 
-    expect(user.calls.map((call) => [call.table, call.op])).toEqual([
+    expect(service.calls.map((call) => [call.table, call.op])).toEqual([
       ["designs", "insert"],
       ["design_items", "insert"],
     ]);
-    expect(user.calls[0].payload).toMatchObject({ id: row.id, user_id: ANNA, tool_slug: "interior-design", stored: true });
-    expect(user.calls[1].payload).toEqual(
+    expect(service.calls[0].payload).toMatchObject({
+      id: row.id,
+      user_id: ANNA,
+      tool_slug: "interior-design",
+      stored: true,
+      preview: true,
+    });
+    expect(service.calls[1].payload).toEqual(
       items.map((item) => expect.objectContaining({ design_id: row.id, position: item.position, name: item.name })),
     );
-    expect(service.calls).toHaveLength(0);
+    expect(user.calls).toHaveLength(0);
   });
 
   it("takes the design back out when its items cannot be written, and fails", async () => {
-    user.answer("designs", { error: null });
-    user.answer("design_items", { error: { message: "violates row-level security policy" } });
+    service.answer("designs", { error: null });
+    service.answer("design_items", { error: { message: "violates check constraint" } });
     const saved = design({ id: row.id });
     const { items, ...rest } = saved;
 
     await expect(supabaseSource(user.client, service.client).insertDesign(rest, items)).rejects.toThrow(
       "The design's items could not be saved",
     );
-    expect(user.calls[2]).toMatchObject({
+    expect(service.calls[2]).toMatchObject({
       table: "designs",
       op: "delete",
       filters: [
@@ -274,8 +308,15 @@ describe("supabaseSource: rows are read and written as the user, and only the us
     });
   });
 
+  it("cannot insert a design without the service-role key", async () => {
+    const { items, ...rest } = design({ id: row.id });
+    await expect(supabaseSource(user.client, null).insertDesign(rest, items)).rejects.toThrow(
+      /^The design could not be saved$/,
+    );
+  });
+
   it("fails without quoting the database when the design cannot be written", async () => {
-    user.answer("designs", { error: { message: "new row violates row-level security policy for table designs" } });
+    service.answer("designs", { error: { message: "new row violates row-level security policy for table designs" } });
     const { items, ...rest } = design({ id: row.id });
 
     await expect(supabaseSource(user.client, service.client).insertDesign(rest, items)).rejects.toThrow(
@@ -353,12 +394,12 @@ describe("supabaseSource: pictures", () => {
     );
   });
 
-  it("opens a picture through a short-lived signed address made as the user, fetched on the server", async () => {
-    const response = await supabaseSource(user.client, service.client).openPicture(path);
+  it("opens the user's own picture through a short-lived address signed by the service role", async () => {
+    const response = await supabaseSource(user.client, service.client).openPicture(ANNA, path);
 
-    expect(user.buckets).toEqual(["designs"]);
-    expect(user.storage.createSignedUrl).toHaveBeenCalledWith(path, 60);
-    expect(service.storage.createSignedUrl).not.toHaveBeenCalled();
+    expect(service.buckets).toEqual(["designs"]);
+    expect(service.storage.createSignedUrl).toHaveBeenCalledWith(path, 60);
+    expect(user.storage.createSignedUrl).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
       "https://abcdefgh.supabase.co/storage/v1/object/sign/designs/x?token=t",
       expect.objectContaining({ redirect: "error", cache: "no-store" }),
@@ -366,19 +407,26 @@ describe("supabaseSource: pictures", () => {
     expect(response?.headers.get("content-type")).toBe("image/jpeg");
   });
 
-  it("is null when the storage will not sign the path, as for another user's folder", async () => {
-    user.storage.createSignedUrl.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+  it("does not sign a path outside the user's own folder", async () => {
+    expect(await supabaseSource(user.client, service.client).openPicture(ANNA, `${BEN}/x/render.jpg`)).toBeNull();
+    expect(await supabaseSource(user.client, service.client).openPicture(ANNA, `${ANNA}/../${BEN}/render.jpg`)).toBeNull();
+    expect(service.storage.createSignedUrl).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
-    expect(await supabaseSource(user.client, service.client).openPicture(`${BEN}/x/render.jpg`)).toBeNull();
+  it("is null when the storage will not sign the path", async () => {
+    service.storage.createSignedUrl.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+    expect(await supabaseSource(user.client, service.client).openPicture(ANNA, path)).toBeNull();
+    expect(await supabaseSource(user.client, null).openPicture(ANNA, path)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("is null when the signed address does not return the picture", async () => {
     fetchMock.mockResolvedValueOnce(new Response("gone", { status: 404 }));
-    expect(await supabaseSource(user.client, service.client).openPicture(path)).toBeNull();
+    expect(await supabaseSource(user.client, service.client).openPicture(ANNA, path)).toBeNull();
 
     fetchMock.mockRejectedValueOnce(new Error("network"));
-    expect(await supabaseSource(user.client, service.client).openPicture(path)).toBeNull();
+    expect(await supabaseSource(user.client, service.client).openPicture(ANNA, path)).toBeNull();
   });
 
   it("removes pictures with the service role", async () => {

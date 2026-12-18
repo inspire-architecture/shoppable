@@ -1,5 +1,6 @@
 import { companyDisplayName, type SiteConfig } from "@/config/site";
-import type { LegalDoc } from "@/content/legal";
+import { paymentsEnabled } from "@/billing/config";
+import type { LegalBlock, LegalDoc, LegalText } from "@/content/legal";
 import { countryName } from "@/i18n/countries";
 import { LEGAL_UPDATED } from "../en/shared";
 import { contactFactsDe, emailLinkDe, legalLinkDe, orPendingDe, TRANSLATION_NOTE } from "./shared";
@@ -8,7 +9,21 @@ import { contactFactsDe, emailLinkDe, legalLinkDe, orPendingDe, TRANSLATION_NOTE
 // statement there describes what the code does today; change this text in the
 // same commit as the English one.
 
-export function privacyDe({ name: brand, company }: SiteConfig): LegalDoc {
+/** "Bestellungen und Zahlungen": nur bei eingeschalteten Zahlungen. */
+function ordersSectionDe(): { heading: string; body: LegalBlock[] } {
+  return {
+    heading: "Bestellungen und Zahlungen",
+    body: [
+      "Wenn Sie ein Paket kaufen, bewahren wir eine Bestellung auf: Ihre E-Mail-Adresse, das Paket, Betrag und Währung, den Status der Bestellung und eine eventuelle Erstattung, die Kennungen, die Stripe dem Bezahlvorgang und der Zahlung gibt, und den Zeitpunkt, zu dem Sie dem sofortigen Beginn des Pakets zugestimmt haben, mit der Fassung dieses Wortlauts.",
+      "Stripe nimmt die Zahlung entgegen. Ihre Kartendaten gehen nur an Stripe; wir erhalten und speichern sie nie. Stripe wickelt die Zahlung für uns ab und, für seine eigenen gesetzlichen Pflichten wie die Betrugsvermeidung, nach seiner eigenen Datenschutzerklärung.",
+      "Wir verwenden die Bestellung, um Ihnen das Paket bereitzustellen, Fragen dazu zu beantworten und die gesetzlich vorgeschriebenen Unterlagen aufzubewahren. Rechtsgrundlage sind der Vertrag mit Ihnen und unsere gesetzliche Pflicht zur Aufbewahrung von Buchhaltungsunterlagen.",
+      "Wenn ein Paket bereit ist oder eine Erstattung erfolgt, senden wir Ihnen darüber eine E-Mail über Resend. Wir senden keine Werbe-E-Mails.",
+      "Bestellungen werden 10 Jahre nach Ende des Jahres der Bestellung aufbewahrt, wie es das Steuerrecht verlangt (10 Jahre in Deutschland, 6 im Vereinigten Königreich; wir bewahren sie für die längere Frist auf). Sie bleiben erhalten, wenn Sie Ihr Konto löschen, ohne die Verbindung zum Konto.",
+    ],
+  };
+}
+
+export function privacyDe({ name: brand, company }: SiteConfig, payments: boolean = paymentsEnabled()): LegalDoc {
   const email = emailLinkDe(company.contactEmail);
 
   return {
@@ -137,6 +152,7 @@ export function privacyDe({ name: brand, company }: SiteConfig): LegalDoc {
           ],
         ],
       },
+      ...(payments ? [ordersSectionDe()] : []),
       {
         heading: "Wer Daten für uns verarbeitet",
         body: [
@@ -166,6 +182,18 @@ export function privacyDe({ name: brand, company }: SiteConfig): LegalDoc {
                 "Google",
                 "Nur wenn Sie sich mit Google anmelden: Google bestätigt unserem Anmeldedienst, wer Sie sind. Google tut das nach seiner eigenen Datenschutzerklärung.",
               ],
+              ...(payments
+                ? ([
+                    [
+                      "Stripe",
+                      "Nimmt die Zahlungen für Pakete entgegen. Es erhält Ihre E-Mail-Adresse, das Paket und den Betrag sowie Ihre Kartendaten, die nur Stripe sieht.",
+                    ],
+                    [
+                      "Resend",
+                      "Versendet die E-Mails zu Bestellungen: dass ein Paket bereit ist, und Erstattungen. Es erhält Ihre E-Mail-Adresse und den Text der E-Mail.",
+                    ],
+                  ] satisfies LegalText[][])
+                : []),
             ],
           },
           "Mit niemandem sonst teilen wir Daten, es sei denn, das Gesetz verpflichtet uns dazu.",
@@ -191,6 +219,11 @@ export function privacyDe({ name: brand, company }: SiteConfig): LegalDoc {
               "Nutzungsaufzeichnungen und Klicks auf Links: bleiben nach dem Löschen eines Kontos erhalten, aber ohne etwas, das sie mit Ihnen verbindet. Ein festes Löschdatum gibt es dafür noch nicht.",
               "Seitenaufrufe: werden als Statistik aufbewahrt, noch ohne festes Löschdatum. Sie enthalten nichts, was Sie identifiziert.",
               "Anfrageprotokolle: bewahrt unser Hoster so lange auf, wie seine eigenen Regeln es vorsehen.",
+              ...(payments
+                ? [
+                    "Bestellungen: 10 Jahre nach Ende des Jahres der Bestellung, auch nach dem Löschen des Kontos, für steuerliche Unterlagen.",
+                  ]
+                : []),
             ],
           },
           "Sicherungskopien eines Dienstleisters können nach dem Löschen noch für begrenzte Zeit eine Kopie enthalten.",
@@ -263,11 +296,15 @@ export function privacyDe({ name: brand, company }: SiteConfig): LegalDoc {
           {
             type: "list",
             items: [
-              "Zahlungen. Der Dienst ist kostenlos und nimmt keine Zahlungen entgegen, daher speichern wir keine Zahlungsdaten.",
+              ...(payments
+                ? []
+                : ["Zahlungen. Der Dienst ist kostenlos und nimmt keine Zahlungen entgegen, daher speichern wir keine Zahlungsdaten."]),
               "Affiliate-Tracking. Kein Affiliate-Netzwerk ist angebunden, und kein Kauf, den Sie irgendwo tätigen, wird uns gemeldet.",
             ],
           },
-          "Diese Erklärung wird aktualisiert, bevor eines davon beginnt.",
+          payments
+            ? "Diese Erklärung wird aktualisiert, bevor es beginnt."
+            : "Diese Erklärung wird aktualisiert, bevor eines davon beginnt.",
         ],
       },
       {

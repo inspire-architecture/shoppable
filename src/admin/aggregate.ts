@@ -15,6 +15,11 @@ import type {
   UserUsageDay,
 } from "./source";
 
+/** A picture: free ones, and those made with a paid project. */
+function isRender(kind: string): boolean {
+  return kind === "render" || kind === "project-render";
+}
+
 // The arithmetic of the admin panel: plain functions over the daily rows.
 // Each takes the period it is asked about, so the same rows serve the chosen
 // range and the equal period before it. No server code.
@@ -106,7 +111,7 @@ export type UsageTotals = {
 export function usageTotals(rows: readonly UsageDay[], period: Period): UsageTotals {
   const days = within(rows, period);
   const model = days.filter((row) => row.kind === "model");
-  const renders = days.filter((row) => row.kind === "render");
+  const renders = days.filter((row) => isRender(row.kind));
   return {
     inputTokens: total(model.map((row) => row.inputTokens)),
     outputTokens: total(model.map((row) => row.outputTokens)),
@@ -129,7 +134,7 @@ export function costSeries(rows: readonly UsageDay[], period: Period): CostDay[]
       day,
       costUsd: addUsd(ofDay.map((row) => row.costUsd)),
       modelCostUsd: addUsd(ofDay.filter((row) => row.kind === "model").map((row) => row.costUsd)),
-      renderCostUsd: addUsd(ofDay.filter((row) => row.kind === "render").map((row) => row.costUsd)),
+      renderCostUsd: addUsd(ofDay.filter((row) => isRender(row.kind)).map((row) => row.costUsd)),
     };
   });
 }
@@ -160,7 +165,7 @@ export function costByTool(rows: readonly UsageDay[], period: Period): ToolCost[
       return {
         toolSlug,
         modelTurns: total(model.map((row) => row.events)),
-        renders: total(group.filter((row) => row.kind === "render").map((row) => row.events)),
+        renders: total(group.filter((row) => isRender(row.kind)).map((row) => row.events)),
         tokens: total(model.map((row) => row.inputTokens + row.outputTokens)),
         costUsd: addUsd(group.map((row) => row.costUsd)),
         unpricedTurns: total(model.map((row) => row.unpriced)),

@@ -54,6 +54,13 @@ export function memorySource(
         .map(withoutItems);
     },
 
+    async listProjectDesigns(userId, projectId) {
+      return own(userId)
+        .filter((design) => design.projectId === projectId)
+        .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+        .map(withoutItems);
+    },
+
     async countDesigns(userId, since) {
       return own(userId).filter((design) => design.createdAt >= since).length;
     },
@@ -78,7 +85,10 @@ export function memorySource(
       state.pictures.set(path, picture);
     },
 
-    async openPicture(path) {
+    async openPicture(userId, path) {
+      if (!path.startsWith(`${userId}/`)) {
+        return null;
+      }
       const picture = state.pictures.get(path) ?? (await readPicture(path));
       return picture === null
         ? null

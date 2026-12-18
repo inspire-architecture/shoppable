@@ -29,7 +29,10 @@ what 0003 closed (customers do not write designs or read the bucket).
 **Apply 0003 before deploying the code that comes with it**, even with
 payments off: the site reads and writes the `designs` columns `project_id`,
 `room` and `preview` that 0003 adds. Deployed first, it cannot list or save
-any design until 0003 has run.
+any design until 0003 has run. And the code from before 0003 stops saving
+designs and showing pictures once 0003 has run (it uses the customer's own
+session for both), so apply 0003 and deploy together, and point a preview
+deployment at its own Supabase project, not the production one.
 
 The Supabase advisor will flag the views `admin_user_totals` and
 `admin_daily_signups` as "security definer views". That is intended: they

@@ -288,7 +288,13 @@ sees changes: the billing pages answer 404, the billing API routes answer 503
 
 Before deploying this code, apply `supabase/migrations/0003_payments.sql`,
 even with payments off: the designs are read and written with columns that
-0003 adds, and without them no design can be listed or saved.
+0003 adds, and without them no design can be listed or saved. The other way
+round holds too: the code from before 0003 writes designs and reads pictures
+with the customer's own session, which 0003 closes, so once 0003 is applied
+that code saves no design and shows no picture. Apply 0003 and deploy this
+code together, and give a preview deployment of it its own Supabase project
+(or Supabase branch), never the production one while production runs older
+code.
 
 It is on only when `PAYMENTS_ENABLED=1`, the Stripe key and webhook secret have
 the right shape (a live key also needs `PAYMENTS_ALLOW_LIVE=1`) and

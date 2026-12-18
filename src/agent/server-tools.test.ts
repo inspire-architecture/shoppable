@@ -296,7 +296,7 @@ describe("search_catalog", () => {
   });
 
   it("says so when nothing matches, so the model can widen the search", async () => {
-    const { result } = await run("search_catalog", { category: "decor" }, context());
+    const { result } = await run("search_catalog", { category: "decor", maxPrice: 10 }, context());
     expect(result.isError).toBe(false);
     const found = JSON.parse(result.content);
     expect(found.products).toEqual([]);

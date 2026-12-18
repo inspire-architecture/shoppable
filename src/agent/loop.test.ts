@@ -225,7 +225,7 @@ describe("runAgent", () => {
         text("Let me look."),
         toolUse("search_catalog", { category: "sofa", maxPrice: 1000 }),
       ]),
-      reply([text("I found one sofa.")]),
+      reply([text("I found two sofas.")]),
     ]);
     const { catalog, searches } = spyCatalog();
 
@@ -257,12 +257,13 @@ describe("runAgent", () => {
     expect(found.currency).toBe("EUR");
     expect(found.products).toEqual([
       expect.objectContaining({ id: "navy-velvet-sofa-de", price: 799 }),
+      expect.objectContaining({ id: "light-grey-oak-sofa-de", price: 899 }),
     ]);
 
     expect(types(events)).toEqual(["text", "status", "text", "done"]);
     expect(events[events.length - 2]).toEqual({
       type: "text",
-      text: "\n\nI found one sofa.",
+      text: "\n\nI found two sofas.",
     });
   });
 

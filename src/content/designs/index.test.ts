@@ -87,9 +87,10 @@ describe("getAllDesigns", () => {
 });
 
 describe("seed designs", () => {
-  it.each(getAllDesigns())("$slug is a labelled example with four unlinked items", (design) => {
+  it.each(getAllDesigns())("$slug is a labelled example with five or six unlinked items", (design) => {
     expect(design.isExample).toBe(true);
-    expect(design.items).toHaveLength(4);
+    expect(design.items.length).toBeGreaterThanOrEqual(5);
+    expect(design.items.length).toBeLessThanOrEqual(6);
     for (const item of design.items) {
       expect(item.retailer).toBeNull();
       expect(item.url).toBeNull();
@@ -110,13 +111,13 @@ describe("seed designs", () => {
     });
   });
 
-  it("lists four dining chairs in the dining room, so it has seven pieces", () => {
+  it("lists eight dining chairs in the dining room, so it has thirteen pieces", () => {
     const design = getDesign("dining-room-makeover")!;
     const chair = design.items.find((item) => item.category === "chair");
 
-    expect(chair).toMatchObject({ price: 149, quantity: 4 });
-    expect(designPieceCount(design)).toBe(7);
-    expect(designTotal(design)).toEqual({ amount: 2063, complete: true });
+    expect(chair).toMatchObject({ price: 189, quantity: 8 });
+    expect(designPieceCount(design)).toBe(13);
+    expect(designTotal(design)).toEqual({ amount: 5162, complete: true });
   });
 
   it("covers the UK in pounds and Germany in euros", () => {

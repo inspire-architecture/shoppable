@@ -254,5 +254,415 @@
       "GB": 285,
       "DE": 330
     }
+  },
+  {
+    "slug": "oak-linen-sofa",
+    "name": "Oak-frame three-seater sofa with cream linen cushions",
+    "category": "sofa",
+    "widthCm": 195,
+    "styles": [
+      "japandi",
+      "scandinavian"
+    ],
+    "price": {
+      "GB": 1150
+    }
+  },
+  {
+    "slug": "cognac-leather-lounge-chair",
+    "name": "Cognac leather lounge chair with oak frame",
+    "category": "armchair",
+    "widthCm": 70,
+    "styles": [
+      "japandi",
+      "mid-century"
+    ],
+    "price": {
+      "GB": 495
+    }
+  },
+  {
+    "slug": "travertine-cross-coffee-table",
+    "name": "Round travertine coffee table with cross base",
+    "category": "table",
+    "widthCm": 90,
+    "styles": [
+      "japandi",
+      "mediterranean"
+    ],
+    "price": {
+      "GB": 460
+    }
+  },
+  {
+    "slug": "natural-jute-rug",
+    "name": "Hand-woven natural jute rug",
+    "category": "rug",
+    "widthCm": 200,
+    "styles": [
+      "japandi",
+      "bohemian"
+    ],
+    "price": {
+      "GB": 240
+    }
+  },
+  {
+    "slug": "paper-globe-pendant",
+    "name": "Large paper globe pendant light",
+    "category": "lighting",
+    "widthCm": 60,
+    "styles": [
+      "japandi",
+      "minimalist"
+    ],
+    "price": {
+      "GB": 85
+    }
+  },
+  {
+    "slug": "oval-walnut-table-eight",
+    "name": "Oval walnut dining table for eight",
+    "category": "table",
+    "widthCm": 220,
+    "styles": [
+      "traditional",
+      "mid-century"
+    ],
+    "price": {
+      "DE": 1290
+    }
+  },
+  {
+    "slug": "forest-velvet-dining-chair",
+    "name": "Forest-green velvet dining chair with walnut legs",
+    "category": "chair",
+    "widthCm": 50,
+    "styles": [
+      "art-deco",
+      "mid-century"
+    ],
+    "price": {
+      "DE": 189
+    }
+  },
+  {
+    "slug": "brass-amber-chandelier",
+    "name": "Brass six-arm chandelier with amber glass shades",
+    "category": "lighting",
+    "widthCm": 70,
+    "styles": [
+      "art-deco",
+      "traditional"
+    ],
+    "price": {
+      "DE": 420
+    }
+  },
+  {
+    "slug": "walnut-fluted-brass-sideboard",
+    "name": "Walnut sideboard with fluted doors and brass handles",
+    "category": "storage",
+    "widthCm": 200,
+    "styles": [
+      "mid-century",
+      "art-deco"
+    ],
+    "price": {
+      "DE": 1090
+    }
+  },
+  {
+    "slug": "round-brass-mirror",
+    "name": "Round brass-framed wall mirror",
+    "category": "decor",
+    "widthCm": 90,
+    "styles": [
+      "art-deco",
+      "modern"
+    ],
+    "price": {
+      "DE": 260
+    }
+  },
+  {
+    "slug": "faded-wool-rug",
+    "name": "Vintage-look wool rug in faded rose and sand",
+    "category": "rug",
+    "widthCm": 240,
+    "styles": [
+      "traditional",
+      "bohemian"
+    ],
+    "price": {
+      "DE": 590
+    }
+  },
+  {
+    "slug": "light-grey-oak-sofa",
+    "name": "Light grey three-seater sofa with oak legs",
+    "category": "sofa",
+    "widthCm": 200,
+    "styles": [
+      "scandinavian",
+      "minimalist"
+    ],
+    "price": {
+      "DE": 899
+    }
+  },
+  {
+    "slug": "oak-sheepskin-lounge-chair",
+    "name": "Oak lounge chair with sheepskin throw",
+    "category": "armchair",
+    "widthCm": 66,
+    "styles": [
+      "scandinavian",
+      "japandi"
+    ],
+    "price": {
+      "DE": 389
+    }
+  },
+  {
+    "slug": "oak-shelf-coffee-table",
+    "name": "Oak coffee table with open lower shelf",
+    "category": "table",
+    "widthCm": 110,
+    "styles": [
+      "scandinavian"
+    ],
+    "price": {
+      "DE": 279
+    }
+  },
+  {
+    "slug": "glass-globe-cluster-pendant",
+    "name": "Cluster pendant of five smoked glass globes",
+    "category": "lighting",
+    "widthCm": 60,
+    "styles": [
+      "scandinavian",
+      "modern"
+    ],
+    "price": {
+      "DE": 329
+    }
+  },
+  {
+    "slug": "oak-fluted-media-unit",
+    "name": "Low oak media unit with fluted sliding doors",
+    "category": "storage",
+    "widthCm": 160,
+    "styles": [
+      "scandinavian",
+      "japandi"
+    ],
+    "price": {
+      "DE": 549
+    }
+  },
+  {
+    "slug": "walnut-tall-bookcase",
+    "name": "Tall walnut bookcase",
+    "category": "storage",
+    "widthCm": 80,
+    "styles": [
+      "traditional"
+    ],
+    "price": {
+      "GB": 345
+    }
+  },
+  {
+    "slug": "walnut-writing-desk",
+    "name": "Walnut writing desk with one drawer",
+    "category": "table",
+    "widthCm": 120,
+    "styles": [
+      "traditional",
+      "mid-century"
+    ],
+    "price": {
+      "GB": 425
+    }
+  },
+  {
+    "slug": "ochre-velvet-reading-chair",
+    "name": "Ochre velvet reading armchair",
+    "category": "armchair",
+    "widthCm": 76,
+    "styles": [
+      "mid-century",
+      "traditional"
+    ],
+    "price": {
+      "GB": 489
+    }
+  },
+  {
+    "slug": "tan-leather-swivel-chair",
+    "name": "Tan leather swivel desk chair",
+    "category": "chair",
+    "widthCm": 60,
+    "styles": [
+      "mid-century"
+    ],
+    "price": {
+      "GB": 279
+    }
+  },
+  {
+    "slug": "terracotta-medallion-rug",
+    "name": "Wool rug with terracotta and navy medallion pattern",
+    "category": "rug",
+    "widthCm": 160,
+    "styles": [
+      "traditional",
+      "bohemian"
+    ],
+    "price": {
+      "GB": 299
+    }
+  },
+  {
+    "slug": "oatmeal-curved-double-bed",
+    "name": "Double bed with curved headboard in oatmeal linen",
+    "category": "bed",
+    "widthCm": 150,
+    "styles": [
+      "mediterranean",
+      "modern"
+    ],
+    "price": {
+      "GB": 649
+    }
+  },
+  {
+    "slug": "rattan-bedside-table",
+    "name": "Rattan bedside table with drawer",
+    "category": "storage",
+    "widthCm": 45,
+    "styles": [
+      "mediterranean",
+      "bohemian"
+    ],
+    "price": {
+      "GB": 139
+    }
+  },
+  {
+    "slug": "terracotta-table-lamp",
+    "name": "Terracotta ceramic table lamp with linen shade",
+    "category": "lighting",
+    "widthCm": 32,
+    "styles": [
+      "mediterranean"
+    ],
+    "price": {
+      "GB": 79
+    }
+  },
+  {
+    "slug": "rattan-dome-pendant",
+    "name": "Woven rattan dome pendant light",
+    "category": "lighting",
+    "widthCm": 50,
+    "styles": [
+      "bohemian",
+      "mediterranean"
+    ],
+    "price": {
+      "GB": 119
+    }
+  },
+  {
+    "slug": "rattan-armchair",
+    "name": "Rattan armchair with cream cushion",
+    "category": "armchair",
+    "widthCm": 62,
+    "styles": [
+      "bohemian",
+      "mediterranean"
+    ],
+    "price": {
+      "GB": 249
+    }
+  },
+  {
+    "slug": "mustard-tufted-sofa",
+    "name": "Mustard velvet three-seater sofa with tufted back",
+    "category": "sofa",
+    "widthCm": 210,
+    "styles": [
+      "mid-century"
+    ],
+    "price": {
+      "DE": 1190
+    }
+  },
+  {
+    "slug": "walnut-leather-lounge-chair",
+    "name": "Black leather lounge chair with walnut shell and ottoman",
+    "category": "armchair",
+    "widthCm": 84,
+    "styles": [
+      "mid-century",
+      "modern"
+    ],
+    "price": {
+      "DE": 1490
+    }
+  },
+  {
+    "slug": "teak-cane-sideboard",
+    "name": "Teak sideboard with cane doors",
+    "category": "storage",
+    "widthCm": 160,
+    "styles": [
+      "mid-century",
+      "bohemian"
+    ],
+    "price": {
+      "DE": 890
+    }
+  },
+  {
+    "slug": "walnut-magazine-coffee-table",
+    "name": "Walnut coffee table with magazine shelf",
+    "category": "table",
+    "widthCm": 120,
+    "styles": [
+      "mid-century"
+    ],
+    "price": {
+      "DE": 329
+    }
+  },
+  {
+    "slug": "brass-sputnik-chandelier",
+    "name": "Brass sputnik chandelier",
+    "category": "lighting",
+    "widthCm": 70,
+    "styles": [
+      "mid-century",
+      "art-deco"
+    ],
+    "price": {
+      "DE": 249
+    }
+  },
+  {
+    "slug": "geometric-rust-teal-rug",
+    "name": "Geometric wool rug in rust, teal and cream",
+    "category": "rug",
+    "widthCm": 200,
+    "styles": [
+      "mid-century",
+      "bohemian"
+    ],
+    "price": {
+      "DE": 449
+    }
   }
 ]

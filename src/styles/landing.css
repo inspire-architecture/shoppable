@@ -872,3 +872,82 @@
     padding: 4rem;
   }
 }
+
+/* Hero: a full-width example render with the title set over it. The shade
+   darkens the left and fades the photo into the page at the bottom, so the
+   text keeps its contrast on any crop. */
+.hero-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(36rem, 88svh, 54rem);
+  overflow: hidden;
+}
+
+.hero-photo {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to top, var(--bg) 0%, rgb(15 15 16 / 0.55) 30%, rgb(15 15 16 / 0) 62%),
+    linear-gradient(to right, rgb(15 15 16 / 0.82) 0%, rgb(15 15 16 / 0.45) 45%, rgb(15 15 16 / 0) 75%);
+}
+
+.hero-copy {
+  position: relative;
+  width: 100%;
+  padding-top: 9rem;
+  padding-bottom: 3.5rem;
+}
+
+.hero-chip {
+  border-color: rgb(255 255 255 / 0.18);
+  background-color: rgb(15 15 16 / 0.45);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+}
+
+.hero-lead {
+  color: rgb(245 244 240 / 0.86);
+}
+
+.hero-ghost {
+  border-color: rgb(255 255 255 / 0.35);
+  background-color: rgb(15 15 16 / 0.35);
+  backdrop-filter: blur(10px);
+}
+
+.hero-note {
+  margin-top: 2.5rem;
+  color: rgb(245 244 240 / 0.6);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 64rem) {
+  .hero-copy {
+    padding-bottom: 5rem;
+  }
+
+  .hero-note {
+    position: absolute;
+    right: var(--page-gutter, 2rem);
+    bottom: 5rem;
+    margin-top: 0;
+    max-width: 18rem;
+    text-align: right;
+  }
+}
+
+@media (max-width: 40rem) {
+  .hero-shade {
+    background: linear-gradient(to top, var(--bg) 0%, rgb(15 15 16 / 0.78) 45%, rgb(15 15 16 / 0.25) 100%);
+  }
+}

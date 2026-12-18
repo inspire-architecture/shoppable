@@ -70,12 +70,12 @@ describe("DesignCard", () => {
     expect(screen.getByRole("link")).toHaveTextContent(/ · 1 piece(?!s)/);
   });
 
-  it("shows seven pieces and the full total for the dining room example", () => {
+  it("shows thirteen pieces and the full total for the dining room example", () => {
     render(<DesignCard design={getDesign("dining-room-makeover")!} locale="en" />);
 
     const card = screen.getByRole("link");
-    expect(card).toHaveTextContent("7 pieces");
-    expect(card).toHaveTextContent("€2,063");
+    expect(card).toHaveTextContent("13 pieces");
+    expect(card).toHaveTextContent("€5,162");
   });
 
   it("prefixes the total with 'from' when a price is missing", () => {

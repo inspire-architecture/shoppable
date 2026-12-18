@@ -1,11 +1,11 @@
 {
   "slug": "box-room-home-office",
-  "title": "A box room turned calm home office",
-  "titleDe": "Aus der kleinen Kammer wird ein ruhiges Arbeitszimmer",
+  "title": "A box room turned green library office",
+  "titleDe": "Eine Abstellkammer wird zum grünen Bibliotheksbüro",
   "roomType": "Home office",
   "roomTypeDe": "Arbeitszimmer",
-  "style": "Light Japandi",
-  "styleDe": "Helles Japandi",
+  "style": "Dark library",
+  "styleDe": "Dunkle Bibliothek",
   "country": "GB",
   "currency": "GBP",
   "beforeImage": "/designs/box-room-home-office/before.jpg",
@@ -13,44 +13,55 @@
   "isExample": true,
   "items": [
     {
-      "name": "Ash writing desk with two drawers and black A-frame legs",
-      "nameDe": "Schreibtisch aus Esche mit zwei Schubladen und schwarzen A-Beinen",
-      "category": "table",
-      "retailer": null,
-      "price": 229,
-      "url": null,
-      "match": "exact",
-      "widthCm": 110
-    },
-    {
-      "name": "Ash plywood swivel desk chair with black seat pad",
-      "nameDe": "Drehstuhl aus Eschensperrholz mit schwarzem Sitzpolster",
-      "category": "chair",
-      "retailer": null,
-      "price": 139,
-      "url": null,
-      "match": "exact",
-      "widthCm": 55
-    },
-    {
-      "name": "Tall black steel shelving unit with ash shelves and slatted cabinet",
-      "nameDe": "Hohes Regal aus schwarzem Stahl mit Böden aus Esche und Lamellenschrank",
+      "name": "Tall walnut bookcase",
+      "nameDe": "Hohes Bücherregal aus Walnuss",
       "category": "storage",
       "retailer": null,
-      "price": 189,
+      "price": 345,
+      "url": null,
+      "match": "exact",
+      "widthCm": 80,
+      "quantity": 4
+    },
+    {
+      "name": "Walnut writing desk with one drawer",
+      "nameDe": "Schreibtisch aus Walnuss mit einer Schublade",
+      "category": "table",
+      "retailer": null,
+      "price": 425,
+      "url": null,
+      "match": "exact",
+      "widthCm": 120
+    },
+    {
+      "name": "Ochre velvet reading armchair",
+      "nameDe": "Lesesessel aus ockerfarbenem Samt",
+      "category": "armchair",
+      "retailer": null,
+      "price": 489,
+      "url": null,
+      "match": "exact",
+      "widthCm": 76
+    },
+    {
+      "name": "Tan leather swivel desk chair",
+      "nameDe": "Drehbarer Schreibtischstuhl aus hellbraunem Leder",
+      "category": "chair",
+      "retailer": null,
+      "price": 279,
       "url": null,
       "match": "exact",
       "widthCm": 60
     },
     {
-      "name": "Black desk lamp with round ash base",
-      "nameDe": "Schwarze Schreibtischleuchte mit rundem Fuß aus Esche",
-      "category": "lighting",
+      "name": "Wool rug with terracotta and navy medallion pattern",
+      "nameDe": "Wollteppich mit Medaillonmuster in Terrakotta und Marineblau",
+      "category": "rug",
       "retailer": null,
-      "price": 39,
+      "price": 299,
       "url": null,
       "match": "exact",
-      "widthCm": 18
+      "widthCm": 160
     }
   ]
 }

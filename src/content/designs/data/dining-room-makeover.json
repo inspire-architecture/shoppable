@@ -1,11 +1,11 @@
 {
   "slug": "dining-room-makeover",
-  "title": "Mid-century warmth for an Altbau dining room",
-  "titleDe": "Mid-Century-Wärme für ein Esszimmer im Altbau",
+  "title": "A modern classic dining room for an Altbau flat",
+  "titleDe": "Ein modern-klassisches Esszimmer für den Altbau",
   "roomType": "Dining room",
   "roomTypeDe": "Esszimmer",
-  "style": "Warm mid-century",
-  "styleDe": "Warmes Mid-Century",
+  "style": "Modern classic",
+  "styleDe": "Moderne Klassik",
   "country": "DE",
   "currency": "EUR",
   "beforeImage": "/designs/dining-room-makeover/before.jpg",
@@ -13,45 +13,65 @@
   "isExample": true,
   "items": [
     {
-      "name": "Oval walnut dining table with brass-tipped legs",
-      "nameDe": "Ovaler Esstisch aus Walnuss mit Messingspitzen an den Beinen",
+      "name": "Oval walnut dining table for eight",
+      "nameDe": "Ovaler Esstisch aus Walnuss für acht Personen",
       "category": "table",
       "retailer": null,
-      "price": 599,
+      "price": 1290,
+      "url": null,
+      "match": "exact",
+      "widthCm": 220
+    },
+    {
+      "name": "Forest-green velvet dining chair with walnut legs",
+      "nameDe": "Esszimmerstuhl aus waldgrünem Samt mit Walnussbeinen",
+      "category": "chair",
+      "retailer": null,
+      "price": 189,
+      "url": null,
+      "match": "exact",
+      "widthCm": 50,
+      "quantity": 8
+    },
+    {
+      "name": "Brass six-arm chandelier with amber glass shades",
+      "nameDe": "Kronleuchter aus Messing mit sechs Armen und Schirmen aus Bernsteinglas",
+      "category": "lighting",
+      "retailer": null,
+      "price": 420,
+      "url": null,
+      "match": "exact",
+      "widthCm": 70
+    },
+    {
+      "name": "Walnut sideboard with fluted doors and brass handles",
+      "nameDe": "Sideboard aus Walnuss mit kannelierten Türen und Messinggriffen",
+      "category": "storage",
+      "retailer": null,
+      "price": 1090,
       "url": null,
       "match": "exact",
       "widthCm": 200
     },
     {
-      "name": "Rust velvet dining chair with walnut legs",
-      "nameDe": "Esszimmerstuhl aus rostrotem Samt mit Walnussbeinen",
-      "category": "chair",
+      "name": "Round brass-framed wall mirror",
+      "nameDe": "Runder Wandspiegel mit Messingrahmen",
+      "category": "decor",
       "retailer": null,
-      "price": 149,
+      "price": 260,
       "url": null,
       "match": "exact",
-      "widthCm": 50,
-      "quantity": 4
+      "widthCm": 90
     },
     {
-      "name": "Terracotta dome pendant light with brass interior",
-      "nameDe": "Kuppelförmige Pendelleuchte in Terrakotta, innen Messing",
-      "category": "lighting",
+      "name": "Vintage-look wool rug in faded rose and sand",
+      "nameDe": "Wollteppich im Vintage-Look in verblasstem Rosé und Sand",
+      "category": "rug",
       "retailer": null,
-      "price": 119,
+      "price": 590,
       "url": null,
       "match": "exact",
-      "widthCm": 45
-    },
-    {
-      "name": "Walnut sideboard with fluted sliding doors and three drawers",
-      "nameDe": "Sideboard aus Walnuss mit kannelierten Schiebetüren und drei Schubladen",
-      "category": "storage",
-      "retailer": null,
-      "price": 749,
-      "url": null,
-      "match": "exact",
-      "widthCm": 180
+      "widthCm": 240
     }
   ]
 }

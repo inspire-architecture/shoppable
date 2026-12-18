@@ -1,11 +1,11 @@
 {
   "slug": "compact-living-room",
-  "title": "A compact living room, sharpened in navy and chrome",
-  "titleDe": "Ein kleines Wohnzimmer mit klarer Linie in Marineblau und Chrom",
+  "title": "A compact living room, softened in pale oak and grey",
+  "titleDe": "Ein kompaktes Wohnzimmer, sanft in heller Eiche und Grau",
   "roomType": "Living room",
   "roomTypeDe": "Wohnzimmer",
-  "style": "Modern",
-  "styleDe": "Modern",
+  "style": "Soft Scandinavian",
+  "styleDe": "Sanftes Skandinavisch",
   "country": "DE",
   "currency": "EUR",
   "beforeImage": "/designs/compact-living-room/before.jpg",
@@ -13,44 +13,54 @@
   "isExample": true,
   "items": [
     {
-      "name": "Navy velvet three-seater sofa with chrome sled legs",
-      "nameDe": "Dreisitzer-Sofa aus marineblauem Samt mit verchromtem Kufengestell",
+      "name": "Light grey three-seater sofa with oak legs",
+      "nameDe": "Hellgraues Dreisitzer-Sofa mit Eichenbeinen",
       "category": "sofa",
       "retailer": null,
-      "price": 799,
+      "price": 899,
       "url": null,
       "match": "exact",
-      "widthCm": 195
+      "widthCm": 200
     },
     {
-      "name": "Grey bouclé armchair with chrome tubular frame",
-      "nameDe": "Grauer Bouclé-Sessel mit Gestell aus Chromrohr",
+      "name": "Oak lounge chair with sheepskin throw",
+      "nameDe": "Loungesessel aus Eiche mit Schaffell",
       "category": "armchair",
       "retailer": null,
-      "price": 349,
+      "price": 389,
       "url": null,
       "match": "exact",
-      "widthCm": 68
+      "widthCm": 66
     },
     {
-      "name": "Round white marble coffee table with chrome frame",
-      "nameDe": "Runder Couchtisch aus weißem Marmor mit Chromgestell",
+      "name": "Oak coffee table with open lower shelf",
+      "nameDe": "Couchtisch aus Eiche mit offener Ablage",
       "category": "table",
       "retailer": null,
-      "price": 249,
-      "url": null,
-      "match": "exact",
-      "widthCm": 80
-    },
-    {
-      "name": "Chrome arc floor lamp with navy dome shade and marble base",
-      "nameDe": "Verchromte Bogenleuchte mit marineblauem Kuppelschirm und Marmorfuß",
-      "category": "lighting",
-      "retailer": null,
-      "price": 199,
+      "price": 279,
       "url": null,
       "match": "exact",
       "widthCm": 110
+    },
+    {
+      "name": "Cluster pendant of five smoked glass globes",
+      "nameDe": "Pendelleuchte mit fünf Kugeln aus Rauchglas",
+      "category": "lighting",
+      "retailer": null,
+      "price": 329,
+      "url": null,
+      "match": "exact",
+      "widthCm": 60
+    },
+    {
+      "name": "Low oak media unit with fluted sliding doors",
+      "nameDe": "Niedriges Lowboard aus Eiche mit kannelierten Schiebetüren",
+      "category": "storage",
+      "retailer": null,
+      "price": 549,
+      "url": null,
+      "match": "exact",
+      "widthCm": 160
     }
   ]
 }

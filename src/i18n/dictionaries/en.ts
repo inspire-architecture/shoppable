@@ -100,6 +100,9 @@ export const en = {
       promise: `${brand} is in development: you will upload a photo of your room and get it back furnished, with a shopping list of the pieces in the picture.`,
       cta: "See example designs",
       secondary: "How it works",
+      photoAlt:
+        "A warm, calm living room with a curved cream bouclé sofa, a travertine coffee table, a walnut slatted wall and an olive tree by the window",
+      photoNote: "Example render made with AI. Not a real room or real products.",
     },
     howItWorks: {
       labelParts: ["Photo", "Brief", "Render", "Shopping list"],

@@ -642,6 +642,36 @@ describe("Workspace: sending", () => {
   });
 });
 
+describe("Workspace: budget and variations", () => {
+  it("measures the picture's pieces against the budget the message was sent with", async () => {
+    stubFetch({ agent: () => streamResponse([renderEvent, { type: "done" }]) });
+    await openReady();
+    fireEvent.change(screen.getByRole("textbox", { name: "Budget in £" }), { target: { value: "1500" } });
+    say("Go.");
+
+    expect(await screen.findByTestId("render-budget")).toHaveTextContent("Within your budget of £1,500 · £423 left");
+    // Changing the budget afterwards does not change what that picture was measured against.
+    fireEvent.change(screen.getByRole("textbox", { name: "Budget in £" }), { target: { value: "900" } });
+    expect(screen.getByTestId("render-budget")).toHaveTextContent("£1,500");
+  });
+
+  it("asks for a variation of the latest picture with the same brief", async () => {
+    const { calls } = stubFetch({ agent: () => streamResponse([renderEvent, { type: "done" }]) });
+    await openReady();
+    say("Go.");
+    const variation = await screen.findByRole("button", { name: labels.result.variation });
+
+    fireEvent.click(variation);
+
+    await waitFor(() => expect(calls).toHaveLength(2));
+    const turns = (calls[1].body as { turns: { role: string; text: string }[] }).turns;
+    expect(turns.at(-1)?.role).toBe("user");
+    expect(turns.at(-1)?.text).toContain(labels.result.variationPrompt);
+    // Only the latest picture offers one.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: labels.result.variation })).toHaveLength(1));
+  });
+});
+
 describe("Workspace: when a request fails", () => {
   it("shows the sign-in panel when the server says the visitor is no longer signed in, and keeps the conversation", async () => {
     stubFetch({ agent: () => jsonResponse(401, { error: "Sign in to use the tools.", reason: "signed-out" }) });

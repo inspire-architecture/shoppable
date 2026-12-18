@@ -17,6 +17,8 @@ export type ReplyPart =
       before: string | null;
       /** The size of that photo; the render keeps its proportions. */
       aspect: PhotoSize | null;
+      /** The budget the message was sent with, in major units; null for none. */
+      budget: number | null;
     }
   | { kind: "error"; message: string }
   /** Why no picture was made: a limit was reached. There is nothing to try again. */

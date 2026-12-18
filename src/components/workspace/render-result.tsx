@@ -19,8 +19,17 @@ import { fill, type RenderEvent, type WorkspaceLabels } from "./types";
  * labelled illustrative; they have no retailer and no link. When the design
  * was kept in the user's history, a link under the picture leads to it.
  */
+/** The pieces' total against the budget, both in minor units. */
+function budgetStanding(totalMajor: number, budgetMajor: number): { over: boolean; differenceMinor: number } {
+  const total = Math.round(totalMajor * 100);
+  const budget = Math.round(budgetMajor * 100);
+  return { over: total > budget, differenceMinor: Math.abs(budget - total) };
+}
+
 export function RenderResult({
   render,
+  budget = null,
+  onVariation = null,
   before,
   aspect,
   toolName,
@@ -28,6 +37,10 @@ export function RenderResult({
   labels,
 }: {
   render: RenderEvent;
+  /** The budget the message was sent with, in major units; null for none. */
+  budget?: number | null;
+  /** Asks for another take on the same room; null when the chat cannot send now. */
+  onVariation?: (() => void) | null;
   /** The photo the render was made from, as an address this site can show. */
   before: string | null;
   /** The size of that photo. The render has the same proportions. */
@@ -177,10 +190,31 @@ export function RenderResult({
               {price(render.total)}
             </span>
           </div>
+          {budget !== null ? (() => {
+            const standing = budgetStanding(render.total, budget);
+            const difference = price(standing.differenceMinor / 100);
+            return (
+              <p className="ws-list-budget" data-testid="render-budget" data-over={standing.over}>
+                <span>
+                  {standing.over
+                    ? fill(labels.budgetOver, { over: difference, budget: price(budget) })
+                    : fill(labels.budgetWithin, { left: difference, budget: price(budget) })}
+                </span>{" "}
+                <span className="ws-field-hint">{labels.budgetNote}</span>
+              </p>
+            );
+          })() : null}
           {render.items.some((item) => item.illustrative) ? (
             <p className="ws-list-note">{labels.note}</p>
           ) : null}
         </section>
+      ) : null}
+      {onVariation !== null ? (
+        <div className="ws-result-actions">
+          <button type="button" className="pill pill-ghost pill-sm" onClick={onVariation}>
+            {labels.variation}
+          </button>
+        </div>
       ) : null}
     </div>
   );

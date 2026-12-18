@@ -511,6 +511,7 @@ export function Workspace({
     };
     const before = sentPhoto ? (sentPhoto.preview ?? mediaSrc(sentPhoto.url ?? "")) : null;
     const sentProject = projectOf();
+    const sentBudget = settings.budget.max;
 
     const spoken: string[] = [];
     let text = "";
@@ -540,7 +541,7 @@ export function Workspace({
           setAccount(event.reason);
         }
       } else if (event.type === "render") {
-        add({ kind: "render", render: event, before, aspect: sentPhoto?.size ?? null });
+        add({ kind: "render", render: event, before, aspect: sentPhoto?.size ?? null, budget: sentBudget });
         const forProject = sentProject.project;
         if (forProject !== undefined) {
           if (event.preview === true) {
@@ -930,6 +931,7 @@ export function Workspace({
           labels={labels}
           canRetry={canRetry}
           onRetry={retry}
+          onVariation={!busy && ready && !uploading ? () => send(labels.result.variationPrompt) : null}
           lead={lead}
         />
 

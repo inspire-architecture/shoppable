@@ -34,10 +34,16 @@ const event: RenderEvent = {
   currency: "GBP",
 };
 
-function setup(patch: Partial<RenderEvent> = {}, before: string | null = null) {
+function setup(
+  patch: Partial<RenderEvent> = {},
+  before: string | null = null,
+  extra: { budget?: number | null; onVariation?: (() => void) | null } = {},
+) {
   return render(
     <RenderResult
       render={{ ...event, ...patch }}
+      budget={extra.budget ?? null}
+      onVariation={extra.onVariation ?? null}
       before={before}
       aspect={{ width: 4032, height: 3024 }}
       toolName="AI Interior Design"
@@ -108,6 +114,37 @@ describe("RenderResult", () => {
   it("shows the total in the currency of the render", () => {
     setup();
     expect(screen.getByTestId("render-total")).toHaveTextContent("£1,495");
+  });
+
+  it("says how much of the budget is left when the pieces fit it", () => {
+    setup({}, null, { budget: 2000 });
+    expect(screen.getByTestId("render-budget")).toHaveTextContent(
+      "Within your budget of £2,000 · £505 left",
+    );
+    expect(screen.getByTestId("render-budget")).toHaveTextContent("Pieces only, delivery not included.");
+  });
+
+  it("says by how much the pieces go over the budget, counted in pence", () => {
+    setup({ total: 2000.1 }, null, { budget: 1999.99 });
+    expect(screen.getByTestId("render-budget")).toHaveTextContent("£0.11 over your budget of £1,999.99");
+    expect(screen.getByTestId("render-budget")).toHaveAttribute("data-over", "true");
+  });
+
+  it("shows no budget line without a budget or without pieces", () => {
+    setup();
+    expect(screen.queryByTestId("render-budget")).toBeNull();
+    setup({ items: [], total: 0 }, null, { budget: 500 });
+    expect(screen.queryByTestId("render-budget")).toBeNull();
+  });
+
+  it("offers a variation only when the chat allows one", () => {
+    const first = setup();
+    expect(screen.queryByRole("button", { name: labels.variation })).toBeNull();
+    first.unmount();
+    let asked = 0;
+    setup({}, null, { onVariation: () => (asked += 1) });
+    fireEvent.click(screen.getByRole("button", { name: labels.variation }));
+    expect(asked).toBe(1);
   });
 
   it("formats euro prices for the German market", () => {

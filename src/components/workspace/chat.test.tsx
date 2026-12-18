@@ -31,6 +31,7 @@ const messages: ChatMessage[] = [
         },
         before: null,
         aspect: null,
+        budget: null,
       },
       { kind: "error", message: "The agent could not reply. Please try again in a moment." },
     ],
@@ -47,6 +48,7 @@ function renderLog(patch: Partial<Parameters<typeof ChatLog>[0]> = {}) {
       labels={labels}
       canRetry
       onRetry={onRetry}
+      onVariation={null}
       {...patch}
     />,
   );

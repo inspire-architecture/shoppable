@@ -42,6 +42,7 @@ export function ChatLog({
   labels,
   canRetry,
   onRetry,
+  onVariation,
   lead,
 }: {
   messages: readonly ChatMessage[];
@@ -51,6 +52,8 @@ export function ChatLog({
   /** Whether the latest reply may be asked for again. */
   canRetry: boolean;
   onRetry: () => void;
+  /** Asks for another take on the latest picture; null when nothing can be sent now. */
+  onVariation: (() => void) | null;
   /** Shown above the messages while the conversation is empty: the drop target. */
   lead?: ReactNode;
 }) {
@@ -103,6 +106,7 @@ export function ChatLog({
                   locale={locale}
                   labels={labels}
                   onRetry={canRetry && index === lastIndex && !message.streaming ? onRetry : null}
+                  onVariation={index === lastIndex && !message.streaming ? onVariation : null}
                 />
               ))}
               {message.streaming && message.parts.length === 0 ? (
@@ -126,12 +130,14 @@ function Part({
   locale,
   labels,
   onRetry,
+  onVariation,
 }: {
   part: ReplyPart;
   toolName: string;
   locale: Locale;
   labels: WorkspaceLabels;
   onRetry: (() => void) | null;
+  onVariation: (() => void) | null;
 }) {
   switch (part.kind) {
     case "text": {
@@ -159,6 +165,8 @@ function Part({
         <div data-part="render">
           <RenderResult
             render={part.render}
+            budget={part.budget}
+            onVariation={onVariation}
             before={part.before}
             aspect={part.aspect}
             toolName={toolName}

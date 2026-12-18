@@ -45,6 +45,7 @@ async function anOrder(patch: Partial<Order> = {}): Promise<Order> {
     customerEmail: SAM.email,
     packageCode: "smart",
     currency: "EUR",
+    locale: "en",
     amountMinor: 990,
     designId: null,
     consentAt: "2026-12-17T10:00:00.000Z",

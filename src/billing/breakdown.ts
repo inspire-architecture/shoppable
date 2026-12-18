@@ -44,7 +44,9 @@ export function projectBreakdown(chosen: ChosenDesign[]): Breakdown {
 
 /** A field as a spreadsheet reads it: quoted, and never taken for a formula. */
 function field(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  // A leading tab, carriage return or line break can hide a formula sign
+  // that a spreadsheet still reads, so those are defused too.
+  const safe = /^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
@@ -53,15 +55,27 @@ function price(minor: number, locale: Locale): string {
   return locale === "de" ? text.replace(".", ",") : text;
 }
 
-/** The home's shopping list as CSV: UTF-8 with a BOM, one row per product. */
+/**
+ * The home's shopping list as CSV: UTF-8 with a BOM, one row per product.
+ * Every price carries its own currency, so rooms priced in different
+ * currencies are listed as they are and never added together.
+ */
 export function homeListCsv(chosen: ChosenDesign[], locale: Locale): string {
-  const currency = currencyOf(chosen);
-  const rows = [["room", "product", "retailer", "price", "quantity", "link"].join(",")];
+  const rows = [["room", "product", "retailer", "price", "currency", "quantity", "link"].join(",")];
   for (const { room, design } of chosen) {
     for (const item of design.items) {
+      const currency = item.currency ?? design.currency ?? "EUR";
       const unit = item.price === null ? "" : price(parseMajor(item.price.toFixed(2), currency).minor, locale);
       rows.push(
-        [room, item.name, item.retailer ?? "", unit, String(item.quantity), item.illustrative ? "" : (item.url ?? "")]
+        [
+          room,
+          item.name,
+          item.retailer ?? "",
+          unit,
+          item.price === null ? "" : currency,
+          String(item.quantity),
+          item.illustrative ? "" : (item.url ?? ""),
+        ]
           .map(field)
           .join(","),
       );

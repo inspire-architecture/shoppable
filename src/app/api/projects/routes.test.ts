@@ -27,6 +27,7 @@ async function project(code: "basic" | "smart" | "complete", userId = SAM.userId
     customerEmail: "s@example.com",
     packageCode: code,
     currency: "EUR",
+    locale: "en",
     amountMinor: code === "basic" ? 490 : code === "smart" ? 990 : 2490,
     designId: null,
     consentAt: "2026-12-17T10:00:00.000Z",
@@ -110,6 +111,6 @@ describe("GET /api/projects/[id]/list", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8");
     expect(response.headers.get("content-disposition")).toMatch(/^attachment; filename="home-list-/);
-    expect(await response.text()).toContain("room,product,retailer,price,quantity,link");
+    expect(await response.text()).toContain("room,product,retailer,price,currency,quantity,link");
   });
 });

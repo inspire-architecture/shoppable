@@ -16,6 +16,15 @@ export type RenderedItem = {
  * free designs are used up ("quota"), the tools are paused for the day
  * ("paused"), or the count could not be read ("unavailable").
  */
+export const LIMIT_REASONS = [
+  "quota",
+  "paused",
+  "unavailable",
+  "project-used-up",
+  "project-rooms",
+  "project-unavailable",
+] as const satisfies readonly LimitReason[];
+
 export type LimitReason =
   | "quota"
   | "paused"

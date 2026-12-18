@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/locales";
 import type { Currency } from "@/designs/types";
 import type { PackagePrice } from "./offers";
 import type { PackageCode } from "./packages";
@@ -19,6 +20,8 @@ export type Order = {
   customerEmail: string;
   packageCode: PackageCode;
   currency: Currency;
+  /** The language the customer ordered in: their emails and first room name use it. */
+  locale: Locale;
   amountMinor: number;
   /** The free preview this order unlocks, if any. */
   designId: string | null;
@@ -35,7 +38,15 @@ export type Order = {
 
 export type NewOrder = Pick<
   Order,
-  "userId" | "customerEmail" | "packageCode" | "currency" | "amountMinor" | "designId" | "consentAt" | "consentVersion"
+  | "userId"
+  | "customerEmail"
+  | "packageCode"
+  | "currency"
+  | "locale"
+  | "amountMinor"
+  | "designId"
+  | "consentAt"
+  | "consentVersion"
 >;
 
 export type ProjectRoom = { room: string; chosenDesignId: string | null };
@@ -96,7 +107,8 @@ export interface BillingSource {
     currency: string;
   }): Promise<FulfilResult>;
   /** `refundedMinor` is the total refunded so far, as Stripe reports it. */
-  recordRefund(orderId: string, refundedMinor: number): Promise<RefundResult>;
+  /** The outcome, and the total refunded before this call (read under the lock). */
+  recordRefund(orderId: string, refundedMinor: number): Promise<{ result: RefundResult; previousMinor: number }>;
   setProjectStatusForOrder(orderId: string, status: "active" | "revoked", onlyIfPaid: boolean): Promise<boolean>;
 
   /** Newest first. */

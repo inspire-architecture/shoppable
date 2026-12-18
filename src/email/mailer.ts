@@ -12,6 +12,8 @@ export interface Mailer {
 type Env = Record<string, string | undefined>;
 
 const RESEND_URL = "https://api.resend.com/emails";
+/** A send that takes longer is abandoned, so a hung Resend cannot hold up the webhook. */
+const SEND_TIMEOUT_MS = 5000;
 let warnedNotConfigured = false;
 
 export function getMailer(env: Env = process.env, fetchFn: typeof fetch = fetch): Mailer {
@@ -33,6 +35,7 @@ export function getMailer(env: Env = process.env, fetchFn: typeof fetch = fetch)
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
         body: JSON.stringify({ from, to: [email.to], subject: email.subject, html: email.html, text: email.text }),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
       if (!response.ok) {
         throw new Error("The email could not be sent.");

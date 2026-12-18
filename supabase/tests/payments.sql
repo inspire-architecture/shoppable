@@ -37,22 +37,22 @@ insert into storage.objects (bucket_id, name) values
 -- Orders: o1 basic unlocking d1; o2 for a wrong amount; o3 for a wrong
 -- session; o4 expired before it was paid; o5 basic; o6 smart; o7 Ben's basic.
 insert into public.orders
-  (id, user_id, customer_email, package_code, currency, amount_minor, design_id, status,
+  (id, user_id, customer_email, package_code, currency, locale, amount_minor, design_id, status,
    consent_at, consent_version, stripe_session_id)
 values
-  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 490,
+  ('00000000-0000-4000-8000-0000000000a1', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 'de', 490,
    'd0000000-0000-4000-8000-000000000001', 'pending', now(), '2026-12-17', 'cs_1'),
-  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'smart', 'EUR', 990,
+  ('00000000-0000-4000-8000-0000000000a2', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'smart', 'EUR', 'en', 990,
    null, 'pending', now(), '2026-12-17', 'cs_2'),
-  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 490,
+  ('00000000-0000-4000-8000-0000000000a3', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 'en', 490,
    null, 'pending', now(), '2026-12-17', 'cs_3'),
-  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 490,
+  ('00000000-0000-4000-8000-0000000000a4', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 'en', 490,
    null, 'expired', now(), '2026-12-17', 'cs_4'),
-  ('00000000-0000-4000-8000-0000000000a5', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 490,
+  ('00000000-0000-4000-8000-0000000000a5', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'basic', 'EUR', 'en', 490,
    null, 'pending', now(), '2026-12-17', 'cs_5'),
-  ('00000000-0000-4000-8000-0000000000a6', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'smart', 'EUR', 990,
+  ('00000000-0000-4000-8000-0000000000a6', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'anna@pay.test', 'smart', 'EUR', 'en', 990,
    null, 'pending', now(), '2026-12-17', 'cs_6'),
-  ('00000000-0000-4000-8000-0000000000a7', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'ben@pay.test', 'basic', 'EUR', 490,
+  ('00000000-0000-4000-8000-0000000000a7', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'ben@pay.test', 'basic', 'EUR', 'en', 490,
    null, 'pending', now(), '2026-12-17', 'cs_7');
 
 do $$
@@ -158,21 +158,21 @@ begin
   assert r = 'unavailable', 'Anna cannot use Ben''s project, got ' || r;
 
   -- Refunds: partial, the same again, then full.
-  r := public.record_refund('00000000-0000-4000-8000-0000000000a6', 300);
-  assert r = 'partially_refunded', 'a partial refund, got ' || r;
+  select result, previous_minor into r, n from public.record_refund('00000000-0000-4000-8000-0000000000a6', 300);
+  assert r = 'partially_refunded' and n = 0, 'a partial refund, got ' || r;
   select count(*) into n from public.projects where id = p6 and designs_total = 2 and designs_used = 2 and status = 'active';
   assert n = 1, 'a partial refund removes the unused rights only';
-  r := public.record_refund('00000000-0000-4000-8000-0000000000a6', 300);
+  select result into r from public.record_refund('00000000-0000-4000-8000-0000000000a6', 300);
   assert r = 'unchanged', 'the same refund again changes nothing, got ' || r;
-  r := public.record_refund('00000000-0000-4000-8000-0000000000a6', 990);
-  assert r = 'refunded', 'a full refund, got ' || r;
+  select result, previous_minor into r, n from public.record_refund('00000000-0000-4000-8000-0000000000a6', 990);
+  assert r = 'refunded' and n = 300, 'a full refund, after 3.00 already refunded, got ' || r;
   select count(*) into n from public.orders
   where id = '00000000-0000-4000-8000-0000000000a6' and status = 'refunded' and refunded_minor = 990 and refunded_at is not null;
   assert n = 1, 'the order is refunded';
   select status into r from public.projects where id = p6;
   assert r = 'revoked', 'a full refund revokes the project';
   assert public.check_project(p6, anna, 'Living room') = 'unavailable', 'a revoked project is unavailable';
-  r := public.record_refund('00000000-0000-4000-8000-0000000000ff', 100);
+  select result into r from public.record_refund('00000000-0000-4000-8000-0000000000ff', 100);
   assert r = 'missing', 'a refund for an unknown order, got ' || r;
 
   -- Disputes.

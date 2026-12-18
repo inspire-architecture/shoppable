@@ -12,6 +12,7 @@ function order(over: Partial<NewOrder> = {}): NewOrder {
     customerEmail: "anna@pay.test",
     packageCode: "basic",
     currency: "EUR",
+    locale: "en",
     amountMinor: 490,
     designId: null,
     consentAt: "2026-12-17T10:00:00.000Z",
@@ -80,11 +81,16 @@ describe("memory billing source", () => {
     expect((await source.getOrder(o.id))?.status).toBe("paid");
   });
 
-  it("unlocks the preview the order names, in Raum 1 for EUR", async () => {
-    const { project } = await paid({ designId: "d1" });
+  it("unlocks the preview the order names, in Raum 1 for a German order", async () => {
+    const { project } = await paid({ designId: "d1", locale: "de" });
     expect(project.designsUsed).toBe(1);
     expect(project.rooms).toEqual([{ room: "Raum 1", chosenDesignId: "d1" }]);
     expect(state.designs.get("d1")).toMatchObject({ projectId: project.id, room: "Raum 1", preview: false });
+  });
+
+  it("names the first room in the customer's language, not the currency's", async () => {
+    const { project } = await paid({ designId: "d1", locale: "en" });
+    expect(project.rooms).toEqual([{ room: "Room 1", chosenDesignId: "d1" }]);
   });
 
   it("fails an order Stripe charged differently, keeping the payment intent", async () => {
@@ -141,14 +147,14 @@ describe("memory billing source", () => {
   it("records partial and full refunds", async () => {
     const { order: o, project } = await paid({ packageCode: "smart", amountMinor: 990 });
     await source.attachDesign(project.id, ANNA, "d1", "Hall");
-    expect(await source.recordRefund(o.id, 300)).toBe("partially_refunded");
+    expect(await source.recordRefund(o.id, 300)).toEqual({ result: "partially_refunded", previousMinor: 0 });
     expect(await source.getProject(ANNA, project.id)).toMatchObject({ designsTotal: 1, designsUsed: 1, status: "active" });
-    expect(await source.recordRefund(o.id, 300)).toBe("unchanged");
-    expect(await source.recordRefund(o.id, 990)).toBe("refunded");
+    expect(await source.recordRefund(o.id, 300)).toEqual({ result: "unchanged", previousMinor: 300 });
+    expect(await source.recordRefund(o.id, 990)).toEqual({ result: "refunded", previousMinor: 300 });
     expect(await source.getOrder(o.id)).toMatchObject({ status: "refunded", refundedMinor: 990 });
     expect((await source.getProject(ANNA, project.id))?.status).toBe("revoked");
     expect(await source.checkProject(ANNA, project.id, "Hall")).toBe("unavailable");
-    expect(await source.recordRefund("nope", 1)).toBe("missing");
+    expect((await source.recordRefund("nope", 1)).result).toBe("missing");
   });
 
   it("refuses to record a refund for an order that was never paid", async () => {

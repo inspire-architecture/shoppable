@@ -41,6 +41,8 @@ create table if not exists public.orders (
   customer_email text not null,
   package_code text not null check (package_code in ('basic', 'smart', 'complete')),
   currency text not null check (currency in ('GBP', 'EUR')),
+  -- The language the customer ordered in: their emails and first room name.
+  locale text not null default 'en' check (locale in ('en', 'de')),
   -- Copied from package_prices when the order is made, never changed.
   amount_minor bigint not null check (amount_minor > 0),
   design_id uuid references public.designs (id) on delete set null,
@@ -288,7 +290,7 @@ begin
   if v_order.design_id is not null and v_order.user_id is not null then
     perform public.attach_design(
       v_project, v_order.user_id, v_order.design_id,
-      case when v_order.currency = 'EUR' then 'Raum 1' else 'Room 1' end
+      case when v_order.locale = 'de' then 'Raum 1' else 'Room 1' end
     );
   end if;
   return 'fulfilled';
@@ -299,8 +301,11 @@ $$;
 -- it; the project is revoked), 'partially_refunded' (the unused designs are
 -- taken away), 'unchanged' (nothing new) or 'missing'. Raises for an order
 -- that was never paid, so that the webhook is retried.
-create or replace function public.record_refund(p_order uuid, p_refunded bigint)
-returns text
+-- Returns the outcome and the total refunded before this call, read under the
+-- row lock, so that the email can state the amount of this refund alone.
+drop function if exists public.record_refund(uuid, bigint);
+create function public.record_refund(p_order uuid, p_refunded bigint)
+returns table (result text, previous_minor bigint)
 language plpgsql
 security definer
 set search_path = public
@@ -310,13 +315,15 @@ declare
 begin
   select * into v_order from public.orders where id = p_order for update;
   if not found then
-    return 'missing';
+    return query select 'missing'::text, 0::bigint;
+    return;
   end if;
   if v_order.status in ('pending', 'expired') then
     raise exception 'the order has not been paid';
   end if;
   if p_refunded <= v_order.refunded_minor then
-    return 'unchanged';
+    return query select 'unchanged'::text, v_order.refunded_minor;
+    return;
   end if;
 
   update public.orders
@@ -331,10 +338,11 @@ begin
 
   if p_refunded >= v_order.amount_minor then
     update public.projects set status = 'revoked' where order_id = p_order;
-    return 'refunded';
+    return query select 'refunded'::text, v_order.refunded_minor;
+    return;
   end if;
   update public.projects set designs_total = designs_used where order_id = p_order;
-  return 'partially_refunded';
+  return query select 'partially_refunded'::text, v_order.refunded_minor;
 end;
 $$;
 

@@ -79,6 +79,11 @@ describe("POST /api/checkout", () => {
     expect(minutes).toBeLessThan(32);
   });
 
+  it("keeps the language the customer ordered in, whatever the currency", async () => {
+    await POST(req({ ...valid, locale: "en" }));
+    expect(state.orders[0]).toMatchObject({ currency: "EUR", locale: "en" });
+  });
+
   it("charges the price from the table after the admin changes it", async () => {
     await source.setPrice({ packageCode: "smart", currency: "EUR", amountMinor: 1290, active: true, updatedBy: SAM.userId });
     await POST(req(valid));
@@ -139,12 +144,13 @@ describe("POST /api/checkout", () => {
     expect(await response.json()).toEqual({ error: "payments-off" });
   });
 
-  it("answers 502 when Stripe cannot be reached, leaving the order pending", async () => {
+  it("answers 502 when Stripe cannot be reached, and closes the order as expired", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     gateway.failWith = new Error("network");
     const response = await POST(req(valid));
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "checkout-unavailable" });
-    expect(state.orders[0].status).toBe("pending");
+    // No session was opened, so no expiry event will ever come for it.
+    expect(state.orders[0].status).toBe("expired");
   });
 });

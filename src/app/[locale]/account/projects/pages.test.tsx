@@ -62,6 +62,7 @@ async function paidProject(packageCode: PackageCode, userId = SAM.userId): Promi
     customerEmail: "sam@example.com",
     packageCode,
     currency: "EUR",
+    locale: "en",
     amountMinor: 990,
     designId: null,
     consentAt: "2026-12-17T10:00:00.000Z",
@@ -267,13 +268,14 @@ describe("design page while payments are on", () => {
     );
   });
 
-  it("offers to unlock a design of a revoked project again", async () => {
+  it("says a design of a revoked project is a preview, without an unlock that could not work", async () => {
     const project = await paidProject("smart");
     const made = inRoom(project, "Room 1", {}, true);
     project.status = "revoked";
     render(await DesignPage(designProps(made.id)));
     expect(screen.queryByText(t.unlock.paid)).toBeNull();
-    expect(screen.getByTestId("unlock")).toBeInTheDocument();
+    expect(screen.queryByTestId("unlock")).toBeNull();
+    expect(screen.getByText(t.projects.revoked)).toBeInTheDocument();
   });
 
   it("shows neither while payments are off", async () => {

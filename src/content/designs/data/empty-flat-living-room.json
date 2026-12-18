@@ -4,8 +4,8 @@
   "titleDe": "Ein Wohnzimmer für die leere Wohnung",
   "roomType": "Living room",
   "roomTypeDe": "Wohnzimmer",
-  "style": "Warm mid-century",
-  "styleDe": "Warmes Mid-Century",
+  "style": "Warm Japandi",
+  "styleDe": "Warmes Japandi",
   "country": "GB",
   "currency": "GBP",
   "beforeImage": "/designs/empty-flat-living-room/before.jpg",
@@ -13,44 +13,54 @@
   "isExample": true,
   "items": [
     {
-      "name": "Mustard velvet three-seater sofa with buttoned back and brass legs",
-      "nameDe": "Dreisitzer-Sofa aus senfgelbem Samt mit Knopfheftung und Messingbeinen",
+      "name": "Oak-frame three-seater sofa with cream linen cushions",
+      "nameDe": "Dreisitzer-Sofa mit Eichengestell und cremefarbenen Leinenkissen",
       "category": "sofa",
       "retailer": null,
-      "price": 1295,
+      "price": 1150,
       "url": null,
       "match": "exact",
-      "widthCm": 210
+      "widthCm": 195
     },
     {
-      "name": "Walnut-frame armchair in forest-green boucle",
-      "nameDe": "Sessel mit Walnussgestell in waldgrünem Bouclé",
+      "name": "Cognac leather lounge chair with oak frame",
+      "nameDe": "Loungesessel aus cognacfarbenem Leder mit Eichengestell",
       "category": "armchair",
       "retailer": null,
-      "price": 545,
+      "price": 495,
       "url": null,
       "match": "exact",
-      "widthCm": 72
+      "widthCm": 70
     },
     {
-      "name": "Round travertine coffee table with fluted pedestal base",
-      "nameDe": "Runder Couchtisch aus Travertin mit kanneliertem Säulenfuß",
+      "name": "Round travertine coffee table with cross base",
+      "nameDe": "Runder Couchtisch aus Travertin mit Kreuzfuß",
       "category": "table",
       "retailer": null,
-      "price": 420,
+      "price": 460,
       "url": null,
       "match": "exact",
       "widthCm": 90
     },
     {
-      "name": "Arc floor lamp with white marble base and rattan shade",
-      "nameDe": "Bogenleuchte mit weißem Marmorfuß und Rattanschirm",
-      "category": "lighting",
+      "name": "Hand-woven natural jute rug",
+      "nameDe": "Handgewebter Teppich aus Naturjute",
+      "category": "rug",
       "retailer": null,
-      "price": 285,
+      "price": 240,
       "url": null,
       "match": "exact",
-      "widthCm": 110
+      "widthCm": 200
+    },
+    {
+      "name": "Large paper globe pendant light",
+      "nameDe": "Große Pendelleuchte als Papierkugel",
+      "category": "lighting",
+      "retailer": null,
+      "price": 85,
+      "url": null,
+      "match": "exact",
+      "widthCm": 60
     }
   ]
 }

@@ -16,10 +16,10 @@ function all(market: "GB" | "DE"): Product[] {
 const everyProduct = [...all("GB"), ...all("DE")];
 
 describe("demo catalogue data", () => {
-  it("offers the same 20 products in both markets", () => {
-    expect(all("GB")).toHaveLength(20);
-    expect(all("DE")).toHaveLength(20);
-    expect(new Set(everyProduct.map((p) => p.id)).size).toBe(40);
+  it("offers the same 52 products in both markets", () => {
+    expect(all("GB")).toHaveLength(52);
+    expect(all("DE")).toHaveLength(52);
+    expect(new Set(everyProduct.map((p) => p.id)).size).toBe(104);
     expect(all("GB").map((p) => p.name).sort()).toEqual(
       all("DE").map((p) => p.name).sort(),
     );
@@ -54,7 +54,7 @@ describe("demo catalogue data", () => {
 
   it("shares one packshot between the two markets and keeps no unused file", () => {
     const used = new Set(everyProduct.map((p) => path.basename(p.image)));
-    expect(used.size).toBe(20);
+    expect(used.size).toBe(52);
     expect(readdirSync(path.join(publicDir, "catalog-demo")).sort()).toEqual(
       [...used].sort(),
     );
@@ -100,11 +100,11 @@ describe("demo catalogue data", () => {
   });
 
   it("gives the two markets different ids for the same product", () => {
-    const sofaGb = all("GB").find((p) => p.name.startsWith("Mustard velvet"));
-    const sofaDe = all("DE").find((p) => p.name.startsWith("Mustard velvet"));
+    const sofaGb = all("GB").find((p) => p.name.startsWith("Mustard velvet three-seater sofa with buttoned"));
+    const sofaDe = all("DE").find((p) => p.name.startsWith("Mustard velvet three-seater sofa with buttoned"));
     expect(sofaGb?.id).not.toBe(sofaDe?.id);
     expect(sofaGb?.image).toBe(sofaDe?.image);
-    // Both example designs state a price for this sofa; neither is converted.
+    // The demo data states a price in both markets for this sofa; neither is converted.
     expect(sofaGb?.price).toBe(1295);
     expect(sofaDe?.price).toBe(1490);
   });
@@ -120,9 +120,14 @@ describe("demoCatalog.search", () => {
     const sofas = demoCatalog.search({ market: "GB", category: "sofa" });
     expect(sofas.map((p) => p.name)).toEqual([
       "Navy velvet three-seater sofa with chrome sled legs",
+      "Light grey three-seater sofa with oak legs",
+      "Mustard velvet three-seater sofa with tufted back",
+      "Oak-frame three-seater sofa with cream linen cushions",
       "Mustard velvet three-seater sofa with buttoned back and brass legs",
     ]);
-    expect(demoCatalog.search({ market: "GB", category: "decor" })).toEqual([]);
+    expect(demoCatalog.search({ market: "GB", category: "decor" }).map((p) => p.name)).toEqual([
+      "Round brass-framed wall mirror",
+    ]);
   });
 
   it("filters by maxPrice, including products at exactly that price", () => {

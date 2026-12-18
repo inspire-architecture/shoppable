@@ -1,11 +1,11 @@
 {
   "slug": "small-bedroom-refresh",
-  "title": "A calmer small bedroom in oak and sage",
-  "titleDe": "Ein kleines Schlafzimmer, ruhiger in Eiche und Salbei",
+  "title": "A small bedroom warmed with linen and rattan",
+  "titleDe": "Ein kleines Schlafzimmer, warm mit Leinen und Rattan",
   "roomType": "Bedroom",
   "roomTypeDe": "Schlafzimmer",
-  "style": "Soft Scandinavian",
-  "styleDe": "Sanft skandinavisch",
+  "style": "Mediterranean calm",
+  "styleDe": "Mediterrane Ruhe",
   "country": "GB",
   "currency": "GBP",
   "beforeImage": "/designs/small-bedroom-refresh/before.jpg",
@@ -13,44 +13,56 @@
   "isExample": true,
   "items": [
     {
-      "name": "Double bed with sage green channel-stitched headboard and oak frame",
-      "nameDe": "Doppelbett mit salbeigrünem, abgestepptem Kopfteil und Eichenrahmen",
+      "name": "Double bed with curved headboard in oatmeal linen",
+      "nameDe": "Doppelbett mit geschwungenem Kopfteil aus haferfarbenem Leinen",
       "category": "bed",
       "retailer": null,
-      "price": 449,
+      "price": 649,
       "url": null,
       "match": "similar",
-      "widthCm": 145
+      "widthCm": 150
     },
     {
-      "name": "Oak bedside table with drawer and open shelf",
-      "nameDe": "Nachttisch aus Eiche mit Schublade und offenem Fach",
+      "name": "Rattan bedside table with drawer",
+      "nameDe": "Nachttisch aus Rattan mit Schublade",
       "category": "storage",
       "retailer": null,
-      "price": 89,
+      "price": 139,
       "url": null,
       "match": "exact",
-      "widthCm": 45
+      "widthCm": 45,
+      "quantity": 2
     },
     {
-      "name": "Sage green ceramic table lamp with linen shade",
-      "nameDe": "Salbeigrüne Tischleuchte aus Keramik mit Leinenschirm",
+      "name": "Terracotta ceramic table lamp with linen shade",
+      "nameDe": "Tischleuchte aus Terrakotta-Keramik mit Leinenschirm",
       "category": "lighting",
       "retailer": null,
-      "price": 45,
+      "price": 79,
       "url": null,
       "match": "exact",
-      "widthCm": 30
+      "widthCm": 32,
+      "quantity": 2
     },
     {
-      "name": "Flat-woven wool rug in cream with sage green border",
-      "nameDe": "Flachgewebter Wollteppich in Creme mit salbeigrüner Bordüre",
-      "category": "rug",
+      "name": "Woven rattan dome pendant light",
+      "nameDe": "Pendelleuchte als Kuppel aus geflochtenem Rattan",
+      "category": "lighting",
       "retailer": null,
-      "price": 129,
+      "price": 119,
       "url": null,
       "match": "exact",
-      "widthCm": 120
+      "widthCm": 50
+    },
+    {
+      "name": "Rattan armchair with cream cushion",
+      "nameDe": "Rattansessel mit cremefarbenem Kissen",
+      "category": "armchair",
+      "retailer": null,
+      "price": 249,
+      "url": null,
+      "match": "exact",
+      "widthCm": 62
     }
   ]
 }

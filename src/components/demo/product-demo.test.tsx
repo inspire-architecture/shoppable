@@ -47,8 +47,8 @@ describe("ProductDemo", () => {
     for (const item of design.items) {
       expect(html).toContain(item.name);
     }
-    expect(html).toContain("£2,545");
-    expect(html).toContain("£1,295");
+    expect(html).toContain("£2,430");
+    expect(html).toContain("£1,150");
   });
 
   it("renders the final step and starts no timers when reduced motion is on", () => {
@@ -66,7 +66,7 @@ describe("ProductDemo", () => {
 
     expect(step()).toBe("shop");
     expect(vi.getTimerCount()).toBe(0);
-    expect(screen.getByText("£2,545")).toBeInTheDocument();
+    expect(screen.getByText("£2,430")).toBeInTheDocument();
     for (const item of design.items) {
       expect(screen.getByText(item.name)).toBeInTheDocument();
     }
@@ -190,10 +190,10 @@ describe("ProductDemo", () => {
     const dining = getDesign("dining-room-makeover")!;
     renderDemo(dining);
 
-    const row = screen.getByText("Rust velvet dining chair with walnut legs").closest("li")!;
-    expect(within(row).getByText("× 4")).toBeInTheDocument();
-    expect(within(row).getByText("€596")).toBeInTheDocument();
-    expect(screen.getByText("€2,063")).toBeInTheDocument();
+    const row = screen.getByText("Forest-green velvet dining chair with walnut legs").closest("li")!;
+    expect(within(row).getByText("× 8")).toBeInTheDocument();
+    expect(within(row).getByText("€1,512")).toBeInTheDocument();
+    expect(screen.getByText("€5,162")).toBeInTheDocument();
   });
 
   it("marks the total of a design with a missing price as a minimum", () => {
@@ -203,7 +203,7 @@ describe("ProductDemo", () => {
     };
     renderDemo(incomplete);
 
-    expect(screen.getByTestId("demo-total")).toHaveTextContent(/^from £1,295$/);
+    expect(screen.getByTestId("demo-total")).toHaveTextContent(/^from £1,150$/);
   });
 
   it("labels every row exact or similar", () => {

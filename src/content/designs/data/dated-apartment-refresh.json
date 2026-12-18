@@ -13,44 +13,64 @@
   "isExample": true,
   "items": [
     {
-      "name": "Mustard velvet three-seater sofa with buttoned back and brass legs",
-      "nameDe": "Dreisitzer-Sofa aus senfgelbem Samt mit Knopfheftung und Messingbeinen",
+      "name": "Mustard velvet three-seater sofa with tufted back",
+      "nameDe": "Dreisitzer-Sofa aus senfgelbem Samt mit gestepptem Rücken",
       "category": "sofa",
       "retailer": null,
-      "price": 1490,
+      "price": 1190,
       "url": null,
       "match": "exact",
       "widthCm": 210
     },
     {
-      "name": "Walnut-frame armchair in forest-green boucle",
-      "nameDe": "Sessel mit Walnussgestell in waldgrünem Bouclé",
+      "name": "Black leather lounge chair with walnut shell and ottoman",
+      "nameDe": "Loungesessel aus schwarzem Leder mit Walnussschale und Hocker",
       "category": "armchair",
       "retailer": null,
-      "price": 630,
+      "price": 1490,
       "url": null,
       "match": "exact",
-      "widthCm": 72
+      "widthCm": 84
     },
     {
-      "name": "Round travertine coffee table with fluted pedestal base",
-      "nameDe": "Runder Couchtisch aus Travertin mit kanneliertem Säulenfuß",
+      "name": "Teak sideboard with cane doors",
+      "nameDe": "Sideboard aus Teak mit Wiener Geflecht",
+      "category": "storage",
+      "retailer": null,
+      "price": 890,
+      "url": null,
+      "match": "exact",
+      "widthCm": 160
+    },
+    {
+      "name": "Walnut coffee table with magazine shelf",
+      "nameDe": "Couchtisch aus Walnuss mit Zeitschriftenablage",
       "category": "table",
       "retailer": null,
-      "price": 480,
+      "price": 329,
       "url": null,
       "match": "exact",
-      "widthCm": 90
+      "widthCm": 120
     },
     {
-      "name": "Arc floor lamp with white marble base and rattan shade",
-      "nameDe": "Bogenleuchte mit weißem Marmorfuß und Rattanschirm",
+      "name": "Brass sputnik chandelier",
+      "nameDe": "Sputnik-Kronleuchter aus Messing",
       "category": "lighting",
       "retailer": null,
-      "price": 330,
+      "price": 249,
       "url": null,
       "match": "exact",
-      "widthCm": 110
+      "widthCm": 70
+    },
+    {
+      "name": "Geometric wool rug in rust, teal and cream",
+      "nameDe": "Geometrischer Wollteppich in Rost, Petrol und Creme",
+      "category": "rug",
+      "retailer": null,
+      "price": 449,
+      "url": null,
+      "match": "exact",
+      "widthCm": 200
     }
   ]
 }

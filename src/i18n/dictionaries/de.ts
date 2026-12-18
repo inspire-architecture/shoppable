@@ -102,6 +102,9 @@ export const de: Dictionary = {
       promise: `${brand} ist in Entwicklung: Sie werden ein Foto Ihres Raums hochladen und es eingerichtet zurückbekommen, mit einer Einkaufsliste der Möbel im Bild.`,
       cta: "Beispielentwürfe ansehen",
       secondary: "So funktioniert’s",
+      photoAlt:
+        "Ein warmes, ruhiges Wohnzimmer mit einem geschwungenen cremefarbenen Bouclé-Sofa, einem Couchtisch aus Travertin, einer Lamellenwand aus Walnuss und einem Olivenbaum am Fenster",
+      photoNote: "Mit KI erstelltes Beispielbild. Kein echter Raum, keine echten Produkte.",
     },
     howItWorks: {
       labelParts: ["Foto", "Vorgaben", "Bild", "Einkaufsliste"],

@@ -7,9 +7,9 @@ import type { BillingSource, Order } from "./source";
 
 type Deps = { source: BillingSource; mailer: Mailer; siteUrl: string };
 
-/** The language of an order's emails: German for euro orders, English otherwise. */
+/** The language of an order's emails: the one the customer ordered in. */
 function emailLocale(order: Order): Locale {
-  return order.currency === "EUR" ? "de" : "en";
+  return order.locale;
 }
 
 /** An email never blocks or undoes a change to an order: a failure is logged. */
@@ -89,13 +89,13 @@ export async function handleBillingEvent(event: BillingEvent, deps: Deps): Promi
       break;
     case "charge.refunded": {
       const order = await orderForPayment(source, event.paymentIntent);
-      const result = await source.recordRefund(order.id, event.amountRefundedMinor);
+      const { result, previousMinor } = await source.recordRefund(order.id, event.amountRefundedMinor);
       if (result === "refunded" || result === "partially_refunded") {
         await sendQuietly(() =>
           mailer.send({
             to: order.customerEmail,
             ...refundEmail(emailLocale(order), {
-              amountMinor: event.amountRefundedMinor - order.refundedMinor,
+              amountMinor: Math.min(event.amountRefundedMinor, order.amountMinor) - previousMinor,
               currency: order.currency,
               fullRefund: result === "refunded",
             }),

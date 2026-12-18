@@ -1129,6 +1129,49 @@ describe("Workspace: paid projects", () => {
     expect(document.querySelectorAll("datalist option")).toHaveLength(2);
   });
 
+  it("keeps the chat usable for free designs when the project runs out mid-conversation", async () => {
+    const { fetchMock } = stubFetch({
+      status: { designs: { used: 1, limit: 3 }, projects: [project] },
+      agent: () =>
+        streamResponse([
+          { type: "limit", reason: "project-used-up", message: "Your package has no designs left." } as AgentEvent,
+          { type: "done" },
+        ]),
+    });
+    await openReady();
+    fireEvent.change(screen.getByRole("combobox", { name: billing.picker.label }), { target: { value: project.id } });
+    fireEvent.change(screen.getByLabelText(billing.picker.room), { target: { value: "Kitchen" } });
+
+    say("Furnish it.");
+
+    await screen.findByText("Your package has no designs left.");
+    expect(box()).toBeInTheDocument();
+    // Where the customer stands is read again, and the next design is free.
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/api/agent/status")).toHaveLength(2),
+    );
+    expect(screen.getByRole("combobox", { name: billing.picker.label })).toHaveValue("");
+  });
+
+  it("shows the server's word and reads the projects again when a project is refused before any reply", async () => {
+    const { fetchMock } = stubFetch({
+      status: { projects: [project] },
+      agent: () => jsonResponse(409, { error: "Your package has no designs left.", reason: "project-used-up" }),
+    });
+    await openReady();
+    fireEvent.change(screen.getByRole("combobox", { name: billing.picker.label }), { target: { value: project.id } });
+    fireEvent.change(screen.getByLabelText(billing.picker.room), { target: { value: "Kitchen" } });
+
+    say("Furnish it.");
+
+    await screen.findByText("Your package has no designs left.");
+    expect(box()).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/api/agent/status")).toHaveLength(2),
+    );
+    expect(screen.getByRole("combobox", { name: billing.picker.label })).toHaveValue("");
+  });
+
   it("links the quota notice to the packages while payments are on", async () => {
     stubFetch({ status: { account: "quota", designs: { used: 3, limit: 3 }, projects: [] } });
     open();

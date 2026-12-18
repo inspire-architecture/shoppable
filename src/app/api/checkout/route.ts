@@ -64,6 +64,7 @@ export async function POST(request: Request): Promise<Response> {
     customerEmail: session.email,
     packageCode: offer.code,
     currency: offer.currency,
+    locale: data.locale,
     amountMinor: offer.amountMinor,
     designId: data.designId ?? null,
     consentAt: now.toISOString(),
@@ -85,8 +86,10 @@ export async function POST(request: Request): Promise<Response> {
       expiresAt: new Date(now.getTime() + SESSION_MINUTES * 60_000),
     });
   } catch {
-    // The order stays pending and is never paid; it expires on its own.
+    // No session was opened, so Stripe will never say the order expired:
+    // close it here, or it would show as pending for good.
     console.error(`[billing] checkout for order ${order.id} could not be opened`);
+    await source.markOrder(order.id, "expired").catch(() => false);
     return json({ error: "checkout-unavailable" }, 502);
   }
   await source.setOrderSession(order.id, checkout.id);

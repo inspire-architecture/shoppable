@@ -74,6 +74,7 @@ describe("supabase billing source", () => {
       customerEmail: "anna@pay.test",
       packageCode: "smart",
       currency: "EUR",
+      locale: "en",
       amountMinor: 990,
       designId: null,
       consentAt: "2026-12-17T10:00:00.000Z",
@@ -126,8 +127,8 @@ describe("supabase billing source", () => {
     fake.answer("rpc:check_project", { data: "rooms" });
     expect(await source.checkProject("u1", "p1", "Hall")).toBe("rooms");
 
-    fake.answer("rpc:record_refund", { data: "partially_refunded" });
-    expect(await source.recordRefund("o1", 300)).toBe("partially_refunded");
+    fake.answer("rpc:record_refund", { data: [{ result: "partially_refunded", previous_minor: 100 }] });
+    expect(await source.recordRefund("o1", 300)).toEqual({ result: "partially_refunded", previousMinor: 100 });
     expect(fake.queries[3].payload).toEqual({ p_order: "o1", p_refunded: 300 });
 
     fake.answer("rpc:set_project_status", { data: true });

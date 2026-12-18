@@ -138,7 +138,7 @@ describe("parseAgentEvent", () => {
   });
 
   it("accepts a limit event with a known reason and nothing else", () => {
-    for (const reason of ["quota", "paused", "unavailable"]) {
+    for (const reason of ["quota", "paused", "unavailable", "project-used-up", "project-rooms", "project-unavailable"]) {
       expect(parseAgentEvent({ type: "limit", reason, message: "No picture was made." })).toEqual({
         type: "limit",
         reason,

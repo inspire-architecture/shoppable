@@ -22,12 +22,13 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function pendingOrder(amountMinor = 990, sessionId = "cs_1"): Promise<Order> {
+async function pendingOrder(amountMinor = 990, sessionId = "cs_1", locale: "en" | "de" = "de"): Promise<Order> {
   const order = await source.createOrder({
     userId: USER,
     customerEmail: "sam@example.com",
     packageCode: "smart",
     currency: "EUR",
+    locale,
     amountMinor,
     designId: null,
     consentAt: "2026-12-17T10:00:00.000Z",
@@ -70,6 +71,14 @@ describe("handleBillingEvent: checkout", () => {
     expect(mailer.sent[0].subject).toBe("Ihr Smart Shopping ist bereit");
     expect(mailer.sent[0].text).toContain(`${SITE}/de/account/orders/${order.id}`);
     expect(state.events.get("evt_completed")?.processed).toBe(true);
+  });
+
+  it("writes the email in the language the customer ordered in, not the currency's", async () => {
+    const order = await pendingOrder(990, "cs_1", "en");
+    await handle(completed(order));
+
+    expect(mailer.sent[0].subject).toBe("Your Smart Shopping is ready");
+    expect(mailer.sent[0].text).toContain(`${SITE}/en/account/orders/${order.id}`);
   });
 
   it("handles the same event delivered twice only once", async () => {
@@ -163,6 +172,21 @@ describe("handleBillingEvent: refunds and disputes", () => {
     expect((await source.getOrder(order.id))?.status).toBe("refunded");
     expect(state.projects[0].status).toBe("revoked");
     expect(mailer.sent).toHaveLength(1);
+  });
+
+  it("states the amount of this refund even when another refund was recorded after the order was read", async () => {
+    const order = await paidOrder();
+    const stale = await source.findOrderByPaymentIntent("pi_1");
+    // Another refund event, processed at the same moment, records 3.00 first.
+    await source.recordRefund(order.id, 300);
+    const racing = { ...source, findOrderByPaymentIntent: async () => stale };
+    await handleBillingEvent(
+      { id: "evt_r2", type: "charge.refunded", paymentIntent: "pi_1", amountRefundedMinor: 990 },
+      { source: racing, mailer, siteUrl: SITE },
+    );
+    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent[0].text).toContain("6,90");
+    expect(mailer.sent[0].text).not.toContain("9,90");
   });
 
   it("sends nothing when the same refund total arrives again", async () => {

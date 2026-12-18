@@ -34,6 +34,7 @@ export type BillingEvent =
   | { id: string; type: "checkout.expired" | "checkout.async_failed"; orderId: string | null; sessionId: string }
   | { id: string; type: "charge.refunded"; paymentIntent: string; amountRefundedMinor: number }
   | { id: string; type: "dispute.created"; paymentIntent: string }
+  /** `won`: the money stays with us (a dispute won, or an inquiry closed without a chargeback). */
   | { id: string; type: "dispute.closed"; paymentIntent: string; won: boolean }
   | { id: string; type: "ignored"; stripeType: string };
 
@@ -79,13 +80,19 @@ export function toBillingEvent(raw: unknown): BillingEvent {
   const event = envelope.parse(raw);
   const { id, type } = event;
   const ignored: BillingEvent = { id, type: "ignored", stripeType: type };
+  // A type the webhook acts on, in a shape it cannot read: recorded and not
+  // acted on, so it must at least be seen. Only the type and the id are logged.
+  const unreadable = (): BillingEvent => {
+    console.error(`[billing] a ${type} event (${id}) has an unexpected shape and was not acted on`);
+    return ignored;
+  };
   switch (type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
     case "checkout.session.expired":
     case "checkout.session.async_payment_failed": {
       const parsed = session.safeParse(event.data.object);
-      if (!parsed.success) return ignored;
+      if (!parsed.success) return unreadable();
       const s = parsed.data;
       const orderId = s.metadata?.order_id?.trim() || null;
       if (type === "checkout.session.expired" || type === "checkout.session.async_payment_failed") {
@@ -111,15 +118,15 @@ export function toBillingEvent(raw: unknown): BillingEvent {
       const parsed = charge.safeParse(event.data.object);
       return parsed.success
         ? { id, type: "charge.refunded", paymentIntent: parsed.data.payment_intent, amountRefundedMinor: parsed.data.amount_refunded }
-        : ignored;
+        : unreadable();
     }
     case "charge.dispute.created":
     case "charge.dispute.closed": {
       const parsed = dispute.safeParse(event.data.object);
-      if (!parsed.success) return ignored;
+      if (!parsed.success) return unreadable();
       return type === "charge.dispute.created"
         ? { id, type: "dispute.created", paymentIntent: parsed.data.payment_intent }
-        : { id, type: "dispute.closed", paymentIntent: parsed.data.payment_intent, won: parsed.data.status === "won" };
+        : { id, type: "dispute.closed", paymentIntent: parsed.data.payment_intent, won: parsed.data.status === "won" || parsed.data.status === "warning_closed" };
     }
     default:
       return ignored;

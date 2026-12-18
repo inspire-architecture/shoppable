@@ -71,7 +71,10 @@ export default async function AccountDesignPage({ params }: Props) {
   const billing = await getBillingSource();
   const project = billing !== null && design.projectId !== null ? await billing.getProjectForDesign(design.id) : null;
   const paid = billing !== null && design.projectId !== null && designShownFull(design, project);
-  const unlockable = billing !== null && !designShownFull(design, project);
+  // A design of a refunded or disputed package stays with that package: it
+  // cannot be unlocked again (checkout and attach take free previews only).
+  const revoked = billing !== null && design.projectId !== null && !designShownFull(design, project);
+  const unlockable = billing !== null && design.projectId === null && !designShownFull(design, project);
   const projects = unlockable && billing !== null ? toActiveProjects(await billing.listProjects(session.userId)) : [];
 
   return (
@@ -167,6 +170,11 @@ export default async function AccountDesignPage({ params }: Props) {
           )}
         </div>
         <div className="lg:col-span-5">
+          {revoked ? (
+            <div className="mb-6">
+              <Notice plain>{getBillingCopy(locale).projects.revoked}</Notice>
+            </div>
+          ) : null}
           {unlockable ? (
             <div className="mb-6">
               <Unlock locale={locale} designId={design.id} projects={projects} />

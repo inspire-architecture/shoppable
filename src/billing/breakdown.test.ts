@@ -60,8 +60,8 @@ describe("homeListCsv", () => {
     const csv = homeListCsv([{ room: "Hall", design: design({ currency: "EUR", items: [item({ quantity: 2 })] }) }], "en");
     expect(csv.startsWith("\uFEFF")).toBe(true);
     const lines = csv.slice(1).trimEnd().split("\r\n");
-    expect(lines[0]).toBe("room,product,retailer,price,quantity,link");
-    expect(lines[1]).toBe('"Hall","Chair","Shop","129.99","2","https://shop.example/chair"');
+    expect(lines[0]).toBe("room,product,retailer,price,currency,quantity,link");
+    expect(lines[1]).toBe('"Hall","Chair","Shop","129.99","EUR","2","https://shop.example/chair"');
   });
 
   it("escapes quotes and defuses formulas", () => {
@@ -70,7 +70,29 @@ describe("homeListCsv", () => {
       "de",
     );
     const row = csv.slice(1).trimEnd().split("\r\n")[1];
-    expect(row).toBe(`"'=HYPERLINK(1)","Sofa ""Max""","'+Shop","129,99","1",""`);
+    expect(row).toBe(`"'=HYPERLINK(1)","Sofa ""Max""","'+Shop","129,99","EUR","1",""`);
+  });
+
+  it("defuses a formula hidden behind a leading tab or carriage return", () => {
+    const csv = homeListCsv(
+      [{ room: "\t=1+1", design: design({ currency: "EUR", items: [item({ name: "\r=cmd", retailer: "\n@x" })] }) }],
+      "en",
+    );
+    const row = csv.slice(1).trimEnd().split("\r\n")[1];
+    expect(row.startsWith(`"'\t=1+1","'\r=cmd","'\n@x"`)).toBe(true);
+  });
+
+  it("lists rooms priced in different currencies, each price with its own currency", () => {
+    const csv = homeListCsv(
+      [
+        { room: "Hall", design: design({ currency: "EUR", items: [item({ currency: "EUR" })] }) },
+        { room: "Study", design: design({ currency: "GBP", items: [item({ currency: "GBP", price: 99 })] }) },
+      ],
+      "en",
+    );
+    const lines = csv.slice(1).trimEnd().split("\r\n");
+    expect(lines[1]).toContain('"129.99","EUR"');
+    expect(lines[2]).toContain('"99.00","GBP"');
   });
 
   it("gives an illustrative item no link: it is not a product for sale", () => {

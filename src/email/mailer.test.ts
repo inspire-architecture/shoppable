@@ -35,6 +35,12 @@ describe("getMailer", () => {
     });
   });
 
+  it("gives up on Resend after a few seconds, so a hung send cannot hold up the webhook", async () => {
+    const { calls, fetchFn } = capture();
+    await getMailer(configured, fetchFn).send(email);
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("throws a fixed message, without Resend's answer, when the send fails", async () => {
     const { fetchFn } = capture(422, '{"message":"secret detail"}');
     const failure = getMailer(configured, fetchFn).send(email);

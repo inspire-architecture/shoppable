@@ -28,7 +28,7 @@ const READ_FAILED = "The billing records could not be read.";
 const WRITE_FAILED = "The billing records could not be written.";
 
 const ORDER_COLUMNS =
-  "id, user_id, customer_email, package_code, currency, amount_minor, design_id, status, refunded_minor, " +
+  "id, user_id, customer_email, package_code, currency, locale, amount_minor, design_id, status, refunded_minor, " +
   "consent_at, consent_version, stripe_session_id, stripe_payment_intent, created_at, paid_at, refunded_at";
 const PROJECT_COLUMNS =
   "id, user_id, order_id, package_code, name, designs_total, designs_used, rooms_total, budget_breakdown, " +
@@ -81,6 +81,7 @@ function toOrder(row: Row): Order {
     customerEmail: String(row.customer_email ?? ""),
     packageCode: packageCode(row.package_code),
     currency: currency(row.currency),
+    locale: row.locale === "de" ? "de" : "en",
     amountMinor: int(row.amount_minor),
     designId: text(row.design_id),
     status: status as OrderStatus,
@@ -186,6 +187,7 @@ export function supabaseBillingSource(service: SupabaseClient): BillingSource {
               customer_email: order.customerEmail,
               package_code: order.packageCode,
               currency: order.currency,
+              locale: order.locale,
               amount_minor: order.amountMinor,
               design_id: order.designId,
               consent_at: order.consentAt,
@@ -249,8 +251,16 @@ export function supabaseBillingSource(service: SupabaseClient): BillingSource {
       return oneOf<FulfilResult>(result, ["missing", "already", "mismatch", "fulfilled"]);
     },
     async recordRefund(orderId, refundedMinor) {
-      const result = await call("record_refund", { p_order: orderId, p_refunded: refundedMinor });
-      return oneOf<RefundResult>(result, ["missing", "unchanged", "refunded", "partially_refunded"]);
+      const rows = await call("record_refund", { p_order: orderId, p_refunded: refundedMinor });
+      const row = (Array.isArray(rows) ? rows[0] : rows) as { result?: unknown; previous_minor?: unknown } | undefined;
+      const previousMinor = Number(row?.previous_minor);
+      if (!Number.isSafeInteger(previousMinor)) {
+        throw new Error("The billing records could not be read.");
+      }
+      return {
+        result: oneOf<RefundResult>(row?.result, ["missing", "unchanged", "refunded", "partially_refunded"]),
+        previousMinor,
+      };
     },
     async setProjectStatusForOrder(orderId, status, onlyIfPaid) {
       const result = await call("set_project_status", { p_order: orderId, p_status: status, p_only_if_paid: onlyIfPaid });

@@ -1,4 +1,4 @@
-import type { AgentEvent, RenderedItem } from "@/agent/events";
+import { LIMIT_REASONS, type AgentEvent, type LimitReason, type RenderedItem } from "@/agent/events";
 import { isDesignId } from "@/designs/types";
 
 // Reads the agent endpoint's reply: a server-sent event stream whose frames
@@ -58,9 +58,8 @@ export function parseAgentEvent(value: unknown): AgentEvent | null {
     }
     case "limit": {
       const { reason, message } = value;
-      return (reason === "quota" || reason === "paused" || reason === "unavailable") &&
-        typeof message === "string"
-        ? { type: "limit", reason, message }
+      return (LIMIT_REASONS as readonly unknown[]).includes(reason) && typeof message === "string"
+        ? { type: "limit", reason: reason as LimitReason, message }
         : null;
     }
     case "done":

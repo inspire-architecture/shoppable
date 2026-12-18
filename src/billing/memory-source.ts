@@ -8,7 +8,6 @@ import type {
   FulfilResult,
   Order,
   Project,
-  RefundResult,
 } from "./source";
 
 // The billing rules in plain memory, for the tests and the development fake.
@@ -188,15 +187,16 @@ export function memoryBillingSource(
       state.projects.push(created);
       state.payments.push({ orderId: o.id, userId: o.userId, providerRef: o.stripePaymentIntent, amountMinor: o.amountMinor });
       if (o.designId !== null && o.userId !== null) {
-        attach(created.id, o.userId, o.designId, o.currency === "EUR" ? "Raum 1" : "Room 1");
+        attach(created.id, o.userId, o.designId, o.locale === "de" ? "Raum 1" : "Room 1");
       }
       return "fulfilled";
     },
-    async recordRefund(orderId, refundedMinor): Promise<RefundResult> {
+    async recordRefund(orderId, refundedMinor) {
       const o = order(orderId);
-      if (o === null) return "missing";
+      if (o === null) return { result: "missing" as const, previousMinor: 0 };
       if (o.status === "pending" || o.status === "expired") throw new Error("The order has not been paid.");
-      if (refundedMinor <= o.refundedMinor) return "unchanged";
+      const previousMinor = o.refundedMinor;
+      if (refundedMinor <= previousMinor) return { result: "unchanged" as const, previousMinor };
       const full = refundedMinor >= o.amountMinor;
       o.refundedMinor = Math.min(refundedMinor, o.amountMinor);
       o.refundedAt = now();
@@ -205,7 +205,7 @@ export function memoryBillingSource(
         if (full) p.status = "revoked";
         else p.designsTotal = p.designsUsed;
       }
-      return full ? "refunded" : "partially_refunded";
+      return { result: full ? ("refunded" as const) : ("partially_refunded" as const), previousMinor };
     },
     async setProjectStatusForOrder(orderId, status, onlyIfPaid) {
       const o = order(orderId);

@@ -40,6 +40,7 @@ async function order(userId = SAM.userId) {
     customerEmail: "sam@example.com",
     packageCode: "smart",
     currency: "EUR",
+    locale: "en",
     amountMinor: 990,
     designId: null,
     consentAt: "2026-12-17T10:00:00.000Z",

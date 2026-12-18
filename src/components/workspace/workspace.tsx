@@ -232,6 +232,11 @@ function isLimit(reason: string | null): reason is LimitReason {
   return reason === "quota" || reason === "paused" || reason === "unavailable";
 }
 
+/** A limit of one paid project, not of the visitor: the chat stays open. */
+function isProjectLimit(reason: string | null): boolean {
+  return reason !== null && reason.startsWith("project-");
+}
+
 function previewOf(file: File): string | null {
   try {
     return typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : null;
@@ -526,7 +531,14 @@ export function Workspace({
         // notice take the place of the message box.
         add({ kind: "notice", message: event.message });
         spoken.push(event.message);
-        setAccount(event.reason);
+        if (isProjectLimit(event.reason)) {
+          // Only the project is spent: the chat stays, the next design is a
+          // free one, and the projects are read again.
+          chooseProject(null);
+          void readStanding().then(applyStanding);
+        } else {
+          setAccount(event.reason);
+        }
       } else if (event.type === "render") {
         add({ kind: "render", render: event, before, aspect: sentPhoto?.size ?? null });
         const forProject = sentProject.project;
@@ -593,6 +605,11 @@ export function Workspace({
           dispatch({ type: "drop", replyId });
         } else {
           fail(refusal.message ?? labels.errors.refused);
+          if (isProjectLimit(refusal.reason)) {
+            // The project is spent or gone: the next design is a free one.
+            chooseProject(null);
+            void readStanding().then(applyStanding);
+          }
         }
       } else {
         let finished = false;

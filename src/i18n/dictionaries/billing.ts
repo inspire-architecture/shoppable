@@ -11,6 +11,12 @@ type PackageCopy = { description: string; includes: readonly string[] };
 
 const en = {
   tabs: { orders: "Orders", projects: "Projects" },
+  home: {
+    label: "Packages",
+    title: "Pay once, *no subscription*",
+    intro: "A few free designs each month to try it. A package when you want more: real furniture within your budget, more rooms, more variations.",
+    cta: "See prices",
+  },
   pricing: {
     title: "Packages",
     heading: "Pick a *package*",
@@ -142,6 +148,12 @@ export type BillingCopy = typeof en;
 
 const de: BillingCopy = {
   tabs: { orders: "Bestellungen", projects: "Projekte" },
+  home: {
+    label: "Pakete",
+    title: "Einmal zahlen, *kein Abonnement*",
+    intro: "Jeden Monat einige kostenlose Entwürfe zum Ausprobieren. Ein Paket, wenn Sie mehr wollen: echte Möbel in Ihrem Budget, mehr Räume, mehr Varianten.",
+    cta: "Preise ansehen",
+  },
   pricing: {
     title: "Pakete",
     heading: "Wählen Sie ein *Paket*",

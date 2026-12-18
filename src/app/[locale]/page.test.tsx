@@ -1,7 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { paymentsEnabled } from "@/billing/config";
 import { getAllDesigns } from "@/content/designs";
+import { getBillingCopy } from "@/i18n/dictionaries/billing";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { hasToolPageRoute } from "@/lib/routes";
 import { getActiveTools } from "@/tools/registry";
@@ -17,6 +19,11 @@ vi.mock("@/lib/routes", () => ({
   hasToolsRoute: vi.fn(() => false),
   hasToolPageRoute: vi.fn(() => false),
 }));
+
+vi.mock("@/billing/config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/billing/config")>();
+  return { ...actual, paymentsEnabled: vi.fn(() => false) };
+});
 
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -55,6 +62,26 @@ describe("landing page", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("shows no packages while payments are off", async () => {
+    await renderLanding();
+    expect(screen.queryByRole("region", { name: plain(getBillingCopy("en").home.title) })).toBeNull();
+    expect(screen.queryByRole("link", { name: getBillingCopy("en").home.cta })).toBeNull();
+  });
+
+  it("presents the three packages, without prices, and links to the prices once payments are on", async () => {
+    vi.mocked(paymentsEnabled).mockReturnValueOnce(true);
+    const copy = getBillingCopy("en");
+    await renderLanding();
+
+    const section = screen.getByRole("region", { name: plain(copy.home.title) });
+    for (const name of ["Basic", "Smart Shopping", "Complete Home"]) {
+      expect(within(section).getByRole("heading", { name })).toBeInTheDocument();
+    }
+    expect(within(section).getByText("Up to 5 rooms")).toBeInTheDocument();
+    expect(within(section).queryByText(/[€£]\s?\d/)).toBeNull();
+    expect(within(section).getByRole("link", { name: copy.home.cta })).toHaveAttribute("href", "/en/pricing");
   });
 
   it("calls notFound() for an unknown locale", async () => {

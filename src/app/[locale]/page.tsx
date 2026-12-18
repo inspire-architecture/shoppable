@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DesignCard } from "@/components/design-card";
+import { paymentsEnabled } from "@/billing/config";
 import { ClosingCta } from "@/components/landing/closing-cta";
 import { Faq } from "@/components/landing/faq";
 import { FeatureTiles } from "@/components/landing/feature-tiles";
 import { Hero } from "@/components/landing/hero";
+import { PackagesTeaser } from "@/components/landing/packages-teaser";
 import { ScrollStory } from "@/components/landing/scroll-story";
 import { SectionHeading } from "@/components/landing/section-heading";
 import { storyVisuals } from "@/components/landing/story-visuals";
@@ -167,6 +169,9 @@ export default async function LandingPage({
           ))}
         </ul>
       </section>
+
+      {/* The paid packages: only while payments are on, so the page is unchanged until then. */}
+      {paymentsEnabled() ? <PackagesTeaser locale={locale} /> : null}
 
       <Faq locale={locale} dictionary={dictionary} />
 

@@ -1,18 +1,20 @@
 # Roomlinq design direction
 
-Dark, quiet and cinematic. The page is a near-black room; the photographs of
-real rooms and the animated product demo are the only bright things in it.
-Type is large and confident, panels are rounded and outlined with a hairline,
-and nothing is coloured except the photographs and one warm accent.
+Light, editorial and bold. The page is warm paper with black ink; the
+photographs of rooms carry most of the colour, and three flat colour pops
+(orange, lilac, lime) fill a few blocks the way a magazine spread would.
+Headlines are very large; the idea of a heading is set in the serif italic,
+and in the hero that phrase runs in a lilac-to-orange gradient.
 
-The direction follows the owner's reference (a dark product site with heavy
-sans headlines, italic-serif emphasis, a floating pill navigation and 24px
-cards). Only the direction is taken. No logo, copy, image, video or font of
-the reference is used.
+The direction follows two references the owner chose (an editorial podcast
+site with a bento grid of photo and colour tiles and a numbered topic index,
+and a creative-studio site with huge black type on cream and colour-block
+photos). Only the direction is taken. No logo, copy, image or font of the
+references is used.
 
-What it is not: no light theme, no coloured gradients or glows, no drop
-shadows on text, no emoji, no stock icons or illustrations, no second accent
-colour, no claims that the product can be used today.
+What it is not: no dark theme for the page, no glows, no drop shadows on
+text, no emoji, no stock icons or illustrations, no gradient anywhere but
+the hero's emphasised phrase, no claims that the product can be used today.
 
 This file is the contract for every page, including the tools directory and
 the chat workspace. Use the tokens, type classes and `src/components/ui`
@@ -24,33 +26,39 @@ Tokens are CSS custom properties on `:root` in `src/app/globals.css`. There is
 one theme. Components use the role utilities (`bg-surface`, `text-muted`,
 `border-line`, …), never raw values.
 
-| Token           | Value                       | Utility               | Role                                                            |
-| --------------- | --------------------------- | --------------------- | --------------------------------------------------------------- |
-| `--bg`          | `#0F0F10`                   | `bg-bg`               | Page background. Set on `body`.                                 |
-| `--surface`     | `#17171A`                   | `bg-surface`          | Raised surface: cards, panels, the demo frame.                  |
-| `--raised`      | `#202024`                   | `bg-raised`           | A surface on a surface: rows, inputs, selected chips.           |
-| `--line`        | `rgb(255 255 255 / 0.10)`   | `border-line`         | Hairline: every card and panel border, dividers.                |
-| `--line-strong` | `rgb(255 255 255 / 0.22)`   | `border-line-strong`  | Hairline of interactive things: ghost buttons, chips, hover.    |
-| `--ink`         | `#F5F4F0`                   | `text-ink`            | Headings and body text. Also the fill of the primary button.    |
-| `--muted`       | `#A6A5A0`                   | `text-muted`          | Secondary text: leads, descriptions, metadata.                  |
-| `--faint`       | `#8B8A85`                   | `text-faint`          | Labels and captions, 12px and up.                               |
-| `--accent`      | `#E9B872`                   | `text-accent`         | The one accent, a warm brass. See the rule below.               |
-| `--on-ink`      | `#0F0F10`                   | `text-on-ink`         | Text on an ink or accent fill.                                  |
-| `--scrim`       | `rgb(15 15 16 / 0.72)`      | `bg-scrim`            | Translucent fill over photographs and behind the pill nav.      |
+| Token           | Value                     | Utility              | Role                                                         |
+| --------------- | ------------------------- | -------------------- | ------------------------------------------------------------ |
+| `--bg`          | `#F4F1EB`                 | `bg-bg`              | Page background, warm paper. Set on `body`.                  |
+| `--surface`     | `#FFFFFF`                 | `bg-surface`         | Raised surface: cards, panels, the demo frame.               |
+| `--raised`      | `#EBE7DF`                 | `bg-raised`          | A surface on a surface: rows, inputs, selected chips.        |
+| `--line`        | `rgb(18 18 18 / 0.10)`    | `border-line`        | Hairline: every card and panel border, dividers.             |
+| `--line-strong` | `rgb(18 18 18 / 0.22)`    | `border-line-strong` | Hairline of interactive things: ghost buttons, chips, hover. |
+| `--ink`         | `#121212`                 | `text-ink`           | Headings and body text. Also the fill of the primary button. |
+| `--muted`       | `#54514B`                 | `text-muted`         | Secondary text: leads, descriptions, metadata.               |
+| `--faint`       | `#6A675F`                 | `text-faint`         | Labels and captions, 12px and up.                            |
+| `--accent`      | `#B23A0C`                 | `text-accent`        | The text accent, a burnt orange. See the rule below.         |
+| `--on-ink`      | `#FFFFFF`                 | `text-on-ink`        | Text on an ink fill.                                         |
+| `--scrim`       | `rgb(255 255 255 / 0.80)` | `bg-scrim`           | Translucent fill behind the pill nav and chips.              |
+| `--pop-orange`  | `#FF5B23`                 | `bg-pop-orange`      | Colour pop. Fill only.                                       |
+| `--pop-lilac`   | `#C9B8F8`                 | `bg-pop-lilac`       | Colour pop. Fill only.                                       |
+| `--pop-lime`    | `#E3F56C`                 | `bg-pop-lime`        | Colour pop. Fill only.                                       |
 
-Measured contrast on `--bg`: ink 17.4:1, muted 7.8:1, faint 5.5:1, accent
-10.5:1. On `--surface`: muted 7.3:1, faint 5.2:1, accent 9.9:1. On
-`--raised`: muted 6.6:1, faint 4.7:1. `on-ink` on ink is 17.4:1. All text
-meets WCAG AA; `--faint` is not used on a photograph.
+Measured contrast on `--bg`: ink 16.6:1, muted 7.0:1, faint 5.0:1, accent
+about 5:1. Ink on each pop passes AA. All text meets WCAG AA.
 
-**The accent is used for four things only:** the "Exact" badge, prices that
-are totals (and the budget figure), the focus ring, and the primary series of
-a chart in the admin panel. It is never a background for a section, never a
-button fill and never a text link colour. The primary button is ink on dark,
-not accent.
+**The pops are fills, never text.** They colour a whole tile or block (the
+hero bento), and the hover of the primary button turns orange with ink text.
+Text on a pop is always ink. At most one tile of each pop per view.
 
-Text over a photograph sits on a bottom gradient from transparent to
-`rgb(15 15 16 / 0.88)` (`.photo-shade`), or on a `--scrim` chip.
+**The accent** is used for the "Exact" badge, prices that are totals (and the
+budget figure), the focus ring and the primary series of a chart in the admin
+panel. It is never a section background or a button fill.
+
+**Text over a photograph** sits inside an on-photo scope (`.on-photo`,
+`.photo-shade`, `.closing`), which turns the roles back to light ink on dark
+(`--ink #F6F4EF`, `--on-ink #121212`, accent `#F3A66F`) over the dark bottom
+gradient or a dark translucent chip. Anything set over a picture must be
+inside one of these scopes.
 
 ## Typography
 
@@ -71,7 +79,7 @@ asterisks and rendered with `EmphasisText`.
 
 | Class        | Size                                         | Weight | Line height | Tracking | Use                                   |
 | ------------ | -------------------------------------------- | ------ | ----------- | -------- | ------------------------------------- |
-| `.t-display` | `clamp(2.5rem, 1.1rem + 5.6vw, 5.25rem)`     | 700    | 1.02        | −0.04em  | The `h1` of the landing page.         |
+| `.t-display` | `clamp(2.5rem, 1.1rem + 5.6vw, 5.25rem)`     | 700    | 1.02        | −0.04em  | The `h1` of the landing page; with `.hero-title` it grows to `clamp(2.75rem, …, 7rem)`. |
 | `.t-title`   | `clamp(2.25rem, 1.45rem + 3.4vw, 4rem)`      | 700    | 1.05        | −0.035em | The `h1` of every other page.         |
 | `.t-h2`      | `clamp(2rem, 1.35rem + 2.8vw, 3.5rem)`       | 700    | 1.06        | −0.035em | Section headings.                     |
 | `.t-h3`      | `clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem)`    | 650    | 1.2         | −0.02em  | Card titles, step titles, questions.  |
@@ -100,7 +108,8 @@ Below 640px the card radius becomes 20px (the token changes; use the token).
 
 Depth comes from the step bg → surface → raised and from hairlines. The only
 shadow is `--shadow-float` under things that float over the page (the pill
-navigation, its menu, hotspots on a photograph).
+navigation, its menu, hotspots on a photograph, the picture that floats over
+a row of the style index). Bento tiles use `--r-card` (20px).
 
 ## Spacing and layout
 
@@ -120,8 +129,8 @@ navigation, its menu, hotspots on a photograph).
 Primitives live in `src/components/ui/` and are plain server components.
 
 - **`PillButton`** (`.pill`): full radius, 48px tall (`size="sm"`: 40px),
-  weight 600. `variant="primary"`: ink fill, `on-ink` text; hover lightens to
-  white. `variant="ghost"`: transparent, `line-strong` border, ink text; hover
+  weight 600. `variant="primary"`: ink fill, `on-ink` text; hover turns to
+  an orange (`--pop-orange`) fill with ink text. `variant="ghost"`: transparent, `line-strong` border, ink text; hover
   fills with `raised`. `arrow` appends an arrow that moves 2px on hover.
   Renders a link when given `href`, otherwise a button. One primary button per
   view.
@@ -339,6 +348,23 @@ Composite parts:
   appears in the admin panel. There are no "accept" and "reject" buttons,
   because the site sets nothing optional; a consent mode with categories is
   a prop that is not built yet.
+- **Hero** (`landing/hero.tsx`): left-aligned. A chip with an orange dot,
+  then the `h1` at hero size with its emphasised phrase in the gradient
+  (`#7A55E6` → `#E4481A`, `.hero-title .t-em`), and on the right from 1024px
+  the lead and two pills. Under it the **bento** (`.hero-bento`): six tiles,
+  2 columns below 640px, 4 to 1024px, then 6 columns in two rows. The large
+  tile is the hero render with its "made with AI, not a real room" note; a
+  lilac tile counts the example rooms; two photo tiles link to example
+  designs, each with its style as a dark chip; an orange tile with an eye
+  says every piece will be labelled exact or similar; an ink tile with
+  orange and lilac rings says the budget comes first. Tile copy is in the
+  future tense. The product demo follows below the bento.
+- **Style index** (`landing/style-index.tsx`): the example designs as a
+  numbered list, one row per design: a `NN/` pill, the style name very large
+  in `faint` (ink on hover, sliding 16px right), and the room type and number
+  of pieces on the right. From 1024px the design's picture floats over the
+  row while it is hovered or focused, tilted −4°, with the float shadow; the
+  picture is decorative (`alt=""`). Rows are links to the design.
 - **Scroll story** (`landing/scroll-story.tsx`): an ordered list; text on the
   left, a sticky 4:3 stage on the right whose picture is that of the step in
   the middle of the screen. Stacked cards below 1024px.

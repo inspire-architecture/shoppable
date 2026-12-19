@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DesignCard } from "@/components/design-card";
 import { paymentsEnabled } from "@/billing/config";
 import { ClosingCta } from "@/components/landing/closing-cta";
 import { Faq } from "@/components/landing/faq";
@@ -8,11 +7,10 @@ import { FeatureTiles } from "@/components/landing/feature-tiles";
 import { Hero } from "@/components/landing/hero";
 import { PackagesTeaser } from "@/components/landing/packages-teaser";
 import { ScrollStory } from "@/components/landing/scroll-story";
+import { StyleIndex } from "@/components/landing/style-index";
 import { SectionHeading } from "@/components/landing/section-heading";
 import { storyVisuals } from "@/components/landing/story-visuals";
 import { type MarqueeTool, ToolMarquee } from "@/components/landing/tool-marquee";
-import { Reveal } from "@/components/motion/reveal";
-import { TiltCard } from "@/components/motion/tilt-card";
 import { PillButton } from "@/components/ui/pill-button";
 import { type Design, getAllDesigns, localizeDesign } from "@/content/designs";
 import { pageAlternates } from "@/i18n/alternates";
@@ -81,7 +79,7 @@ export default async function LandingPage({
 
   return (
     <>
-      <Hero locale={locale} dictionary={dictionary} design={demoDesign} />
+      <Hero locale={locale} dictionary={dictionary} design={demoDesign} rooms={designs} />
 
       {/* How it works */}
       <section id="how-it-works" aria-labelledby="how-it-works-title" className="container-page section">
@@ -150,24 +148,9 @@ export default async function LandingPage({
             </PillButton>
           }
         />
-        <ul className="bento mt-12 lg:mt-16">
-          {designs.map((design, index) => (
-            <Reveal as="li" key={design.slug} delay={(index % 3) * 0.08}>
-              <TiltCard className="h-full" max={index === 0 ? 1.5 : 3}>
-                <DesignCard
-                  design={design}
-                  locale={locale}
-                  fill
-                  sizes={
-                    index === 0
-                      ? "(min-width: 1024px) 66vw, 100vw"
-                      : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                  }
-                />
-              </TiltCard>
-            </Reveal>
-          ))}
-        </ul>
+        <div className="mt-12 lg:mt-16">
+          <StyleIndex designs={designs} locale={locale} piecesLabel={landing.examples.pieces} />
+        </div>
       </section>
 
       {/* The paid packages: only while payments are on, so the page is unchanged until then. */}

@@ -11,27 +11,47 @@
 /*
  * Design tokens. Roles and values are documented in DESIGN.md; components use
  * the role names (bg-surface, text-muted, border-line, …), never raw colours.
- * The site is dark only.
+ * The site is light: warm paper, black ink and three colour pops.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --bg: #0f0f10;
-  --surface: #17171a;
-  --raised: #202024;
-  --line: rgb(255 255 255 / 0.1);
-  --line-strong: rgb(255 255 255 / 0.22);
-  --ink: #f5f4f0;
-  --muted: #a6a5a0;
-  --faint: #8b8a85;
-  --accent: #e9b872;
-  --on-ink: #0f0f10;
-  --scrim: rgb(15 15 16 / 0.72);
+  --bg: #f4f1eb;
+  --surface: #ffffff;
+  --raised: #ebe7df;
+  --line: rgb(18 18 18 / 0.1);
+  --line-strong: rgb(18 18 18 / 0.22);
+  --ink: #121212;
+  --muted: #54514b;
+  --faint: #6a675f;
+  --accent: #b23a0c;
+  --on-ink: #ffffff;
+  --scrim: rgb(255 255 255 / 0.8);
+
+  /* Colour pops: fills of blocks and tiles only, never text. Ink on each. */
+  --pop-orange: #ff5b23;
+  --pop-lilac: #c9b8f8;
+  --pop-lime: #e3f56c;
 
   --r-card: 1.25rem;
-  --shadow-float: 0 12px 40px rgb(0 0 0 / 0.45);
+  --shadow-float: 0 18px 50px rgb(40 30 20 / 0.14);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Text set over a photograph: the dark-theme roles, so it stays light. */
+.on-photo,
+.photo-shade,
+.closing {
+  --ink: #f6f4ef;
+  --muted: #d9d6cf;
+  --faint: #c4c1ba;
+  --line: rgb(255 255 255 / 0.16);
+  --line-strong: rgb(255 255 255 / 0.32);
+  --accent: #f3a66f;
+  --scrim: rgb(18 18 18 / 0.55);
+  --on-ink: #121212;
+  color: var(--ink);
 }
 
 @media (min-width: 40rem) {
@@ -52,6 +72,9 @@
   --color-accent: var(--accent);
   --color-on-ink: var(--on-ink);
   --color-scrim: var(--scrim);
+  --color-pop-orange: var(--pop-orange);
+  --color-pop-lilac: var(--pop-lilac);
+  --color-pop-lime: var(--pop-lime);
 
   --font-sans:
     "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto,
@@ -245,7 +268,8 @@
   }
 
   .pill-primary:hover {
-    background-color: #fff;
+    background-color: var(--pop-orange);
+    color: var(--ink);
   }
 
   .pill-ghost {

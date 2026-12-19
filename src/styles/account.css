@@ -456,6 +456,6 @@
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 14px,
-    rgb(255 255 255 / 0.025) 14px 15px
+    rgb(18 18 18 / 0.05) 14px 15px
   );
 }

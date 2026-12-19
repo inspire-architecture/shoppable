@@ -103,6 +103,14 @@ export const en = {
       photoAlt:
         "A warm, calm living room with a curved cream bouclé sofa, a travertine coffee table, a walnut slatted wall and an olive tree by the window",
       photoNote: "Example render made with AI. Not a real room or real products.",
+      bento: {
+        label: "The tool, in pictures",
+        roomsStat: "example rooms, each with its shopping list",
+        labelsTitle: "Exact or similar",
+        labelsBody: "Every piece will be labelled: the exact product, or a close alternative.",
+        budgetTitle: "Budget first",
+        budgetBody: "You will set one budget for the room, and the list will be built to stay within it.",
+      },
     },
     howItWorks: {
       labelParts: ["Photo", "Brief", "Render", "Shopping list"],
@@ -181,10 +189,11 @@ export const en = {
     },
     examples: {
       label: "Gallery",
-      title: "Rooms, *before and after*",
+      title: "Or browse *by style*",
       intro:
         "Each example shows a room before and after, with the list of pieces next to it. The rooms and products in the examples are illustrative.",
       all: "See all example designs",
+      pieces: "{count} pieces",
     },
     faq: {
       label: "Questions",

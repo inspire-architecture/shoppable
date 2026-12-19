@@ -105,6 +105,14 @@ export const de: Dictionary = {
       photoAlt:
         "Ein warmes, ruhiges Wohnzimmer mit einem geschwungenen cremefarbenen Bouclé-Sofa, einem Couchtisch aus Travertin, einer Lamellenwand aus Walnuss und einem Olivenbaum am Fenster",
       photoNote: "Mit KI erstelltes Beispielbild. Kein echter Raum, keine echten Produkte.",
+      bento: {
+        label: "Das Werkzeug in Bildern",
+        roomsStat: "Beispielräume, jeder mit seiner Einkaufsliste",
+        labelsTitle: "Exakt oder ähnlich",
+        labelsBody: "Jedes Möbelstück wird gekennzeichnet: das exakte Produkt oder eine nahe Alternative.",
+        budgetTitle: "Budget zuerst",
+        budgetBody: "Sie werden ein Budget für den Raum festlegen, und die Liste wird so zusammengestellt, dass sie darin bleibt.",
+      },
     },
     howItWorks: {
       labelParts: ["Foto", "Vorgaben", "Bild", "Einkaufsliste"],
@@ -183,10 +191,11 @@ export const de: Dictionary = {
     },
     examples: {
       label: "Galerie",
-      title: "Räume, *vorher und nachher*",
+      title: "Oder nach *Stil* stöbern",
       intro:
         "Jedes Beispiel zeigt einen Raum vorher und nachher, mit der Liste der Möbel daneben. Die Räume und Produkte in den Beispielen dienen der Veranschaulichung.",
       all: "Alle Beispielentwürfe ansehen",
+      pieces: "{count}\u00a0Teile",
     },
     faq: {
       label: "Fragen",

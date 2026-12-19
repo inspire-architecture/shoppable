@@ -891,7 +891,8 @@
 }
 
 .ws-send:enabled:hover {
-  background-color: #fff;
+  background-color: var(--pop-orange);
+  color: var(--ink);
 }
 
 .ws-send:disabled {

@@ -17,6 +17,11 @@ vi.mock("next/navigation", () => ({
     throw new Error(`NEXT_REDIRECT ${to}`);
   }),
 }));
+/** The country the host's edge reports for the visitor, if any. */
+let visitorCountry: string | null = null;
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers(visitorCountry === null ? {} : { "x-vercel-ip-country": visitorCountry })),
+}));
 vi.mock("@/auth/session", () => ({ requireUser: vi.fn(), getSession: vi.fn() }));
 vi.mock("@/billing/current-source", () => ({ getBillingSource: vi.fn() }));
 
@@ -28,6 +33,7 @@ let source: BillingSource;
 
 beforeEach(() => {
   vi.unstubAllEnvs();
+  visitorCountry = null;
   state = emptyBillingState();
   source = memoryBillingSource(state);
   vi.mocked(getBillingSource).mockReset().mockResolvedValue(source);
@@ -79,6 +85,14 @@ describe("pricing page", () => {
   it("offers all three in Germany with the live catalogue on", async () => {
     vi.stubEnv("LIVE_CATALOG_MARKETS", "DE");
     render(await PricingPage(pricingProps({ market: "DE" })));
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByText("€9.90")).toBeInTheDocument();
+  });
+
+  it("opens in the market of the visitor's country when the address names none", async () => {
+    vi.stubEnv("LIVE_CATALOG_MARKETS", "DE");
+    visitorCountry = "DE";
+    render(await PricingPage(pricingProps({})));
     expect(screen.getAllByRole("radio")).toHaveLength(3);
     expect(screen.getByText("€9.90")).toBeInTheDocument();
   });

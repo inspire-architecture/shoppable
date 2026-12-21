@@ -21,6 +21,7 @@ import { mediaSrc } from "@/lib/media";
 import { roomTypeLabel } from "@/tools/room-types";
 import { getLocalizedStyle } from "@/tools/styles";
 import type { ToolDefinition, ToolSettings } from "@/tools/types";
+import type { Region } from "@/markets/region";
 import { currencyOf } from "./budget-control";
 import { AttachmentTray, ChatLog, Composer, FileButton } from "./chat";
 import { ControlsPanel } from "./controls-panel";
@@ -197,6 +198,29 @@ export function summarise(
  * Asks the server whether the agent is connected and where this visitor
  * stands with it. Null when the question was withdrawn before it was answered.
  */
+/** The visitor's country and the market it starts in; null when it cannot be read. */
+async function readRegion(locale: Locale, signal: AbortSignal): Promise<Region | null> {
+  try {
+    const response = await fetch(`/api/region?locale=${locale}`, { cache: "no-store", signal });
+    if (!response.ok) return null;
+    const body = (await response.json()) as Partial<Region>;
+    const market = body.market === "GB" || body.market === "DE" ? body.market : null;
+    if (market === null || typeof body.served !== "boolean" && body.served !== null) return null;
+    return { country: typeof body.country === "string" ? body.country : null, market, served: body.served ?? null };
+  } catch {
+    return null;
+  }
+}
+
+/** The name of a country in the page's language, or its code when the browser cannot name it. */
+function countryName(code: string, locale: Locale): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 async function readStanding(signal?: AbortSignal): Promise<Standing | null> {
   try {
     const response = await fetch("/api/agent/status", {
@@ -273,6 +297,9 @@ export function Workspace({
     ...initialSettings,
     market: locale === "de" ? "DE" : "GB",
   }));
+  /** Set once the visitor picks a market themselves; their choice is never overridden. */
+  const marketChosen = useRef(false);
+  const [region, setRegion] = useState<Region | null>(null);
   const [messages, dispatch] = useReducer(logReducer, tool, openingLog);
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<AttachmentState | null>(null);
@@ -300,6 +327,27 @@ export function Workspace({
     void readStanding(controller.signal).then(applyStanding);
     return () => controller.abort();
   }, [applyStanding]);
+
+  // The visitor's country decides the market they start in, unless it is not known.
+  useEffect(() => {
+    const controller = new AbortController();
+    void readRegion(locale, controller.signal).then((found) => {
+      if (found === null || controller.signal.aborted) return;
+      setRegion(found);
+      if (found.served === null || marketChosen.current) return;
+      setSettings((current) => ({ ...current, market: found.market }));
+    });
+    return () => controller.abort();
+  }, [locale]);
+
+  const changeSettings = (next: ToolSettings) => {
+    if (next.market !== settings.market) marketChosen.current = true;
+    setSettings(next);
+  };
+  const marketNote =
+    region !== null && region.served === false && region.country !== null && settings.market === region.market
+      ? fill(labels.brief.marketNotServed, { country: countryName(region.country, locale) })
+      : null;
 
   const connection: Connection =
     typeof standing === "string" ? standing : standing.connected ? "connected" : "not-connected";
@@ -946,9 +994,10 @@ export function Workspace({
           <ControlsPanel
             tool={tool}
             settings={settings}
-            onChange={setSettings}
+            onChange={changeSettings}
             locale={locale}
             labels={labels.brief}
+            marketNote={marketNote}
           />
         </aside>
 

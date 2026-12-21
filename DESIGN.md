@@ -245,7 +245,11 @@ Composite parts:
     price, and the total in `.t-figure` in accent. Under the picture, a text
     link with a tick says "Saved to My designs" once the design is kept.
   - *Brief controls*: 12px muted labels with the current value on the right.
-    Market is a two-segment pill whose chosen segment is ink. Style is a list
+    Market is a two-segment pill whose chosen segment is ink. It starts in
+    the market of the visitor's country (`/api/region`), else the page
+    language's; a market the visitor picks is never overridden. A visitor
+    from a country with no market of its own sees a muted hint under it
+    that the shops may not deliver there. Style is a list
     in a `surface` box, one row per style with its name and a one-line
     description; the chosen row is `raised` and shows the description in
     full. Budget is the figure in accent, a slider with an ink fill and thumb,

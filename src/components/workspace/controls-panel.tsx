@@ -21,12 +21,15 @@ export function ControlsPanel({
   onChange,
   locale,
   labels,
+  marketNote = null,
 }: {
   tool: Pick<ToolDefinition, "controls">;
   settings: ToolSettings;
   onChange: (settings: ToolSettings) => void;
   locale: Locale;
   labels: WorkspaceLabels["brief"];
+  /** Said under the market when the visitor's country has no market of its own. */
+  marketNote?: string | null;
 }) {
   const id = useId();
 
@@ -52,6 +55,7 @@ export function ControlsPanel({
             </label>
           ))}
         </div>
+        {marketNote === null ? null : <p className="ws-field-hint">{marketNote}</p>}
       </>
     ),
     roomType: () => (

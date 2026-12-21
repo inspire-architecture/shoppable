@@ -408,6 +408,8 @@ export const de: Dictionary = {
         market: "Markt",
         markets: { GB: "Vereinigtes Königreich", DE: "Deutschland" },
         marketsShort: { GB: "GB", DE: "Deutschland" },
+        marketNotServed:
+          "Die Shops dieses Marktes liefern möglicherweise nicht nach {country}. Preise und Lieferbedingungen gelten für diesen Markt.",
         roomType: "Raumart",
         roomTypeNone: "Beliebig",
         roomTypes: {

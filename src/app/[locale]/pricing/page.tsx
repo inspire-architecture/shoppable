@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { signInPath } from "@/auth/return-path";
 import { getBillingSource } from "@/billing/current-source";
-import { defaultMarket, offersFor } from "@/billing/offers";
+import { offersFor } from "@/billing/offers";
 import { formatMoney } from "@/budget/money";
 import { liveMarkets } from "@/catalog/live-markets";
 import { Notice } from "@/components/auth/notice";
@@ -12,6 +13,7 @@ import { SectionLabel } from "@/components/ui/section-label";
 import { MARKETS, type Market } from "@/designs/types";
 import { getBillingCopy } from "@/i18n/dictionaries/billing";
 import { isLocale, localeTags } from "@/i18n/locales";
+import { regionFor } from "@/markets/region";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -40,7 +42,10 @@ export default async function PricingPage({ params, searchParams }: Props) {
 
   const query = await searchParams;
   const asked = one(query.market)?.toUpperCase();
-  const market: Market = MARKETS.includes(asked as Market) ? (asked as Market) : defaultMarket(locale);
+  // A market in the address wins; otherwise the visitor's country, then the language.
+  const market: Market = MARKETS.includes(asked as Market)
+    ? (asked as Market)
+    : regionFor((await headers()).get("x-vercel-ip-country"), locale).market;
   const design = one(query.design);
   const designId = design !== undefined && UUID.test(design) ? design.toLowerCase() : null;
 

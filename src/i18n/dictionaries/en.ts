@@ -406,6 +406,9 @@ export const en = {
         market: "Market",
         markets: { GB: "United Kingdom", DE: "Germany" },
         marketsShort: { GB: "UK", DE: "Germany" },
+        // Under the market, for a visitor whose country has no market of its own yet.
+        marketNotServed:
+          "The shops in this market may not deliver to {country}. Prices and delivery terms shown are those of this market.",
         roomType: "Room type",
         roomTypeNone: "Not set",
         // The label of each room type. The agent is given the English name.

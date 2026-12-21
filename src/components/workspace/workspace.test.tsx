@@ -33,7 +33,11 @@ type Standing = {
  * `agent`. By default the agent is connected and the visitor is signed in
  * with one of three free designs used.
  */
-function stubFetch(options: { status?: Standing | "fail"; agent?: AgentHandler } = {}) {
+type RegionAnswer = { country: string | null; market: "GB" | "DE"; served: boolean | null };
+
+function stubFetch(
+  options: { status?: Standing | "fail"; agent?: AgentHandler; region?: RegionAnswer | Promise<RegionAnswer> } = {},
+) {
   const calls: AgentCall[] = [];
   const state = { agent: options.agent ?? (() => streamResponse([{ type: "done" }])) };
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -48,6 +52,10 @@ function stubFetch(options: { status?: Standing | "fail"; agent?: AgentHandler }
         designs: { used: 1, limit: 3 },
         ...options.status,
       });
+    }
+    if (url.startsWith("/api/region")) {
+      const region = await (options.region ?? { country: null, market: "GB", served: null });
+      return jsonResponse(200, region);
     }
     if (url.startsWith("/api/agent/")) {
       const call = { url, headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) as unknown, init };
@@ -150,8 +158,10 @@ describe("Workspace: opening", () => {
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.queryByLabelText("Add a room photo")).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/agent/status");
+    // Only the status and the visitor's region are asked; nothing reaches an agent.
+    expect(fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => !url.startsWith("/api/region"))).toEqual([
+      "/api/agent/status",
+    ]);
   });
 
   it("still shows the controls of the brief when the agent is not connected", async () => {
@@ -193,7 +203,7 @@ describe("Workspace: opening", () => {
     expect(screen.queryByLabelText("Add a room photo")).toBeNull();
     expect(screen.queryByText(labels.connection.notConnectedTitle)).toBeNull();
     // Nothing but the status was asked of the server.
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/agent/"))).toHaveLength(1);
   });
 
   it("keeps the page readable for a signed-out visitor: the first message and the brief are there", async () => {
@@ -265,7 +275,7 @@ describe("Workspace: opening", () => {
     );
     expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
     expect(screen.queryByLabelText("Add a room photo")).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/agent/"))).toHaveLength(1);
   });
 
   it("says the tools are paused for today, without any figure", async () => {
@@ -344,6 +354,42 @@ describe("Workspace: sending", () => {
     await waitFor(() => expect(calls).toHaveLength(1));
     // The page's language goes with the message, and the market chosen beside it.
     expect(calls[0].body).toMatchObject({ locale: "de", settings: { market: "GB" } });
+  });
+
+  it("starts in the market of the visitor's country, whatever the page's language", async () => {
+    const { calls, fetchMock } = stubFetch({ region: { country: "DE", market: "DE", served: true } });
+    await openReady();
+
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Germany" })).toBeChecked());
+    expect(fetchMock).toHaveBeenCalledWith("/api/region?locale=en", expect.anything());
+    expect(screen.queryByText(/may not deliver/)).not.toBeInTheDocument();
+    say("Go.");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ settings: { market: "DE" } });
+  });
+
+  it("tells a visitor from a country without a market that the shops may not deliver there", async () => {
+    stubFetch({ region: { country: "BG", market: "GB", served: false } });
+    await openReady();
+
+    expect(await screen.findByText(/The shops in this market may not deliver to Bulgaria/)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "United Kingdom" })).toBeChecked();
+  });
+
+  it("keeps a market the visitor chose before their country was known", async () => {
+    let answer: (region: RegionAnswer) => void = () => {};
+    const region = new Promise<RegionAnswer>((resolve) => (answer = resolve));
+    const { calls } = stubFetch({ region });
+    await openReady();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Germany" }));
+    answer({ country: "GB", market: "GB", served: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByRole("radio", { name: "Germany" })).toBeChecked();
+    say("Go.");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ settings: { market: "DE" } });
   });
 
   it("does not block sending when no photo has been uploaded", async () => {

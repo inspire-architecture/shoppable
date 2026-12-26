@@ -293,6 +293,8 @@ export const en = {
     linkLabel: "View at retailer",
     linkLabelAt: (retailer: string) => `View at ${retailer}`,
     linkComingSoon: "Link coming soon",
+    // Marks each retailer link as an ad, right next to it.
+    adLabel: "Ad",
     exampleNote:
       "This is an example. The products and prices are illustrative and are not offers from a retailer.",
     // For a user's own design made with products of the demo catalogue.

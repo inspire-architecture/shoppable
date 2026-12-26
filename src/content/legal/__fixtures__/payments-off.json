@@ -1460,6 +1460,12 @@
                 "Legitimate interests: knowing which links are used and, later, accounting for commission."
               ],
               [
+                "Your country, for the market",
+                "The country our host derives from your IP address, as a two-letter code.",
+                "To start the tools and the pricing page in the market for your country. It is not stored for this.",
+                "Legitimate interests: showing you shops that can deliver to you."
+              ],
+              [
                 "Request logs kept by our host",
                 "Normally your IP address, the page requested, the time and your browser type.",
                 "To deliver the site and keep it secure.",
@@ -1499,6 +1505,21 @@
           "For each page view we store the path of the page (without anything after a question mark, and with any identifier in it removed), the website you came from if there was one (only its host name, never the full address), the country your request came from as our host reports it, and the date and time.",
           "To tell one visitor from another within a single day, we also store a code computed from your IP address, your browser type and a secret value that is different every day. Only the code is kept. The IP address itself is not stored, and because the secret changes, the same visitor gets a different code the next day, so visits on different days cannot be joined up.",
           "Page views are not linked to your account. Nothing is counted when your browser sends a Do Not Track or Global Privacy Control signal."
+        ]
+      },
+      {
+        "heading": "Your country and the shops you see",
+        "body": [
+          "The shops differ from country to country, so the tools and the pricing page start in the market for your country: the United Kingdom or Germany. Our host tells the site which country a request came from, derived from your IP address. We use it only to pick that market and, where there is no market for your country, to tell you that the shops shown may not deliver there.",
+          "For this, the country is not stored: it is not saved with your account or your designs, and it is not passed to any other company. Page views record the country separately, as described above. We rely on our legitimate interests: showing you shops that can deliver to you.",
+          [
+            "If you choose a market yourself in a tool, your browser keeps that choice in its local storage under the name rl-market, so that your next visit starts there. It holds only the market's code and is never sent to us. The ",
+            {
+              "text": "cookie policy",
+              "href": "/en/legal/cookies"
+            },
+            " lists it with everything else the site stores in your browser."
+          ]
         ]
       },
       {
@@ -1771,6 +1792,12 @@
                 "Berechtigte Interessen: zu wissen, welche Links genutzt werden, und später Provisionen abzurechnen."
               ],
               [
+                "Ihr Land, für den Markt",
+                "Das Land, das unser Hoster aus Ihrer IP-Adresse ableitet, als zweistelliges Kürzel.",
+                "Um die Werkzeuge und die Preisseite im Markt Ihres Landes zu beginnen. Dafür wird es nicht gespeichert.",
+                "Berechtigte Interessen: Ihnen Shops zu zeigen, die zu Ihnen liefern können."
+              ],
+              [
                 "Anfrageprotokolle unseres Hosters",
                 "In der Regel Ihre IP-Adresse, die angefragte Seite, die Uhrzeit und Ihr Browsertyp.",
                 "Um die Website auszuliefern und sicher zu halten.",
@@ -1810,6 +1837,21 @@
           "Für jeden Seitenaufruf speichern wir den Pfad der Seite (ohne alles nach einem Fragezeichen und ohne darin enthaltene Kennungen), die Website, von der Sie kamen, falls es eine gab (nur ihren Hostnamen, nie die vollständige Adresse), das Land, aus dem Ihre Anfrage kam, wie unser Hoster es meldet, sowie Datum und Uhrzeit.",
           "Um innerhalb eines Tages Besucher voneinander zu unterscheiden, speichern wir außerdem einen Code, der aus Ihrer IP-Adresse, Ihrem Browsertyp und einem geheimen Wert berechnet wird, der jeden Tag ein anderer ist. Gespeichert wird nur der Code. Die IP-Adresse selbst wird nicht gespeichert, und weil sich der geheime Wert ändert, bekommt derselbe Besucher am nächsten Tag einen anderen Code; Besuche an verschiedenen Tagen lassen sich so nicht verbinden.",
           "Seitenaufrufe werden nicht mit Ihrem Konto verknüpft. Nichts wird gezählt, wenn Ihr Browser ein Do-Not-Track- oder Global-Privacy-Control-Signal sendet."
+        ]
+      },
+      {
+        "heading": "Ihr Land und die Shops, die Sie sehen",
+        "body": [
+          "Die Shops sind von Land zu Land verschieden. Deshalb beginnen die Werkzeuge und die Preisseite im Markt Ihres Landes: Vereinigtes Königreich oder Deutschland. Unser Hoster teilt der Website mit, aus welchem Land eine Anfrage kommt; das Land wird aus Ihrer IP-Adresse abgeleitet. Wir nutzen es nur, um diesen Markt auszuwählen und, wenn es für Ihr Land keinen Markt gibt, Ihnen zu sagen, dass die gezeigten Shops möglicherweise nicht dorthin liefern.",
+          "Dafür wird das Land nicht gespeichert: weder mit Ihrem Konto noch mit Ihren Entwürfen, und es wird an kein anderes Unternehmen weitergegeben. Seitenaufrufe erfassen das Land gesondert, wie oben beschrieben. Rechtsgrundlage sind unsere berechtigten Interessen: Ihnen Shops zu zeigen, die zu Ihnen liefern können.",
+          [
+            "Wenn Sie in einem Werkzeug selbst einen Markt wählen, speichert Ihr Browser diese Wahl in seinem lokalen Speicher unter dem Namen rl-market, damit Ihr nächster Besuch dort beginnt. Der Eintrag enthält nur das Kürzel des Marktes und wird nie an uns gesendet. Die ",
+            {
+              "text": "Cookie-Richtlinie",
+              "href": "/de/legal/cookies"
+            },
+            " führt ihn zusammen mit allem anderen auf, was die Website in Ihrem Browser speichert."
+          ]
         ]
       },
       {

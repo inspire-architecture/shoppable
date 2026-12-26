@@ -10,6 +10,7 @@ import { type SiteConfig, siteConfig } from "@/config/site";
 import { getAllDesigns } from "@/content/designs";
 import { getLegalDoc, legalDocSlugs } from "@/content/legal";
 import { COOKIE_NOTICE_KEY } from "@/lib/cookie-notice";
+import { MARKET_CHOICE_KEY } from "@/lib/market-choice";
 import LegalPage, { generateMetadata, generateStaticParams } from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -527,7 +528,18 @@ describe("cookie policy", () => {
     expect(row.textContent).toMatch(/Strictly necessary/);
   });
 
-  it("lists everything: the notice's module is the only source file that touches browser storage", () => {
+  it("lists the visitor's chosen market in local storage", async () => {
+    const { rowOf } = await rows();
+    const row = rowOf(new RegExp(MARKET_CHOICE_KEY));
+
+    expect(MARKET_CHOICE_KEY).toBe("rl-market");
+    expect(row.textContent).toMatch(/local storage/);
+    expect(row.textContent).toMatch(/market/);
+    expect(row.textContent).toMatch(/until you clear/i);
+    expect(row.textContent).toMatch(/Strictly necessary/);
+  });
+
+  it("lists everything: only the notice's and the market's modules touch browser storage", () => {
     const touching: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -546,9 +558,19 @@ describe("cookie policy", () => {
     };
     walk(join(process.cwd(), "src"));
 
-    expect(touching.map((path) => path.slice(path.indexOf("src/")))).toEqual([
+    expect(touching.map((path) => path.slice(path.indexOf("src/"))).sort()).toEqual([
       "src/lib/cookie-notice.ts",
+      "src/lib/market-choice.ts",
     ]);
+  });
+
+  it("explains in the privacy policy how the visitor's country picks the market, and that it is not stored", async () => {
+    const text = await textOf("privacy");
+
+    expect(text).toMatch(/Your country and the shops you see/);
+    expect(text).toMatch(/derived from your IP address/);
+    expect(text).toMatch(/not stored/);
+    expect(text).toContain(MARKET_CHOICE_KEY);
   });
 
   it("says plainly that there are no advertising or analytics cookies and how page views are counted", async () => {

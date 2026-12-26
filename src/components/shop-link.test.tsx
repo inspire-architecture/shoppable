@@ -48,4 +48,25 @@ describe("ShopLink", () => {
     expect(screen.queryByText(/View at retailer/)).toBeNull();
     expect(screen.getByText("Link coming soon")).toBeInTheDocument();
   });
+
+  it("labels the link as an ad right next to it, in the dictionary's words", () => {
+    render(<ShopLink item={item} linkId={LINK_ID} label="Bei X ansehen" adLabel="Anzeige" />);
+
+    const link = screen.getByRole("link", { name: /Bei X ansehen/ });
+    const tag = screen.getByText("Anzeige");
+    expect(link.parentElement).toContainElement(tag);
+    expect(link).not.toContainElement(tag);
+  });
+
+  it("shows the English ad label by default", () => {
+    render(<ShopLink item={item} linkId={LINK_ID} label="View at retailer" />);
+
+    expect(screen.getByText("Ad")).toBeInTheDocument();
+  });
+
+  it("shows no ad label when there is no link", () => {
+    render(<ShopLink item={item} linkId={null} label="View at retailer" adLabel="Anzeige" />);
+
+    expect(screen.queryByText("Anzeige")).toBeNull();
+  });
 });

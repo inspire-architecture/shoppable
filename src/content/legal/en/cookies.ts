@@ -2,6 +2,7 @@ import { RETURN_COOKIE, returnCookieOptions } from "@/auth/cookies";
 import type { SiteConfig } from "@/config/site";
 import type { LegalDoc, LegalText } from "@/content/legal";
 import { COOKIE_NOTICE_KEY } from "@/lib/cookie-notice";
+import { MARKET_CHOICE_KEY } from "@/lib/market-choice";
 import { emailLink, LEGAL_UPDATED, legalLink, SESSION_COOKIE_DAYS } from "./shared";
 
 // The table must list everything the site stores in a browser, and nothing
@@ -41,6 +42,12 @@ export function cookies({ name: brand, company }: SiteConfig): LegalDoc {
       "Set when you press OK on the notice. Kept until you clear this site's data in your browser.",
       NECESSARY,
     ],
+    [
+      MARKET_CHOICE_KEY,
+      "Remembers the market (United Kingdom or Germany) you chose yourself in a tool, so that your next visit starts there. It is an entry in your browser's local storage, not a cookie: it holds only the market's code, stays in your browser and is never sent to us.",
+      "Set when you choose a market in a tool. Kept until you clear this site's data in your browser.",
+      NECESSARY,
+    ],
   ];
 
   return {
@@ -56,7 +63,7 @@ export function cookies({ name: brand, company }: SiteConfig): LegalDoc {
       {
         heading: "What this site stores in your browser",
         body: [
-          "This is the complete list: three kinds of cookie, and one entry in your browser's local storage. “<project>” stands for the identifier of our project at the sign-in provider, which is the same for every visitor.",
+          "This is the complete list: three kinds of cookie, and two entries in your browser's local storage. “<project>” stands for the identifier of our project at the sign-in provider, which is the same for every visitor.",
           {
             type: "table",
             caption: "What this site stores in your browser",

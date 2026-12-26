@@ -202,7 +202,8 @@ describe("German cookie policy", () => {
     expect(text).toMatch(/400 Tage/);
     expect(text).toMatch(/10 Minuten/);
     expect(text).toContain("rl-cookie-notice");
-    expect(within(table).getAllByText("Unbedingt erforderlich")).toHaveLength(4);
+    expect(text).toContain("rl-market");
+    expect(within(table).getAllByText("Unbedingt erforderlich")).toHaveLength(5);
   });
 });
 

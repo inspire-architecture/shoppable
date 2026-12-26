@@ -123,6 +123,7 @@ beforeEach(() => {
   FakeXhr.reset();
   vi.stubGlobal("XMLHttpRequest", FakeXhr);
   sessionStorage.clear();
+  localStorage.clear();
   // A browser that cannot preview a file: the stored picture is shown instead.
   vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
     throw new Error("no previews in this browser");
@@ -390,6 +391,35 @@ describe("Workspace: sending", () => {
     say("Go.");
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].body).toMatchObject({ settings: { market: "DE" } });
+  });
+
+  it("remembers a market the visitor chose, for their next visit", async () => {
+    stubFetch({ region: { country: "GB", market: "GB", served: true } });
+    await openReady();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Germany" }));
+
+    expect(localStorage.getItem("rl-market")).toBe("DE");
+  });
+
+  it("starts in the market the visitor chose last time, over their country", async () => {
+    localStorage.setItem("rl-market", "DE");
+    const { calls } = stubFetch({ region: { country: "GB", market: "GB", served: true } });
+    await openReady();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByRole("radio", { name: "Germany" })).toBeChecked();
+    say("Go.");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ settings: { market: "DE" } });
+  });
+
+  it("stores nothing when the market only follows the visitor's country", async () => {
+    stubFetch({ region: { country: "DE", market: "DE", served: true } });
+    await openReady();
+
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Germany" })).toBeChecked());
+    expect(localStorage.getItem("rl-market")).toBeNull();
   });
 
   it("does not block sending when no photo has been uploaded", async () => {

@@ -2,6 +2,7 @@ import { RETURN_COOKIE, returnCookieOptions } from "@/auth/cookies";
 import type { SiteConfig } from "@/config/site";
 import type { LegalDoc, LegalText } from "@/content/legal";
 import { COOKIE_NOTICE_KEY } from "@/lib/cookie-notice";
+import { MARKET_CHOICE_KEY } from "@/lib/market-choice";
 import { LEGAL_UPDATED, SESSION_COOKIE_DAYS } from "../en/shared";
 import { emailLinkDe, legalLinkDe, TRANSLATION_NOTE } from "./shared";
 
@@ -38,6 +39,12 @@ export function cookiesDe({ name: brand, company }: SiteConfig): LegalDoc {
       "Wird gesetzt, wenn Sie im Hinweis auf OK drücken. Bleibt bestehen, bis Sie die Daten dieser Website in Ihrem Browser löschen.",
       NECESSARY,
     ],
+    [
+      MARKET_CHOICE_KEY,
+      "Merkt sich den Markt (Vereinigtes Königreich oder Deutschland), den Sie in einem Werkzeug selbst gewählt haben, damit Ihr nächster Besuch dort beginnt. Es ist ein Eintrag im lokalen Speicher Ihres Browsers, kein Cookie: Er enthält nur das Kürzel des Marktes, bleibt in Ihrem Browser und wird nie an uns gesendet.",
+      "Wird gesetzt, wenn Sie in einem Werkzeug einen Markt wählen. Bleibt bestehen, bis Sie die Daten dieser Website in Ihrem Browser löschen.",
+      NECESSARY,
+    ],
   ];
 
   return {
@@ -54,7 +61,7 @@ export function cookiesDe({ name: brand, company }: SiteConfig): LegalDoc {
       {
         heading: "Was diese Website in Ihrem Browser speichert",
         body: [
-          "Dies ist die vollständige Liste: drei Arten von Cookies und ein Eintrag im lokalen Speicher Ihres Browsers. „<project>“ steht für die Kennung unseres Projekts beim Anmeldedienst; sie ist für alle Besucher gleich.",
+          "Dies ist die vollständige Liste: drei Arten von Cookies und zwei Einträge im lokalen Speicher Ihres Browsers. „<project>“ steht für die Kennung unseres Projekts beim Anmeldedienst; sie ist für alle Besucher gleich.",
           {
             type: "table",
             caption: "Was diese Website in Ihrem Browser speichert",

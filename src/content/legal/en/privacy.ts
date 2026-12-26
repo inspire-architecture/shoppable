@@ -1,6 +1,7 @@
 import { companyDisplayName, type SiteConfig } from "@/config/site";
 import { paymentsEnabled } from "@/billing/config";
 import type { LegalBlock, LegalDoc, LegalText } from "@/content/legal";
+import { MARKET_CHOICE_KEY } from "@/lib/market-choice";
 import { contactFacts, emailLink, LEGAL_UPDATED, legalLink, orPending } from "./shared";
 
 // Every statement here describes what the code does today. Before changing
@@ -100,6 +101,12 @@ export function privacy({ name: brand, company }: SiteConfig, payments: boolean 
                 "Legitimate interests: knowing which links are used and, later, accounting for commission.",
               ],
               [
+                "Your country, for the market",
+                "The country our host derives from your IP address, as a two-letter code.",
+                "To start the tools and the pricing page in the market for your country. It is not stored for this.",
+                "Legitimate interests: showing you shops that can deliver to you.",
+              ],
+              [
                 "Request logs kept by our host",
                 "Normally your IP address, the page requested, the time and your browser type.",
                 "To deliver the site and keep it secure.",
@@ -139,6 +146,18 @@ export function privacy({ name: brand, company }: SiteConfig, payments: boolean 
           "For each page view we store the path of the page (without anything after a question mark, and with any identifier in it removed), the website you came from if there was one (only its host name, never the full address), the country your request came from as our host reports it, and the date and time.",
           "To tell one visitor from another within a single day, we also store a code computed from your IP address, your browser type and a secret value that is different every day. Only the code is kept. The IP address itself is not stored, and because the secret changes, the same visitor gets a different code the next day, so visits on different days cannot be joined up.",
           "Page views are not linked to your account. Nothing is counted when your browser sends a Do Not Track or Global Privacy Control signal.",
+        ],
+      },
+      {
+        heading: "Your country and the shops you see",
+        body: [
+          "The shops differ from country to country, so the tools and the pricing page start in the market for your country: the United Kingdom or Germany. Our host tells the site which country a request came from, derived from your IP address. We use it only to pick that market and, where there is no market for your country, to tell you that the shops shown may not deliver there.",
+          "For this, the country is not stored: it is not saved with your account or your designs, and it is not passed to any other company. Page views record the country separately, as described above. We rely on our legitimate interests: showing you shops that can deliver to you.",
+          [
+            `If you choose a market yourself in a tool, your browser keeps that choice in its local storage under the name ${MARKET_CHOICE_KEY}, so that your next visit starts there. It holds only the market's code and is never sent to us. The `,
+            legalLink("cookies", "cookie policy"),
+            " lists it with everything else the site stores in your browser.",
+          ],
         ],
       },
       {

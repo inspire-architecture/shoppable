@@ -3,6 +3,7 @@ import { paymentsEnabled } from "@/billing/config";
 import type { LegalBlock, LegalDoc, LegalText } from "@/content/legal";
 import { countryName } from "@/i18n/countries";
 import { LEGAL_UPDATED } from "../en/shared";
+import { MARKET_CHOICE_KEY } from "@/lib/market-choice";
 import { contactFactsDe, emailLinkDe, legalLinkDe, orPendingDe, TRANSLATION_NOTE } from "./shared";
 
 // The German text of ../en/privacy.ts, statement for statement. Every
@@ -100,6 +101,12 @@ export function privacyDe({ name: brand, company }: SiteConfig, payments: boolea
                 "Berechtigte Interessen: zu wissen, welche Links genutzt werden, und später Provisionen abzurechnen.",
               ],
               [
+                "Ihr Land, für den Markt",
+                "Das Land, das unser Hoster aus Ihrer IP-Adresse ableitet, als zweistelliges Kürzel.",
+                "Um die Werkzeuge und die Preisseite im Markt Ihres Landes zu beginnen. Dafür wird es nicht gespeichert.",
+                "Berechtigte Interessen: Ihnen Shops zu zeigen, die zu Ihnen liefern können.",
+              ],
+              [
                 "Anfrageprotokolle unseres Hosters",
                 "In der Regel Ihre IP-Adresse, die angefragte Seite, die Uhrzeit und Ihr Browsertyp.",
                 "Um die Website auszuliefern und sicher zu halten.",
@@ -139,6 +146,18 @@ export function privacyDe({ name: brand, company }: SiteConfig, payments: boolea
           "Für jeden Seitenaufruf speichern wir den Pfad der Seite (ohne alles nach einem Fragezeichen und ohne darin enthaltene Kennungen), die Website, von der Sie kamen, falls es eine gab (nur ihren Hostnamen, nie die vollständige Adresse), das Land, aus dem Ihre Anfrage kam, wie unser Hoster es meldet, sowie Datum und Uhrzeit.",
           "Um innerhalb eines Tages Besucher voneinander zu unterscheiden, speichern wir außerdem einen Code, der aus Ihrer IP-Adresse, Ihrem Browsertyp und einem geheimen Wert berechnet wird, der jeden Tag ein anderer ist. Gespeichert wird nur der Code. Die IP-Adresse selbst wird nicht gespeichert, und weil sich der geheime Wert ändert, bekommt derselbe Besucher am nächsten Tag einen anderen Code; Besuche an verschiedenen Tagen lassen sich so nicht verbinden.",
           "Seitenaufrufe werden nicht mit Ihrem Konto verknüpft. Nichts wird gezählt, wenn Ihr Browser ein Do-Not-Track- oder Global-Privacy-Control-Signal sendet.",
+        ],
+      },
+      {
+        heading: "Ihr Land und die Shops, die Sie sehen",
+        body: [
+          "Die Shops sind von Land zu Land verschieden. Deshalb beginnen die Werkzeuge und die Preisseite im Markt Ihres Landes: Vereinigtes Königreich oder Deutschland. Unser Hoster teilt der Website mit, aus welchem Land eine Anfrage kommt; das Land wird aus Ihrer IP-Adresse abgeleitet. Wir nutzen es nur, um diesen Markt auszuwählen und, wenn es für Ihr Land keinen Markt gibt, Ihnen zu sagen, dass die gezeigten Shops möglicherweise nicht dorthin liefern.",
+          "Dafür wird das Land nicht gespeichert: weder mit Ihrem Konto noch mit Ihren Entwürfen, und es wird an kein anderes Unternehmen weitergegeben. Seitenaufrufe erfassen das Land gesondert, wie oben beschrieben. Rechtsgrundlage sind unsere berechtigten Interessen: Ihnen Shops zu zeigen, die zu Ihnen liefern können.",
+          [
+            `Wenn Sie in einem Werkzeug selbst einen Markt wählen, speichert Ihr Browser diese Wahl in seinem lokalen Speicher unter dem Namen ${MARKET_CHOICE_KEY}, damit Ihr nächster Besuch dort beginnt. Der Eintrag enthält nur das Kürzel des Marktes und wird nie an uns gesendet. Die `,
+            legalLinkDe("cookies", "Cookie-Richtlinie"),
+            " führt ihn zusammen mit allem anderen auf, was die Website in Ihrem Browser speichert.",
+          ],
         ],
       },
       {

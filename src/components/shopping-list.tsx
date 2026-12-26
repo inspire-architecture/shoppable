@@ -132,6 +132,7 @@ export function ShoppingList({
                         item.retailer ? t.linkLabelAt(item.retailer) : t.linkLabel
                       }
                       unavailableLabel={t.linkComingSoon}
+                      adLabel={t.adLabel}
                     />
                   </p>
                 )}

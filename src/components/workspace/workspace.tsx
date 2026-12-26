@@ -16,6 +16,7 @@ import { signInPath } from "@/auth/return-path";
 import { getBillingCopy } from "@/i18n/dictionaries/billing";
 import { BrandMark, PlusIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/locales";
+import { readMarketChoice, rememberMarketChoice } from "@/lib/market-choice";
 import { formatPrice } from "@/lib/format";
 import { mediaSrc } from "@/lib/media";
 import { roomTypeLabel } from "@/tools/room-types";
@@ -328,8 +329,14 @@ export function Workspace({
     return () => controller.abort();
   }, [applyStanding]);
 
-  // The visitor's country decides the market they start in, unless it is not known.
+  // The visitor's country decides the market they start in, unless it is not
+  // known or the visitor chose a market on an earlier visit: that choice wins.
   useEffect(() => {
+    const remembered = readMarketChoice();
+    if (remembered !== null && !marketChosen.current) {
+      marketChosen.current = true;
+      setSettings((current) => ({ ...current, market: remembered }));
+    }
     const controller = new AbortController();
     void readRegion(locale, controller.signal).then((found) => {
       if (found === null || controller.signal.aborted) return;
@@ -341,7 +348,10 @@ export function Workspace({
   }, [locale]);
 
   const changeSettings = (next: ToolSettings) => {
-    if (next.market !== settings.market) marketChosen.current = true;
+    if (next.market !== settings.market) {
+      marketChosen.current = true;
+      rememberMarketChoice(next.market);
+    }
     setSettings(next);
   };
   const marketNote =

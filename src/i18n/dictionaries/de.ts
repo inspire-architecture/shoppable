@@ -295,6 +295,8 @@ export const de: Dictionary = {
     linkLabel: "Beim Händler ansehen",
     linkLabelAt: (retailer: string) => `Bei ${retailer} ansehen`,
     linkComingSoon: "Link folgt",
+    // Marks each retailer link as an ad, right next to it.
+    adLabel: "Anzeige",
     exampleNote:
       "Dies ist ein Beispiel. Die Produkte und Preise dienen der Veranschaulichung und sind keine Angebote eines Händlers.",
     // For a user's own design made with products of the demo catalogue.
